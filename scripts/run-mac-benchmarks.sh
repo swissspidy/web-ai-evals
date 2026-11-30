@@ -9,9 +9,9 @@
 #   scripts/run-mac-benchmarks.sh --resume reports/<dir>/run.json   # continue an interrupted run
 #
 # What it does:
-#   1. Checks Node 24+, pnpm, Google Chrome, and Microsoft Edge Dev (offers to
-#      install Edge Dev with Homebrew).
-#   2. Once per machine: opens Edge Dev so you can turn on the Prompt API flag
+#   1. Checks Node 24+, pnpm, Google Chrome, and Microsoft Edge (any channel,
+#      preferring Dev or Canary; offers to install Edge Dev with Homebrew).
+#   2. Once per machine: opens Edge so you can turn on the Prompt API flag
 #      for Phi-4-mini in the benchmark profile.
 #   3. Builds the project, runs `doctor`, then runs showcase.config.ts with
 #      --require-latest (a Chrome a major version behind is skipped).
@@ -56,17 +56,42 @@ if ! command -v pnpm >/dev/null; then
 fi
 
 CHROME_APP="/Applications/Google Chrome.app"
-EDGE_APP="/Applications/Microsoft Edge Dev.app"
 [ -d "$CHROME_APP" ] || die "Google Chrome is not installed in /Applications (https://www.google.com/chrome/)"
 
+# Edge: any installed channel, preferring Dev and Canary, where the Prompt API (Phi-4-mini)
+# ships first. Playwright finds each channel by its app name in /Applications.
+find_edge() {
+  local entry name
+  for entry in "Microsoft Edge Dev:msedge-dev" "Microsoft Edge Canary:msedge-canary" "Microsoft Edge Beta:msedge-beta" "Microsoft Edge:msedge"; do
+    name=${entry%%:*}
+    if [ -d "/Applications/$name.app" ]; then
+      EDGE_APP="/Applications/$name.app"
+      EDGE_CHANNEL=${entry##*:}
+      return 0
+    fi
+  done
+  return 1
+}
+
+EDGE_APP=""
+EDGE_CHANNEL=""
 HAVE_EDGE=1
-if [ ! -d "$EDGE_APP" ]; then
-  if command -v brew >/dev/null && ask "Microsoft Edge Dev is not installed (needed for Phi-4-mini). Install it with Homebrew?"; then
+if ! find_edge; then
+  if command -v brew >/dev/null && ask "Microsoft Edge is not installed (needed for Phi-4-mini). Install Edge Dev with Homebrew?"; then
     brew install --cask microsoft-edge@dev
+    find_edge || die "Edge Dev was installed but not found in /Applications"
   else
     warn "skipping Edge: Phi-4-mini will not be measured"
     HAVE_EDGE=0
   fi
+fi
+if [ "$HAVE_EDGE" = 1 ]; then
+  EDGE_VERSION=$(defaults read "$EDGE_APP/Contents/Info" CFBundleShortVersionString 2>/dev/null || echo "?")
+  echo "Edge: $EDGE_APP ($EDGE_CHANNEL, $EDGE_VERSION)"
+  if [ "$EDGE_CHANNEL" = "msedge" ] || [ "$EDGE_CHANNEL" = "msedge-beta" ]; then
+    warn "the Prompt API may only be in Edge Dev or Canary; if Phi-4-mini reports unavailable, install Edge Dev (brew install --cask microsoft-edge@dev)"
+  fi
+  export WAE_EDGE_CHANNEL="$EDGE_CHANNEL"
 fi
 
 if [ -z "$BROWSERS" ]; then
@@ -94,14 +119,14 @@ fi
 if [[ ",$BROWSERS," == *",edge,"* ]]; then
   STATE="$PROFILES/edge/Local State"
   if ! grep -qi "prompt-api" "$STATE" 2>/dev/null; then
-    say "Edge Dev needs the Prompt API flag for Phi-4-mini (one time)"
-    echo "Edge Dev will open with the benchmark profile. In edge://flags:"
+    say "Edge needs the Prompt API flag for Phi-4-mini (one time)"
+    echo "$(basename "$EDGE_APP" .app) will open with the benchmark profile. In edge://flags:"
     echo "  1. Search for \"Prompt API\" and enable \"Prompt API for Phi mini\"."
     echo "  2. If there is an on-device model performance flag, set it to bypass the check."
-    echo "  3. Click Restart, then quit Edge Dev (Cmd+Q)."
+    echo "  3. Click Restart, then quit Edge (Cmd+Q)."
     mkdir -p "$PROFILES/edge"
     open -na "$EDGE_APP" --args --user-data-dir="$PROFILES/edge" "edge://flags/?search=prompt%20api"
-    read -r -p "Press Enter once you have enabled the flag and quit Edge Dev..."
+    read -r -p "Press Enter once you have enabled the flag and quit Edge..."
     grep -qi "prompt-api" "$STATE" 2>/dev/null || warn "the flag was not found in the profile; Phi-4-mini may report unavailable"
   fi
 fi

@@ -1,4 +1,4 @@
-import { backend, defineConfig, withNativeReference, type BrowserConfig } from 'web-ai-evals';
+import { backend, defineConfig, withNativeReference, type BrowserChannel, type BrowserConfig } from 'web-ai-evals';
 import { allSuites } from 'web-ai-evals/suites';
 
 /**
@@ -21,6 +21,7 @@ import { allSuites } from 'web-ai-evals/suites';
  *   WAE_FORCE_CPU=1       force Chrome's on-device model onto its CPU backend
  *   WAE_UNSAFE_WEBGPU=1   enable WebGPU on Linux / software adapters
  *   WAE_BROWSERS=chrome   comma-separated subset of browser ids (chrome, chrome-gemma4, edge)
+ *   WAE_EDGE_CHANNEL=msedge  Edge channel for the edge browser (default msedge-dev)
  *   WAE_LIMIT=10          only the first N examples per suite (also: --limit)
  */
 const presets = [
@@ -35,7 +36,8 @@ const browsers = ([
   { id: 'chrome-gemma4', channel: 'chrome', presets: [...presets, 'gemma4'] },
   // Edge's built-in model is Phi-4-mini; the Prompt API is in Edge Dev/Canary behind a flag
   // (edge://flags, "Prompt API for Phi mini"), which the profile keeps once set.
-  { id: 'edge', channel: 'msedge-dev', presets },
+  // WAE_EDGE_CHANNEL picks another installed channel (msedge, msedge-beta, msedge-canary).
+  { id: 'edge', channel: (process.env.WAE_EDGE_CHANNEL ?? 'msedge-dev') as BrowserChannel, presets },
 ] satisfies BrowserConfig[]).filter((b) => !process.env.WAE_BROWSERS || process.env.WAE_BROWSERS.split(',').includes(b.id));
 
 const generation = { maxTokens: 256, temperature: 0 };
