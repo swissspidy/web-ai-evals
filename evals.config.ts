@@ -1,5 +1,5 @@
-import { defineConfig } from 'web-ai-evals';
-import { sentiment } from './suites/index.ts';
+import { backend, defineConfig } from 'web-ai-evals';
+import { sentiment } from 'web-ai-evals/suites';
 
 /**
  * Milestone 1: the sentiment suite on the Prompt API (Gemini Nano) in
@@ -10,15 +10,8 @@ import { sentiment } from './suites/index.ts';
  */
 export default defineConfig({
   name: 'Milestone 1: Prompt API sentiment',
-  browsers: [
-    {
-      id: 'chrome',
-      channel: 'chrome',
-      headless: false,
-      presets: process.env.WAE_FORCE_CPU ? ['force-cpu'] : [],
-    },
-  ],
-  backends: [{ id: 'gemini-nano', kind: 'prompt-api' }],
+  browsers: [{ id: 'chrome', channel: 'chrome', presets: process.env.WAE_FORCE_CPU ? ['force-cpu'] : [] }],
+  backends: [backend.promptApi({ id: 'gemini-nano' })],
   suites: [sentiment],
   run: { timeoutMs: 120_000, retries: 1 },
 });

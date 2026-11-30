@@ -40,7 +40,9 @@ jobs:
         id: nightly
         run: |
           history="${WAE_HISTORY:-$HOME/web-ai-evals-history}"
-          pnpm wae nightly --config nightly.config.ts --history "$history" --fail-on-flags
+          # --require-latest: a channel a major version behind its latest release is
+          # skipped and the job exits 3, so stale numbers are never reported as current.
+          pnpm wae nightly --config nightly.config.ts --history "$history" --fail-on-flags --require-latest
       - name: Collect this run's files
         # Only files written by this run: if it failed before writing one, upload nothing
         # rather than a previous night's report.

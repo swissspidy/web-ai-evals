@@ -48,6 +48,24 @@ model isn't available on Linux.
 6. Optional: set the repository variable `WAE_HISTORY` to change where run
    history is kept. The default is `~/web-ai-evals-history`.
 
+### Keeping Chrome current
+
+The nightly numbers are only useful if they describe the Chrome people run, so
+the job passes `--require-latest`. Before running, each Chrome channel is
+compared with its newest fully rolled-out release (from Chrome's public
+version history API). A channel that is a whole **major version behind is
+skipped and the job exits 3**; a channel that is only a patch behind runs
+with a warning. Every run file records the installed version and the latest
+release (`browsers[].freshness`), and reports show a banner when they're
+behind.
+
+Chrome updates itself on macOS while it runs, so keep automatic updates on
+and leave the runner logged in. If a channel falls behind anyway (for
+example, the machine was off), open it once and visit `chrome://settings/help`
+to install the update, or reinstall it. On Linux and Windows,
+`npx playwright install --force chrome chrome-beta` installs the current
+Stable and Beta.
+
 Profiles live in `~/.cache/web-ai-evals/profiles/<channel>`. Don't clean them
 between runs, because the "model not re-downloaded" guarantee depends on them.
 
@@ -63,6 +81,9 @@ summary. The job **fails (exit code 2)** when, compared with the previous night:
 - median TTFT, latency or throughput changes by a factor of 1.5 or more
   (`--latency-ratio`), or
 - a cell's status changes (for example, the model becomes unavailable).
+
+It **fails with exit code 3** when a Chrome channel is a major version behind
+its latest release (see [Keeping Chrome current](#keeping-chrome-current)).
 
 Browser version changes are recorded but don't fail the job on their own. The
 channel comparison (Stable vs Beta vs Canary) is informational and shows what

@@ -1,6 +1,6 @@
-import type { RunFile } from '../core/index.js';
+import { computeParity, type RunFile } from '../core/index.js';
 import { comparedOutputs, type RunDiff } from './diff.js';
-import { cellStatus, ms, modelLabel, num, score, signed } from './format.js';
+import { cellStatus, ms, modelLabel, num, pct, score, signed } from './format.js';
 
 /** Escape a value for a Markdown table cell. */
 const cell = (v: unknown) => String(v ?? '').replace(/\|/g, '\\|').replace(/\r?\n/g, ' ');
@@ -8,7 +8,12 @@ const cell = (v: unknown) => String(v ?? '').replace(/\|/g, '\\|').replace(/\r?\
 /** Compact Markdown summary, e.g. for $GITHUB_STEP_SUMMARY. */
 export function renderMarkdown(runs: RunFile[]): string {
   const cells = runs.flatMap((r) => r.cells);
+  const runOf = new Map(runs.flatMap((r, i) => r.cells.map((c) => [c, i] as const)));
+  const parityAll = computeParity(cells, { runOf: (c) => runOf.get(c) });
   const lines: string[] = [`# ${runs[0]?.name ?? 'web-ai-evals'}`, ''];
+  for (const b of runs.flatMap((r) => r.browsers ?? [])) {
+    if (b.freshness && b.freshness.status !== 'latest') lines.push(`> ⚠️ ${b.id} ${b.version ?? ''} is behind the channel's latest release (${b.freshness.latest})${b.skipped ? ' and was skipped' : ''}.`, '');
+  }
   for (const id of [...new Set(cells.map((c) => c.dataset.id))]) {
     const dc = cells.filter((c) => c.dataset.id === id);
     const primary = dc[0].scorers[0];
@@ -19,6 +24,14 @@ export function renderMarkdown(runs: RunFile[]): string {
       );
     }
     lines.push('');
+    const parity = parityAll.filter((p) => p.dataset === id);
+    if (parity.length) {
+      lines.push(`**Browser vs reference** (${cell(parity[0].metric)})`, '', '| Run | Reference | Δ | Same output | Failed only here |', '|---|---|---:|---:|---:|');
+      for (const p of parity) {
+        lines.push(`| ${cell(p.key)} | ${cell(p.reference)} | ${p.delta === undefined ? '—' : signed(p.delta)}${p.flagged ? ' ⚠️' : ''} | ${pct(p.agreement)} | ${p.failedOnlyHere} |`);
+      }
+      lines.push('');
+    }
   }
   return lines.join('\n');
 }

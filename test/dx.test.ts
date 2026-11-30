@@ -1,0 +1,305 @@
+import { execFileSync, spawnSync } from 'node:child_process';
+import { mkdtemp, readFile } from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+import { describe, expect, it } from 'vitest';
+import {
+  backend,
+  compareVersions,
+  computeParity,
+  freshness,
+  initProject,
+  NativeSession,
+  latestChromeVersions,
+  loadSuite,
+  resolveConfig,
+  runEvals,
+  STARTER_CONFIG,
+  withNativeReference,
+  type CellResult,
+} from 'web-ai-evals';
+import { renderMarkdown, renderReport } from 'web-ai-evals/report';
+import { classification } from 'web-ai-evals/scorers';
+import { allSuites, sentiment } from 'web-ai-evals/suites';
+
+describe('backend helpers', () => {
+  it('build specs with derived ids', () => {
+    expect(backend.promptApi()).toEqual({ id: 'prompt-api', kind: 'prompt-api' });
+    expect(backend.summarizer({ create: { type: 'key-points' }, browsers: ['chrome'] })).toEqual({
+      id: 'summarizer',
+      kind: 'summarizer',
+      options: { create: { type: 'key-points' } },
+      browsers: ['chrome'],
+    });
+    expect(backend.transformers('onnx-community/gemma-3-1b-it-ONNX-GQA', { dtype: 'q4f16' })).toMatchObject({
+      id: 'gemma-3-1b-it-webgpu',
+      kind: 'transformers',
+      device: 'webgpu',
+      dtype: 'q4f16',
+    });
+    expect(backend.webllm('gemma3-1b-it-q4f16_1-MLC').id).toBe('gemma3-1b-it-q4f16_1-webllm');
+    expect(backend.transformers('org/m', { runtime: 'node' })).toMatchObject({ id: 'm-native', device: 'cpu', runtime: 'node' });
+  });
+
+  it('pairs a browser backend with a native reference', () => {
+    const [browser, native] = withNativeReference(backend.transformers('org/m', { device: 'wasm', browsers: ['chrome'] }));
+    expect(browser).toMatchObject({ id: 'm-wasm', reference: 'm-native', browsers: ['chrome'] });
+    expect(native).toMatchObject({ id: 'm-native', runtime: 'node', device: 'cpu', dtype: 'q4' });
+    expect(native.browsers).toBeUndefined();
+    expect(() => withNativeReference(backend.promptApi())).toThrow(/no native runtime/);
+  });
+
+  it('keeps browser-only device overrides off the native reference, and the mock keeps its browser filter', () => {
+    const [browser, native] = withNativeReference(backend.transformers('org/m', { pipelineOptions: { device: 'wasm', revision: 'main' } }));
+    expect(browser.options).toEqual({ pipelineOptions: { device: 'wasm', revision: 'main' } });
+    expect(native.options).toEqual({ pipelineOptions: { revision: 'main' } });
+    expect(native.device).toBe('cpu');
+    expect(backend.mock({ browsers: ['chrome'] }).browsers).toEqual(['chrome']);
+  });
+});
+
+describe('config', () => {
+  it('defaults to Chrome Stable and validates references and native kinds', () => {
+    const suites = [{ ...sentiment, limit: 1 }];
+    expect(resolveConfig({ backends: [backend.promptApi()], suites }, '/').browsers).toEqual([{ id: 'chrome', channel: 'chrome' }]);
+    expect(() => resolveConfig({ backends: [{ ...backend.mock(), reference: 'nope' }], suites }, '/')).toThrow(/unknown reference/);
+    expect(() => resolveConfig({ backends: [{ ...backend.promptApi(), runtime: 'node' }], suites }, '/')).toThrow(/runtime "node"/);
+  });
+
+  it('accepts inline datasets', async () => {
+    const loaded = await loadSuite(
+      {
+        id: 'inline',
+        dataset: [
+          { id: 'a', input: 'I love it', expected: 'positive' },
+          { id: 'b', input: 'I hate it', expected: 'negative' },
+        ],
+        task: { type: 'classify', labels: ['positive', 'negative'] },
+        scorers: [classification()],
+      },
+      '/',
+    );
+    expect(loaded.examples.map((e) => e.id)).toEqual(['a', 'b']);
+    expect(loaded.ref.path).toBeUndefined();
+    expect(loaded.ref.sha256).toMatch(/^[0-9a-f]{64}$/);
+  });
+
+  it('ships the example suites with their data', async () => {
+    expect(allSuites.map((s) => s.id)).toEqual(['sentiment', 'summarization', 'extraction', 'translation']);
+    const loaded = await loadSuite(sentiment, '/', 3);
+    expect(loaded.examples).toHaveLength(3);
+  });
+
+  it('init names the config in its next steps unless discovery would find it', async () => {
+    const cli = path.resolve('packages/web-ai-evals/dist/runner/cli.js');
+    const dir = await mkdtemp(path.join(os.tmpdir(), 'wae-init-cli-'));
+    const init = (...args: string[]) => execFileSync(process.execPath, [cli, 'init', ...args], { cwd: dir, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+    const run = (...args: string[]) => {
+      try {
+        init(...args);
+        return '';
+      } catch (err) {
+        return String((err as { stderr?: string }).stderr);
+      }
+    };
+    // init prints to stderr, so read it from a successful run through spawnSync instead.
+    const stderr = (...args: string[]) => spawnSync(process.execPath, [cli, 'init', ...args], { cwd: dir, encoding: 'utf8' }).stderr;
+    expect(stderr('--out', 'evals.config.ts')).not.toContain('--config');
+    // A second config next to the first is not what discovery picks.
+    expect(stderr('--out', 'evals.config.mts')).toContain('--config evals.config.mts');
+    expect(stderr('--out', 'my $HOME.mts')).toContain(`--config 'my $HOME.mts'`);
+    expect(run('--out', 'evals.config.ts')).toContain('already exists');
+  });
+
+  it('passes per-component device and dtype maps through to Transformers.js', async () => {
+    const { effectiveTransformersOptions } = await import('../packages/web-ai-evals/dist/backends/transformers.js');
+    const dtype = { embed_tokens: 'fp16', decoder_model_merged: 'q4' };
+    expect(effectiveTransformersOptions(backend.transformers('org/m', { pipelineOptions: { dtype } }), { device: 'webgpu' })).toEqual({ device: 'webgpu', dtype });
+    expect(effectiveTransformersOptions({ id: 'x', kind: 'transformers', model: 'org/m', device: 'auto' }, { device: 'webgpu' }).device).toBe('auto');
+  });
+
+  it('init writes a starter config once', async () => {
+    const dir = await mkdtemp(path.join(os.tmpdir(), 'wae-init-'));
+    const file = await initProject(dir);
+    expect(await readFile(file, 'utf8')).toBe(STARTER_CONFIG);
+    await expect(initProject(dir)).rejects.toThrow(/already exists/);
+  });
+});
+
+describe('browser freshness', () => {
+  const releases = (list: Array<[string, number]>) =>
+    (async () => new Response(JSON.stringify({ releases: list.map(([version, fraction]) => ({ version, fraction })) }))) as unknown as typeof fetch;
+
+  it('compares versions numerically', () => {
+    expect(compareVersions('158.0.8127.88', '158.0.8127.9')).toBeGreaterThan(0);
+    expect(compareVersions('99.0', '100.0')).toBeLessThan(0);
+    expect(compareVersions('1.2.3', '1.2.3')).toBe(0);
+  });
+
+  it('takes the newest fully rolled out release as the latest', async () => {
+    const latest = await latestChromeVersions('chrome', {
+      platform: 'mac_arm64',
+      fetch: releases([
+        ['159.0.8154.34', 0],
+        ['159.0.8154.33', 0.005],
+        ['158.0.8127.89', 1],
+      ]),
+    });
+    expect(latest).toEqual({ latest: '158.0.8127.89', rollingOut: '159.0.8154.33' });
+    expect(freshness('158.0.8127.89', latest!).status).toBe('latest');
+    expect(freshness('158.0.8127.36', latest!).status).toBe('behind-patch');
+    expect(freshness('154.0.7000.1', latest!).status).toBe('behind-major');
+  });
+
+  it('does not check Edge or Chromium, and survives lookup failures', async () => {
+    expect(await latestChromeVersions('msedge')).toBeUndefined();
+    expect(await latestChromeVersions('chromium')).toBeUndefined();
+    const failing = (async () => {
+      throw new Error('offline');
+    }) as unknown as typeof fetch;
+    expect(await latestChromeVersions('chrome', { platform: 'linux', fetch: failing })).toBeUndefined();
+  });
+});
+
+function cell(id: string, browser: string, outputs: string[], reference?: string): CellResult {
+  const results = outputs.map((output, i) => ({
+    exampleId: `e${i}`,
+    phase: 'warm' as const,
+    repeat: 1,
+    status: output === '!' ? ('error' as const) : ('ok' as const),
+    output: output === '!' ? undefined : output,
+    attempts: 1,
+    timings: { totalMs: 10 },
+    scores: (output === '!' ? {} : { accuracy: output === 'positive' ? 1 : 0 }) as Record<string, number>,
+  }));
+  const accuracy = results.reduce((s, r) => s + (r.scores.accuracy ?? 0), 0) / results.length;
+  return {
+    key: `sentiment/${id}/${browser}`,
+    dataset: { id: 'sentiment', sha256: 'x', examples: outputs.length },
+    task: { type: 'classify' },
+    backend: { id, kind: 'transformers', ...(reference ? { reference } : {}) },
+    environment: {
+      browser: { id: browser, name: browser, version: '1', userAgent: '', headless: true },
+      os: { platform: 'linux', release: '6', arch: 'x64' },
+      hardware: { cores: 4 },
+      webgpu: false,
+      crossOriginIsolated: false,
+      backend: { kind: 'transformers' },
+      flags: [],
+    },
+    load: { status: 'ok', availabilityBefore: { availability: 'available' }, downloaded: false },
+    results,
+    summary: { total: outputs.length, ok: outputs.length, errors: 0, timeouts: 0, unavailable: 0, scores: { accuracy }, aggregates: {} },
+    scorers: ['accuracy'],
+  };
+}
+
+describe('parity', () => {
+  it('compares a browser cell with its reference', () => {
+    const native = cell('m-native', 'node', ['positive', 'positive', 'negative', 'positive']);
+    const wasm = cell('m-wasm', 'chrome', ['positive', 'negative', 'negative', '!'], 'm-native');
+    const [p] = computeParity([wasm, native]);
+    expect(p).toMatchObject({ key: wasm.key, reference: native.key, metric: 'accuracy', compared: 3, failedOnlyHere: 1, flagged: true });
+    expect(p.delta).toBeCloseTo(0.25 - 0.75);
+    expect(p.agreement).toBeCloseTo(2 / 3);
+    expect(p.meanAbsDiff).toBeCloseTo(1 / 3);
+    expect(computeParity([native])).toEqual([]);
+  });
+
+  it('only compares the same dataset contents, and prefers the reference from the same run', () => {
+    const native = cell('m-native', 'node', ['positive', 'positive']);
+    const wasm = cell('m-wasm', 'chrome', ['positive', 'positive'], 'm-native');
+    expect(computeParity([wasm, { ...native, dataset: { ...native.dataset, sha256: 'other' } }])).toEqual([]);
+
+    const nativeA = cell('m-native', 'node', ['positive', 'positive']);
+    const nativeB = cell('m-native', 'node', ['negative', 'negative']);
+    const wasmB = cell('m-wasm', 'chrome', ['negative', 'negative'], 'm-native');
+    const run = new Map<CellResult, string>([
+      [nativeA, 'A'],
+      [nativeB, 'B'],
+      [wasmB, 'B'],
+    ]);
+    const [p] = computeParity([nativeA, nativeB, wasmB], { runOf: (c) => run.get(c) });
+    expect(p).toMatchObject({ delta: 0, agreement: 1, flagged: false });
+  });
+
+  it('compares scores over the examples both cells ran, so different limits still compare like with like', () => {
+    const native = cell('m-native', 'node', ['positive', 'positive', 'negative', 'negative']);
+    const wasm = cell('m-wasm', 'chrome', ['positive', 'positive'], 'm-native');
+    const [p] = computeParity([wasm, native]);
+    expect(p).toMatchObject({ shared: 2, score: 1, referenceScore: 1, delta: 0, flagged: false });
+  });
+
+  it('shows up in HTML and Markdown reports', () => {
+    const native = cell('m-native', 'node', ['positive', 'positive']);
+    const wasm = cell('m-wasm', 'chrome', ['positive', 'positive'], 'm-native');
+    const run = {
+      schemaVersion: 1 as const,
+      runId: 'r',
+      startedAt: '2026-11-30T00:00:00Z',
+      finishedAt: '2026-11-30T00:00:00Z',
+      tool: { name: 'web-ai-evals', version: '0' },
+      host: { platform: 'linux', release: '6', arch: 'x64', cores: 4, memoryBytes: 1 },
+      cells: [wasm, native],
+      browsers: [{ id: 'chrome', channel: 'chrome', version: '154.0.1.1', freshness: { status: 'behind-major' as const, latest: '158.0.8127.88', checkedAt: '2026-11-30T00:00:00Z' } }],
+    };
+    const html = renderReport([run]);
+    expect(html).toContain('Browser vs reference');
+    expect(html).toContain('vs reference');
+    expect(html).toContain('Older browser versions');
+    const md = renderMarkdown([run]);
+    expect(md).toContain('**Browser vs reference** (accuracy)');
+    expect(md).toContain('| sentiment/m-wasm/chrome | sentiment/m-native/node | +0.000 | 100.0% | 0 |');
+    expect(md).toContain('behind the channel');
+  });
+});
+
+describe('native session', () => {
+  it('does not start a load while one that timed out is still running', async () => {
+    const session = new NativeSession();
+    const task = { type: 'classify' as const, labels: ['positive', 'negative'] };
+    const slow = await session.load({ id: 'slow', kind: 'mock', runtime: 'node', options: { loadDelayMs: 400, loadIgnoresAbort: true } }, task, { timeoutMs: 50 });
+    expect(slow.status).toBe('timeout');
+    const t0 = performance.now();
+    const fast = await session.load({ id: 'fast', kind: 'mock', runtime: 'node' }, task, { timeoutMs: 5000 });
+    expect(fast.status).toBe('ok');
+    // The fast load waited for the slow one (about 350 ms left) instead of overlapping it.
+    expect(performance.now() - t0).toBeGreaterThan(250);
+    await session.close();
+  });
+});
+
+describe('native runtime e2e (mock backend)', () => {
+  it('runs a native reference next to the browser run and without any browser', async () => {
+    const dir = await mkdtemp(path.join(os.tmpdir(), 'wae-native-'));
+    const { run } = await runEvals(
+      {
+        name: 'native',
+        browsers: [{ id: 'chromium', channel: 'chromium', headless: true, proxy: false }],
+        backends: withNativeReference(backend.mock({ options: { delayMs: 1 } })),
+        suites: [{ ...sentiment, limit: 4 }],
+        run: { outDir: dir, profilesDir: path.join(dir, 'profiles'), port: 0, timeoutMs: 5000, retries: 0 },
+      },
+      { log: () => {} },
+    );
+    expect(run.cells.map((c) => c.key)).toEqual(['sentiment/mock/chromium', 'sentiment/mock-native/node']);
+    const native = run.cells[1];
+    expect(native.environment.browser).toMatchObject({ id: 'node', name: 'Node.js' });
+    expect(native.summary.ok).toBe(4);
+    expect(run.browsers).toEqual([expect.objectContaining({ id: 'chromium', channel: 'chromium' })]);
+    const [p] = computeParity(run.cells);
+    expect(p).toMatchObject({ delta: 0, agreement: 1, compared: 4, flagged: false });
+
+    // Only the native backend: no browser is launched.
+    const nativeOnly = await runEvals(
+      {
+        browsers: [],
+        backends: [backend.mock({ runtime: 'node' })],
+        suites: [{ ...sentiment, limit: 2 }],
+        run: { outDir: dir, port: 0 },
+      },
+      { log: () => {} },
+    );
+    expect(nativeOnly.run.cells.map((c) => c.key)).toEqual(['sentiment/mock-native/node']);
+  });
+});

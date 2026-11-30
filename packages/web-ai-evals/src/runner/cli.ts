@@ -2,9 +2,13 @@
 import type { RunFile } from '../core/index.js';
 import { diffRuns, renderDiff, renderDiffMarkdown, renderMarkdown, renderReport } from '../report/index.js';
 import { readFile, writeFile } from 'node:fs/promises';
+import path from 'node:path';
 import { parseArgs } from 'node:util';
-import { DEFAULT_PORT, loadConfig } from './config.js';
+import { DEFAULT_PORT, findConfig, loadConfig } from './config.js';
 import { builtInDiagnostics } from './diagnostics.js';
+import { checkFreshness } from './freshness.js';
+import { initProject } from './init.js';
+import { isNative, NATIVE_ID, NativeSession } from './native.js';
 import { runNightly } from './nightly.js';
 import { rescoreRun, runEvals } from './run.js';
 import { startRuntimeServer } from './server.js';
@@ -14,18 +18,20 @@ import { TOOL } from './version.js';
 const HELP = `web-ai-evals — run and compare LLM evals inside real browsers
 
 Usage:
-  web-ai-evals run --config evals.config.ts [--browsers a,b] [--backends a,b] [--suites a,b] [--limit N] [--no-report]
-                    [--resume results/<runId>.json]
-  web-ai-evals doctor --config evals.config.ts [--browsers a,b]
+  web-ai-evals init [--out evals.config.ts]   (.mts in CommonJS packages)
+  web-ai-evals run [--config evals.config.ts] [--browsers a,b] [--backends a,b] [--suites a,b] [--limit N] [--no-report]
+                    [--resume results/<runId>.json] [--require-latest]
+  web-ai-evals doctor [--config evals.config.ts] [--browsers a,b]
   web-ai-evals report <run.json...> [--out report.html] [--title T] [--markdown]
   web-ai-evals diff <before.json> [after.json] [--browsers before:after] [--out diff.html]
                     [--score-threshold 0.05] [--latency-ratio 1.5] [--markdown] [--fail-on-flags]
   web-ai-evals rescore --config evals.config.ts <run.json> [--out run.json]
   web-ai-evals nightly --config nightly.config.ts [--history dir] [--score-threshold 0.05] [--latency-ratio 1.5]
-                    [--fail-on-flags]
+                    [--fail-on-flags] [--require-latest]
   web-ai-evals serve [--port ${DEFAULT_PORT}]
   web-ai-evals --version
 
+init     Writes a starter evals.config.ts into the current directory.
 run      Runs every suite × backend × browser in the config and writes results/<runId>.json
          plus an HTML report next to it.
 doctor   Launches each browser and prints its environment and each backend's availability.
@@ -35,8 +41,17 @@ nightly  Runs the config, diffs it against the previous run with the same name i
          history directory (drift) and across browser channels. --fail-on-flags exits 2
          when drift is flagged.
 rescore  Re-applies the config's scorers to a stored run without a browser.
+
+--require-latest skips any Chrome channel that is a major version behind its latest
+release and exits 3, so stale numbers are never published.
+
+Without --config, commands use evals.config.{ts,mts,js,mjs} in the current directory.
 `;
 
+/** Quote a path for POSIX shells: single quotes, so nothing in it is expanded. */
+const shellQuote = (s: string) => (/^[\w@%+=:,./-]+$/.test(s) ? s : `'${s.replace(/'/g, `'\\''`)}'`);
+/** A browser was skipped because it was a major version behind (--require-latest). */
+const staleSkipped = (run: RunFile) => (run.browsers ?? []).some((b) => b.skipped?.includes('requireLatest'));
 const list = (v: unknown) => (typeof v === 'string' && v ? v.split(',').map((s) => s.trim()).filter(Boolean) : undefined);
 const readRun = async (f: string) => JSON.parse(await readFile(f, 'utf8')) as RunFile;
 /** `run.json` → `run.html`. A file without the .json extension gets the new one appended, never replaced. */
@@ -74,6 +89,7 @@ async function main(argv: string[]): Promise<number> {
       port: { type: 'string' },
       history: { type: 'string' },
       resume: { type: 'string' },
+      'require-latest': { type: 'boolean' },
       help: { type: 'boolean', short: 'h' },
     },
   });
@@ -83,8 +99,17 @@ async function main(argv: string[]): Promise<number> {
   }
 
   switch (command) {
+    case 'init': {
+      const file = await initProject(process.cwd(), values.out);
+      // Omit --config only when discovery would pick this very file (not an older evals.config.* next to it).
+      const flag = findConfig() === file ? '' : ` --config ${shellQuote(path.relative(process.cwd(), file))}`;
+      console.error(`wrote ${file}\n\nnext:\n  npx web-ai-evals doctor${flag}   # what can this machine run?\n  npx web-ai-evals run${flag}      # run the evals`);
+      return 0;
+    }
+
     case 'run': {
-      const config = await loadConfig(values.config ?? 'evals.config.ts');
+      const config = await loadConfig(values.config);
+      if (values['require-latest']) config.run.requireLatest = true;
       const resume = values.resume ? { run: await readRun(values.resume), file: values.resume } : undefined;
       const { run, file } = await runEvals(config, {
         resume,
@@ -97,11 +122,12 @@ async function main(argv: string[]): Promise<number> {
         console.error(`report:  ${html}`);
       }
       if (process.env.GITHUB_STEP_SUMMARY) await writeFile(process.env.GITHUB_STEP_SUMMARY, renderMarkdown([run]), { flag: 'a' });
+      if (staleSkipped(run)) return 3;
       return run.cells.length ? 0 : 1;
     }
 
     case 'doctor': {
-      const config = await loadConfig(values.config ?? 'evals.config.ts');
+      const config = await loadConfig(values.config);
       const server = await startRuntimeServer(config.run.port);
       try {
         const only = list(values.browsers);
@@ -120,6 +146,13 @@ async function main(argv: string[]): Promise<number> {
             console.log(`  WebGPU:   ${env.gpu ? [env.gpu.vendor, env.gpu.architecture, env.gpu.description].filter(Boolean).join(' / ') + (env.gpu.isFallbackAdapter ? ' (fallback)' : '') : 'no adapter'}`);
             console.log(`  built-in: ${Object.entries(env.builtInApis).map(([k, v]) => `${k}${v ? '' : ' ✖'}`).join(', ')}`);
             console.log(`  isolated: ${env.crossOriginIsolated}`);
+            const fresh = await checkFreshness(browser.channel, session.browser.version);
+            if (fresh) {
+              console.log(
+                `  latest:   ${fresh.status === 'latest' ? '✔ up to date' : `✖ ${fresh.latest} is out (${fresh.status === 'behind-major' ? 'major' : 'patch'} update)`}` +
+                  (fresh.rollingOut ? `, ${fresh.rollingOut} rolling out` : ''),
+              );
+            }
             if (browser.channel !== 'chromium' && env.builtInApis.LanguageModel) {
               const diag = await builtInDiagnostics(session.browser.context);
               if (diag) {
@@ -132,13 +165,23 @@ async function main(argv: string[]): Promise<number> {
               }
             }
             for (const suite of config.suites) {
-              for (const spec of config.backends.filter((b) => (!suite.backends || suite.backends.includes(b.id)) && (!b.browsers || b.browsers.includes(browser.id)))) {
+              for (const spec of config.backends.filter((b) => !isNative(b) && (!suite.backends || suite.backends.includes(b.id)) && (!b.browsers || b.browsers.includes(browser.id)))) {
                 const a = await session.availability(spec, suite.task);
                 console.log(`  ${a.availability === 'unavailable' ? '✖' : a.availability === 'available' ? '✔' : '↓'} ${suite.id}/${spec.id}: ${a.availability}${a.reason ? ` — ${a.reason}` : ''}`);
               }
             }
           } finally {
             await session.close();
+          }
+        }
+        if (config.backends.some(isNative) && (!only || only.includes(NATIVE_ID))) {
+          const native = new NativeSession();
+          console.log(`\n${NATIVE_ID} — Node.js ${process.versions.node} (native reference backends)`);
+          for (const suite of config.suites) {
+            for (const spec of config.backends.filter((b) => isNative(b) && (!suite.backends || suite.backends.includes(b.id)))) {
+              const a = await native.availability(spec, suite.task);
+              console.log(`  ${a.availability === 'unavailable' ? '✖' : a.availability === 'available' ? '✔' : '↓'} ${suite.id}/${spec.id}: ${a.availability}${a.reason ? ` — ${a.reason}` : ''}`);
+            }
           }
         }
       } finally {
@@ -177,7 +220,7 @@ async function main(argv: string[]): Promise<number> {
     }
 
     case 'rescore': {
-      const config = await loadConfig(values.config ?? 'evals.config.ts');
+      const config = await loadConfig(values.config);
       const file = positionals[0];
       if (!file) throw new Error('rescore needs a run file');
       const run = await rescoreRun(await readRun(file), config);
@@ -190,6 +233,7 @@ async function main(argv: string[]): Promise<number> {
 
     case 'nightly': {
       const config = await loadConfig(values.config ?? 'nightly.config.ts');
+      if (values['require-latest']) config.run.requireLatest = true;
       const res = await runNightly(config, {
         historyDir: values.history,
         diff: {
@@ -201,6 +245,7 @@ async function main(argv: string[]): Promise<number> {
       if (process.env.GITHUB_STEP_SUMMARY) await writeFile(process.env.GITHUB_STEP_SUMMARY, res.markdown, { flag: 'a' });
       console.error(`results: ${res.file}${res.previous ? `\ncompared with: ${res.previous}` : ''}`);
       if (process.env.GITHUB_OUTPUT) await writeFile(process.env.GITHUB_OUTPUT, `run-file=${res.file}\n`, { flag: 'a' });
+      if (staleSkipped(res.run)) return 3;
       if (!res.run.cells.length) return 1;
       return values['fail-on-flags'] && res.drift?.flags.length ? 2 : 0;
     }

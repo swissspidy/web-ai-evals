@@ -1,6 +1,7 @@
 import type {
   AvailabilityReport,
   BackendSpec,
+  BrowserFreshness,
   Environment,
   LoadReport,
   ModelInfo,
@@ -41,6 +42,25 @@ export interface RunRequestOptions {
   retries?: number;
 }
 
+/**
+ * What the runner needs from a place that runs backends: a browser
+ * (BrowserSession) or the runner process itself (NativeSession).
+ */
+export interface EvalSession {
+  /** Browser id, or "node" for native backends. Used in cell keys. */
+  readonly id: string;
+  /** False once the underlying browser is gone. */
+  readonly alive: boolean;
+  availability(spec: BackendSpec, task: TaskDefinition): Promise<AvailabilityReport>;
+  load(spec: BackendSpec, task: TaskDefinition, options?: LoadOptions): Promise<LoadReport>;
+  run(request: TaskRequest, options?: RunRequestOptions): Promise<TaskResponse & { attempts: number }>;
+  unload(): Promise<void>;
+  /** Start from a fresh page (or process state) and reload the current backend. */
+  resetPage(): Promise<void>;
+  environment(spec: BackendSpec, model?: ModelInfo): Promise<Environment>;
+  close(): Promise<void>;
+}
+
 type PageLoadReport = Omit<LoadReport, 'availabilityBefore' | 'downloaded' | 'coldStarts'>;
 
 /** Errors Chrome's Translator returns while its runtime or language pack is still installing. */
@@ -57,8 +77,14 @@ const BUILT_IN_KINDS = new Set(['prompt-api', 'summarizer', 'writer', 'rewriter'
  * integrations (Promptfoo provider, Belay): open a session, load a backend,
  * run requests, close.
  */
-export class BrowserSession {
+export class BrowserSession implements EvalSession {
   page!: Page;
+
+  get id(): string {
+    return this.options.browser.id;
+  }
+  /** Set by the runner after a version check; recorded in every cell's environment. */
+  freshness?: BrowserFreshness;
   private progressHandler?: (e: ProgressEvent) => void;
   private current?: { spec: BackendSpec; task: TaskDefinition };
   private pageEnv?: PageEnvironment;
@@ -276,6 +302,7 @@ export class BrowserSession {
         userAgent: env.userAgent,
         headless: cfg.headless ?? false,
         fullVersionList: env.fullVersionList,
+        ...(this.freshness ? { freshness: this.freshness } : {}),
       },
       os: { platform: host.platform, release: host.release, arch: host.arch, version: env.platformVersion },
       hardware: { cpuModel: host.cpuModel, cores: env.cores, memoryBytes: host.memoryBytes, deviceMemoryGb: env.deviceMemoryGb },

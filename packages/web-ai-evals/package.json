@@ -45,6 +45,10 @@
       "types": "./dist/scorers/index.d.ts",
       "default": "./dist/scorers/index.js"
     },
+    "./suites": {
+      "types": "./dist/suites/index.d.ts",
+      "default": "./dist/suites/index.js"
+    },
     "./report": {
       "types": "./dist/report/index.d.ts",
       "default": "./dist/report/index.js"

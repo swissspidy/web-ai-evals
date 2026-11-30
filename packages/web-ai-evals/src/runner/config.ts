@@ -1,4 +1,5 @@
-import type { BackendSpec, TaskDefinition } from '../core/index.js';
+import type { BackendSpec, Example, TaskDefinition } from '../core/index.js';
+import { existsSync } from 'node:fs';
 import type { Scorer } from '../scorers/index.js';
 import os from 'node:os';
 import path from 'node:path';
@@ -39,8 +40,11 @@ export interface BrowserConfig {
 
 export interface SuiteConfig {
   id: string;
-  /** Path to a JSONL dataset, relative to the config file. */
-  dataset: string;
+  /**
+   * A JSONL dataset: a path relative to the config file, or the examples
+   * inline (handy for a first try, or for examples generated in code).
+   */
+  dataset: string | Example[];
   task: TaskDefinition;
   /** First scorer is the primary quality metric in reports. */
   scorers: Scorer[];
@@ -71,11 +75,23 @@ export interface RunOptions {
   profilesDir?: string;
   /** Output directory for run files. Default ./results relative to the config. */
   outDir?: string;
+  /**
+   * Check each Chrome channel against its latest release (Chrome's public
+   * version history API) and record the result. Default true. `requireLatest`
+   * turns it on regardless; WAE_NO_VERSION_CHECK=1 turns both off.
+   */
+  checkLatest?: boolean;
+  /**
+   * Skip a browser that is a major version behind its channel's latest
+   * release, so stale numbers never get published. Default false.
+   */
+  requireLatest?: boolean;
 }
 
 export interface EvalConfig {
   name?: string;
-  browsers: Array<BrowserConfig | BrowserChannel>;
+  /** Browsers to run the backends in. Default: `['chrome']` (Chrome Stable). */
+  browsers?: Array<BrowserConfig | BrowserChannel>;
   backends: BackendSpec[];
   suites: SuiteConfig[];
   run?: RunOptions;
@@ -84,6 +100,8 @@ export interface EvalConfig {
 }
 
 export interface ResolvedConfig extends EvalConfig {
+  /** Marks a config that went through resolveConfig(). */
+  resolved: true;
   browsers: Array<BrowserConfig & { id: string }>;
   run: Required<Omit<RunOptions, 'outDir' | 'profilesDir'>> & { outDir: string; profilesDir: string };
   baseDir: string;
@@ -102,7 +120,7 @@ export function defineConfig(config: EvalConfig): EvalConfig {
 }
 
 export function resolveConfig(config: EvalConfig, baseDir: string): ResolvedConfig {
-  const browsers = config.browsers.map((b) => {
+  const browsers = (config.browsers ?? ['chrome' as const]).map((b) => {
     const bc = typeof b === 'string' ? { channel: b } : b;
     return { ...bc, id: bc.id ?? bc.channel };
   });
@@ -116,6 +134,13 @@ export function resolveConfig(config: EvalConfig, baseDir: string): ResolvedConf
     if (backendIds.has(b.id)) throw new Error(`duplicate backend id "${b.id}"`);
     backendIds.add(b.id);
   }
+  for (const b of config.backends) {
+    if (b.reference !== undefined && !backendIds.has(b.reference)) throw new Error(`backend "${b.id}" references unknown reference backend "${b.reference}"`);
+    if (b.reference === b.id) throw new Error(`backend "${b.id}" cannot be its own reference`);
+    if (b.runtime === 'node' && b.kind !== 'transformers' && b.kind !== 'mock') {
+      throw new Error(`backend "${b.id}": runtime "node" supports the transformers and mock kinds, not "${b.kind}"`);
+    }
+  }
   for (const s of config.suites) {
     for (const id of s.backends ?? []) if (!backendIds.has(id)) throw new Error(`suite "${s.id}" references unknown backend "${id}"`);
     if (!s.scorers.length) throw new Error(`suite "${s.id}" needs at least one scorer`);
@@ -123,6 +148,7 @@ export function resolveConfig(config: EvalConfig, baseDir: string): ResolvedConf
   const r = config.run ?? {};
   return {
     ...config,
+    resolved: true,
     browsers,
     baseDir,
     run: {
@@ -132,6 +158,8 @@ export function resolveConfig(config: EvalConfig, baseDir: string): ResolvedConf
       repeats: r.repeats ?? 1,
       coldStarts: r.coldStarts ?? 0,
       warmup: r.warmup ?? 0,
+      checkLatest: r.checkLatest ?? true,
+      requireLatest: r.requireLatest ?? false,
       port: r.port ?? DEFAULT_PORT,
       profilesDir: r.profilesDir ? path.resolve(baseDir, r.profilesDir) : defaultProfilesDir(),
       outDir: path.resolve(baseDir, r.outDir ?? 'results'),
@@ -139,10 +167,34 @@ export function resolveConfig(config: EvalConfig, baseDir: string): ResolvedConf
   };
 }
 
-/** Load an evals config (.ts, .mts, .js, .mjs). Node >= 24 strips TypeScript types natively. */
-export async function loadConfig(file: string): Promise<ResolvedConfig> {
-  const abs = path.resolve(file);
-  const mod = (await import(pathToFileURL(abs).href)) as { default?: EvalConfig };
-  if (!mod.default) throw new Error(`${file} must export a config as default export`);
+/** File names `loadConfig()` looks for when no file is given, in order. */
+export const CONFIG_FILES = ['evals.config.ts', 'evals.config.mts', 'evals.config.js', 'evals.config.mjs'];
+
+/** The first config file from CONFIG_FILES in `dir`, if any. */
+export function findConfig(dir = process.cwd()): string | undefined {
+  return CONFIG_FILES.map((f) => path.join(dir, f)).find((f) => existsSync(f));
+}
+
+/**
+ * Load an evals config (.ts, .mts, .js, .mjs). Node >= 24 strips TypeScript
+ * types natively. Without a file, looks for evals.config.{ts,mts,js,mjs} in the
+ * current directory.
+ */
+export async function loadConfig(file?: string): Promise<ResolvedConfig> {
+  const found = file ?? findConfig();
+  if (!found) throw new Error(`no config file given and none of ${CONFIG_FILES.join(', ')} found in ${process.cwd()} (run "web-ai-evals init" to create one)`);
+  const abs = path.resolve(found);
+  let mod: { default?: EvalConfig };
+  try {
+    mod = (await import(pathToFileURL(abs).href)) as { default?: EvalConfig };
+  } catch (err) {
+    if (/Cannot use import statement outside a module/.test((err as Error).message)) {
+      throw new Error(
+        `${found} uses import, but Node loads it as CommonJS. Rename it to ${found.replace(/\.(ts|js)$/, '.m$1')}, or set "type": "module" in package.json.`,
+      );
+    }
+    throw err;
+  }
+  if (!mod.default) throw new Error(`${found} must export a config as default export`);
   return resolveConfig(mod.default, path.dirname(abs));
 }

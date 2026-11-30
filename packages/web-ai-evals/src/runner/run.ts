@@ -8,16 +8,19 @@ import {
   type Example,
   type ExampleResult,
   type LoadReport,
+  type RunBrowser,
   type RunFile,
 } from '../core/index.js';
 import { createHash, randomUUID } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import type { ResolvedConfig, SuiteConfig } from './config.js';
+import { resolveConfig, type EvalConfig, type ResolvedConfig, type SuiteConfig } from './config.js';
+import { checkFreshness, describeFreshness } from './freshness.js';
 import { hostInfo } from './host.js';
 import { scoreResults, summarize } from './scoring.js';
 import { startRuntimeServer } from './server.js';
-import { BrowserSession } from './session.js';
+import { isNative, NATIVE_ID, NativeSession } from './native.js';
+import { BrowserSession, type EvalSession } from './session.js';
 import { TOOL } from './version.js';
 
 export interface RunFilter {
@@ -35,9 +38,11 @@ export interface LoadedSuite {
 }
 
 export async function loadSuite(suite: SuiteConfig, baseDir: string, limit?: number): Promise<LoadedSuite> {
-  const file = path.resolve(baseDir, suite.dataset);
-  const text = await readFile(file, 'utf8');
-  let examples = parseJsonl(text, suite.dataset);
+  const inline = Array.isArray(suite.dataset);
+  const file = inline ? undefined : path.resolve(baseDir, suite.dataset as string);
+  // Inline examples go through the same validation as a JSONL file.
+  const text = inline ? (suite.dataset as Example[]).map((e) => JSON.stringify(e)).join('\n') : await readFile(file!, 'utf8');
+  let examples = parseJsonl(text, inline ? `suite ${suite.id}` : (suite.dataset as string));
   const max = limit ?? suite.limit;
   if (max !== undefined) examples = examples.slice(0, max);
   return {
@@ -46,7 +51,7 @@ export async function loadSuite(suite: SuiteConfig, baseDir: string, limit?: num
     byId: new Map(examples.map((e) => [e.id, e])),
     ref: {
       id: suite.id,
-      path: path.relative(process.cwd(), file),
+      path: file ? path.relative(process.cwd(), file) : undefined,
       sha256: createHash('sha256').update(text).digest('hex'),
       examples: examples.length,
       license: suite.license,
@@ -83,8 +88,13 @@ function reusable(cell: CellResult): boolean {
   return !cell.results.some((r) => BROWSER_GONE.test(r.error ?? '')) && !BROWSER_GONE.test(cell.load.error ?? '');
 }
 
-/** Run a resolved config. Writes `<outDir>/<runId>.json` after every cell. */
-export async function runEvals(config: ResolvedConfig, options: RunEvalsOptions = {}): Promise<{ run: RunFile; file: string }> {
+/**
+ * Run a config. Writes `<outDir>/<runId>.json` after every cell. A config that
+ * wasn't resolved yet (e.g. straight from defineConfig()) resolves against the
+ * current directory.
+ */
+export async function runEvals(input: EvalConfig | ResolvedConfig, options: RunEvalsOptions = {}): Promise<{ run: RunFile; file: string }> {
+  const config = 'resolved' in input && input.resolved ? input : resolveConfig(input, process.cwd());
   const log = options.log ?? ((m: string) => console.error(m));
   const filter = options.filter ?? {};
   const suites = await Promise.all(
@@ -92,7 +102,10 @@ export async function runEvals(config: ResolvedConfig, options: RunEvalsOptions 
   );
   const browsers = config.browsers.filter((b) => !filter.browsers?.length || filter.browsers.includes(b.id));
   if (!suites.length) throw new Error('no suites selected');
-  if (!browsers.length) throw new Error('no browsers selected');
+  // Native backends run once in this process, under the browser id "node".
+  const runNative = !filter.browsers?.length || filter.browsers.includes(NATIVE_ID);
+  const nativeWork = runNative && suites.some((s) => backendsFor(config, s.suite, filter).some(isNative));
+  if (!browsers.length && !nativeWork) throw new Error('no browsers selected');
 
   const startedAt = new Date();
   const runId = `${startedAt.toISOString().replace(/[:.]/g, '-').slice(0, 19)}-${randomUUID().slice(0, 6)}`;
@@ -125,19 +138,37 @@ export async function runEvals(config: ResolvedConfig, options: RunEvalsOptions 
       const open = () => BrowserSession.open({ browser, profilesDir: config.run.profilesDir, serverUrl: server.url, log });
       log(`launching ${browser.id} (${browser.channel}${browser.headless ? ', headless' : ''})`);
       let session: BrowserSession;
+      const record: RunBrowser = { id: browser.id, channel: browser.channel };
+      run.browsers = [...(run.browsers ?? []).filter((b) => b.id !== browser.id), record];
       try {
         session = await open();
       } catch (err) {
         log(`could not launch ${browser.id}: ${(err as Error).message.split('\n')[0]}`);
+        record.skipped = `failed to launch: ${(err as Error).message.split('\n')[0]}`;
         run.notes = [...(run.notes ?? []), `browser ${browser.id} failed to launch: ${(err as Error).message.split('\n')[0]}`];
         continue;
+      }
+      record.version = session.browser.version;
+      if (config.run.checkLatest || config.run.requireLatest) {
+        session.freshness = await checkFreshness(browser.channel, session.browser.version);
+        record.freshness = session.freshness;
+        if (session.freshness) {
+          const line = describeFreshness(browser.id, session.browser.version, session.freshness);
+          log(session.freshness.status === 'latest' ? line : `warning: ${line}; update it for current numbers`);
+          if (config.run.requireLatest && session.freshness.status === 'behind-major') {
+            record.skipped = `${line} (requireLatest)`;
+            run.notes = [...(run.notes ?? []), `browser ${browser.id} skipped: ${record.skipped}`];
+            await session.close();
+            continue;
+          }
+        }
       }
       // A backend that failed to load (timeout or error) in this browser is not retried for
       // every suite: later cells reuse the failure instead of waiting out the load timeout again.
       const failedLoads = new Map<string, LoadReport>();
       try {
         browserCells: for (const loaded of suites) {
-          for (const spec of backendsFor(config, loaded.suite, filter).filter((b) => !b.browsers || b.browsers.includes(browser.id))) {
+          for (const spec of backendsFor(config, loaded.suite, filter).filter((b) => !isNative(b) && (!b.browsers || b.browsers.includes(browser.id)))) {
             if (done.has(`${loaded.suite.id}/${spec.id}/${browser.id}`)) continue;
             let cell: CellResult | undefined;
             for (let attempt = 1; ; attempt++) {
@@ -156,7 +187,9 @@ export async function runEvals(config: ResolvedConfig, options: RunEvalsOptions 
               log(`${browser.id} crashed, relaunching`);
               await session.close();
               try {
+                const freshness = session.freshness;
                 session = await open();
+                session.freshness = freshness;
               } catch (err) {
                 // e.g. the crashed process still holds the profile lock: skip the rest of this
                 // browser, keep what was measured, and move on to the next browser.
@@ -178,6 +211,29 @@ export async function runEvals(config: ResolvedConfig, options: RunEvalsOptions 
         await session.close();
       }
     }
+    if (nativeWork) {
+      log('running native backends in this process');
+      const session = new NativeSession(log);
+      try {
+        for (const loaded of suites) {
+          for (const spec of backendsFor(config, loaded.suite, filter).filter(isNative)) {
+            if (done.has(`${loaded.suite.id}/${spec.id}/${NATIVE_ID}`)) continue;
+            let cell: CellResult | undefined;
+            try {
+              cell = await runCell(session, config, loaded, spec, log);
+            } catch (err) {
+              log(`cell failed: ${(err as Error).message.split('\n')[0]}`);
+            }
+            if (!cell) continue;
+            run.cells.push(cell);
+            await save();
+            options.onCell?.(cell, run);
+          }
+        }
+      } finally {
+        await session.close();
+      }
+    }
   } finally {
     await server.close();
   }
@@ -186,7 +242,7 @@ export async function runEvals(config: ResolvedConfig, options: RunEvalsOptions 
 }
 
 export async function runCell(
-  session: BrowserSession,
+  session: EvalSession,
   config: ResolvedConfig,
   loaded: LoadedSuite,
   spec: BackendSpec,
@@ -195,7 +251,7 @@ export async function runCell(
 ): Promise<CellResult | undefined> {
   const { suite, examples, byId } = loaded;
   const task = suite.task;
-  const key = `${suite.id}/${spec.id}/${session.options.browser.id}`;
+  const key = `${suite.id}/${spec.id}/${session.id}`;
   // A task API that cannot do this task at all (e.g. Translator on summarization) is not a result.
   const pre = await session.availability(spec, task);
   if (pre.availability === 'unavailable' && pre.reason?.includes('does not support task')) {
