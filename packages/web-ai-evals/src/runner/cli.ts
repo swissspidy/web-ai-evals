@@ -48,6 +48,8 @@ release and exits 3, so stale numbers are never published.
 Without --config, commands use evals.config.{ts,mts,js,mjs} in the current directory.
 `;
 
+/** Quote a path for POSIX shells: single quotes, so nothing in it is expanded. */
+const shellQuote = (s: string) => (/^[\w@%+=:,./-]+$/.test(s) ? s : `'${s.replace(/'/g, `'\\''`)}'`);
 /** A browser was skipped because it was a major version behind (--require-latest). */
 const staleSkipped = (run: RunFile) => (run.browsers ?? []).some((b) => b.skipped?.includes('requireLatest'));
 const list = (v: unknown) => (typeof v === 'string' && v ? v.split(',').map((s) => s.trim()).filter(Boolean) : undefined);
@@ -100,7 +102,7 @@ async function main(argv: string[]): Promise<number> {
     case 'init': {
       const file = await initProject(process.cwd(), values.out);
       // Discovery only finds evals.config.*; anything else needs --config in the next commands.
-      const flag = /^evals\.config\.(ts|mts|js|mjs)$/.test(path.basename(file)) && path.dirname(file) === process.cwd() ? '' : ` --config ${JSON.stringify(path.relative(process.cwd(), file))}`;
+      const flag = /^evals\.config\.(ts|mts|js|mjs)$/.test(path.basename(file)) && path.dirname(file) === process.cwd() ? '' : ` --config ${shellQuote(path.relative(process.cwd(), file))}`;
       console.error(`wrote ${file}\n\nnext:\n  npx web-ai-evals doctor${flag}   # what can this machine run?\n  npx web-ai-evals run${flag}      # run the evals`);
       return 0;
     }
