@@ -20,8 +20,10 @@ export const mockAdapter: BackendAdapter = {
     loadAttempts.set(spec.id, attempt);
     if (attempt <= failLoads) throw new Error(String(spec.options?.loadError ?? 'mock load failure'));
     const loadDelay = Number(spec.options?.loadDelayMs ?? 0);
+    // loadIgnoresAbort: behave like a runtime whose model construction can't be cancelled.
+    const loadSignal = spec.options?.loadIgnoresAbort ? new AbortController().signal : ctx.signal;
     for (let i = 1; i <= 4; i++) {
-      await sleep(loadDelay / 4, ctx.signal);
+      await sleep(loadDelay / 4, loadSignal);
       ctx.onProgress({ progress: i / 4 });
     }
     const delay = Number(spec.options?.delayMs ?? 2);

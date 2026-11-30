@@ -85,6 +85,8 @@ export class NativeSession implements EvalSession {
   readonly id = NATIVE_ID;
   readonly alive = true;
   private loaded?: { spec: BackendSpec; task: TaskDefinition; backend: LoadedBackend };
+  /** A load that timed out but is still running; the next load waits for it so they don't overlap. */
+  private lateLoad?: Promise<unknown>;
 
   constructor(private readonly log: (msg: string) => void = () => {}) {}
 
@@ -104,6 +106,14 @@ export class NativeSession implements EvalSession {
       return { status: 'unavailable', availabilityBefore, downloaded: false, error: availabilityBefore.reason };
     }
     const downloaded = availabilityBefore.availability !== 'available';
+    if (this.lateLoad) {
+      this.log(`[${NATIVE_ID}] waiting for an earlier load that timed out to finish`);
+      try {
+        await withTimeout(this.lateLoad, options.timeoutMs ?? 60 * 60_000, 'waiting for an earlier load');
+      } catch {
+        return { status: 'error', availabilityBefore, downloaded, error: 'an earlier native load that timed out is still running' };
+      }
+    }
     const controller = new AbortController();
     const t0 = performance.now();
     let downloadEnd: number | undefined;
@@ -137,7 +147,13 @@ export class NativeSession implements EvalSession {
     } catch (err) {
       controller.abort();
       // Pipeline construction can't be cancelled: if it finishes after the timeout, free it.
-      loading.then((late) => late.dispose()).catch(() => {});
+      const late = loading
+        .then((b) => b.dispose())
+        .catch(() => {})
+        .finally(() => {
+          if (this.lateLoad === late) this.lateLoad = undefined;
+        });
+      this.lateLoad = late;
       const error = errorMessage(err);
       return { status: /timed out/.test(error) ? 'timeout' : 'error', availabilityBefore, downloaded, loadMs: performance.now() - t0, error };
     }

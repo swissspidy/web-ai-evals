@@ -21,6 +21,8 @@ export interface ParityResult {
   delta?: number;
   /** Examples that succeeded on both sides (first repeat). */
   compared: number;
+  /** Examples both cells attempted; `score` and `referenceScore` are means over these. */
+  shared?: number;
   /** Share of compared examples with the same output (whitespace-normalized). */
   agreement?: number;
   /** Mean absolute per-example difference of the primary metric. */
@@ -69,6 +71,20 @@ export function computeParity(cells: CellResult[], options: ParityOptions = {}):
     let diffSum = 0;
     let diffN = 0;
     let failedOnlyHere = 0;
+    // Scores are compared over the examples both cells attempted, so runs with different
+    // limits (same dataset file, different example sets) still compare like with like.
+    // As in summaries, a failed example scores 0.
+    let mineSum = 0;
+    let theirsSum = 0;
+    let shared = 0;
+    for (const [id, r] of theirs) {
+      const m = mine.get(id);
+      if (!m || m.status === 'unavailable' || r.status === 'unavailable') continue;
+      shared++;
+      mineSum += m.scores[metric] ?? 0;
+      theirsSum += r.scores[metric] ?? 0;
+    }
+    if (!shared) continue;
     for (const [id, r] of theirs) {
       const m = mine.get(id);
       if (!m || r.status !== 'ok') continue;
@@ -85,9 +101,9 @@ export function computeParity(cells: CellResult[], options: ParityOptions = {}):
         diffN++;
       }
     }
-    const score = cell.summary.scores[metric];
-    const referenceScore = ref.summary.scores[metric];
-    const delta = score !== undefined && referenceScore !== undefined ? score - referenceScore : undefined;
+    const score = mineSum / shared;
+    const referenceScore = theirsSum / shared;
+    const delta = score - referenceScore;
     out.push({
       key: cell.key,
       reference: ref.key,
@@ -97,6 +113,7 @@ export function computeParity(cells: CellResult[], options: ParityOptions = {}):
       referenceScore,
       delta,
       compared,
+      shared,
       agreement: compared ? same / compared : undefined,
       meanAbsDiff: diffN ? diffSum / diffN : undefined,
       failedOnlyHere,

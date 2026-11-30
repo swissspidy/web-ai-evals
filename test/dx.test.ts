@@ -8,6 +8,7 @@ import {
   computeParity,
   freshness,
   initProject,
+  NativeSession,
   latestChromeVersions,
   loadSuite,
   resolveConfig,
@@ -193,6 +194,13 @@ describe('parity', () => {
     expect(p).toMatchObject({ delta: 0, agreement: 1, flagged: false });
   });
 
+  it('compares scores over the examples both cells ran, so different limits still compare like with like', () => {
+    const native = cell('m-native', 'node', ['positive', 'positive', 'negative', 'negative']);
+    const wasm = cell('m-wasm', 'chrome', ['positive', 'positive'], 'm-native');
+    const [p] = computeParity([wasm, native]);
+    expect(p).toMatchObject({ shared: 2, score: 1, referenceScore: 1, delta: 0, flagged: false });
+  });
+
   it('shows up in HTML and Markdown reports', () => {
     const native = cell('m-native', 'node', ['positive', 'positive']);
     const wasm = cell('m-wasm', 'chrome', ['positive', 'positive'], 'm-native');
@@ -214,6 +222,21 @@ describe('parity', () => {
     expect(md).toContain('**Browser vs reference** (accuracy)');
     expect(md).toContain('| sentiment/m-wasm/chrome | sentiment/m-native/node | +0.000 | 100.0% | 0 |');
     expect(md).toContain('behind the channel');
+  });
+});
+
+describe('native session', () => {
+  it('does not start a load while one that timed out is still running', async () => {
+    const session = new NativeSession();
+    const task = { type: 'classify' as const, labels: ['positive', 'negative'] };
+    const slow = await session.load({ id: 'slow', kind: 'mock', runtime: 'node', options: { loadDelayMs: 400, loadIgnoresAbort: true } }, task, { timeoutMs: 50 });
+    expect(slow.status).toBe('timeout');
+    const t0 = performance.now();
+    const fast = await session.load({ id: 'fast', kind: 'mock', runtime: 'node' }, task, { timeoutMs: 5000 });
+    expect(fast.status).toBe('ok');
+    // The fast load waited for the slow one (about 350 ms left) instead of overlapping it.
+    expect(performance.now() - t0).toBeGreaterThan(250);
+    await session.close();
   });
 });
 
