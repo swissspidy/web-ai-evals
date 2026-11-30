@@ -1,4 +1,4 @@
-import { matchLabel } from '../../core/index.js';
+import { matchLabel } from '../core/index.js';
 import type { BackendAdapter } from './types.js';
 
 /**

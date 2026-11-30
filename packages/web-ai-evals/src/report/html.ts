@@ -1,4 +1,4 @@
-import type { CellResult, RunFile } from '../core/index.js';
+import { computeParity, type CellResult, type ParityResult, type RunFile } from '../core/index.js';
 import { comparedOutputs, type RunDiff } from './diff.js';
 import { cellStatus, esc, ms, modelLabel, num, pct, score, signed } from './format.js';
 
@@ -221,13 +221,15 @@ function scatter(cells: CellResult[], colors: Map<string, Series>, primary: stri
   return legend + svg;
 }
 
-function summaryTable(cells: CellResult[], colors: Map<string, Series>): string {
+function summaryTable(cells: CellResult[], colors: Map<string, Series>, parity: ParityResult[] = []): string {
+  const byKey = new Map(parity.map((p) => [p.key, p]));
   const scorers = [...new Set(cells.flatMap((c) => c.scorers))];
   const aggregates = [...new Set(cells.flatMap((c) => Object.keys(c.summary.aggregates)))].filter((k) => !k.includes('.f1:'));
   const head = [
     '<th>Backend</th><th>Model</th><th>Browser</th><th>Status</th>',
     ...scorers.map((s) => `<th class="n">${esc(s)}</th>`),
     ...aggregates.map((a) => `<th class="n">${esc(a)}</th>`),
+    ...(parity.length ? ['<th class="n" title="primary metric minus the native reference run of the same model">vs reference</th>'] : []),
     '<th class="n">TTFT p50</th><th class="n">Latency p50</th><th class="n">Latency p95</th><th class="n">Tokens/s p50</th><th class="n">Load</th>',
   ].join('');
   const rows = cells.map((c) => {
@@ -243,6 +245,7 @@ function summaryTable(cells: CellResult[], colors: Map<string, Series>): string 
 <td><span class="status ${st.kind}">${esc(st.label)}</span>${why}</td>
 ${scorers.map((k) => `<td class="n">${score(c.summary.scores[k])}</td>`).join('')}
 ${aggregates.map((k) => `<td class="n">${score(c.summary.aggregates[k])}</td>`).join('')}
+${parity.length ? `<td class="n">${parityCell(byKey.get(c.key))}</td>` : ''}
 <td class="n">${ms(c.summary.ttftMs?.p50)}</td>
 <td class="n">${ms(latencyOf(c))}</td>
 <td class="n">${ms(c.summary.totalMs?.p95)}</td>
@@ -251,6 +254,34 @@ ${aggregates.map((k) => `<td class="n">${score(c.summary.aggregates[k])}</td>`).
 </tr>`;
   });
   return `<div class="scroll"><table><thead><tr>${head}</tr></thead><tbody>${rows.join('')}</tbody></table></div>`;
+}
+
+function parityCell(p: ParityResult | undefined): string {
+  if (!p) return '—';
+  if (p.delta === undefined) return '<span class="why">no score</span>';
+  return `<span class="${p.flagged ? 'flag' : ''}" title="vs ${esc(p.reference)}">${signed(p.delta)}</span>`;
+}
+
+function parityTable(parity: ParityResult[], colors: Map<string, Series>): string {
+  if (!parity.length) return '';
+  const rows = parity.map((p) => {
+    const s = colors.get(p.key);
+    const r = colors.get(p.reference);
+    return `<tr>
+<td>${s ? `<span class="key" style="background:var(--s${s.color})"></span>${esc(s.label)}` : esc(p.key)}</td>
+<td>${r ? esc(r.label) : esc(p.reference)}</td>
+<td class="n">${score(p.score)}</td>
+<td class="n">${score(p.referenceScore)}</td>
+<td class="n ${p.flagged ? 'flag' : ''}">${p.delta === undefined ? '—' : signed(p.delta)}</td>
+<td class="n">${pct(p.agreement)}</td>
+<td class="n">${score(p.meanAbsDiff)}</td>
+<td class="n ${p.failedOnlyHere ? 'flag' : ''}">${p.failedOnlyHere}</td>
+<td class="n">${p.compared}</td>
+</tr>`;
+  });
+  return `<div class="card"><h3>Browser vs reference</h3>
+<div class="scroll"><table><thead><tr><th>Run</th><th>Reference</th><th class="n">${esc(parity[0].metric)}</th><th class="n">Reference</th><th class="n">Δ</th><th class="n">Same output</th><th class="n">Mean |Δ| per example</th><th class="n">Failed only here</th><th class="n">Compared</th></tr></thead><tbody>${rows.join('')}</tbody></table></div>
+<p class="meta">The same model run somewhere else, usually natively with the same weights and dtype. A gap here is caused by the browser build (kernels, precision, tokenizer, chat template), not by the model. Flagged: |Δ| ≥ 0.05, or examples that only fail in the browser.</p></div>`;
 }
 
 function examplesTable(cells: CellResult[], colors: Map<string, Series>, primary: string, max: number): string {
@@ -284,7 +315,7 @@ function environmentTable(cells: CellResult[]): string {
     const comps = e.backend.details?.builtInComponents as Record<string, string> | undefined;
     return `<tr>
 <td>${esc(c.key)}</td>
-<td>${esc(e.browser.name)} ${esc(e.browser.version)}<span class="why">${esc(e.browser.channel ?? '')}${e.browser.headless ? ', headless' : ', headful'}</span></td>
+<td>${esc(e.browser.name)} ${esc(e.browser.version)}<span class="why">${esc(e.browser.channel ?? '')}${e.browser.headless ? ', headless' : ', headful'}${e.browser.freshness ? (e.browser.freshness.status === 'latest' ? ', latest release' : `, latest was ${esc(e.browser.freshness.latest)}`) : ''}</span></td>
 <td>${esc(e.os.platform)} ${esc(e.os.release)} ${esc(e.os.arch)}</td>
 <td>${esc(e.hardware.cpuModel ?? '')}<span class="why">${e.hardware.cores} cores${e.hardware.memoryBytes ? `, ${(e.hardware.memoryBytes / 2 ** 30).toFixed(0)} GiB` : ''}</span></td>
 <td>${esc(gpu)}</td>
@@ -302,9 +333,16 @@ export function renderReport(runs: RunFile[], options: ReportOptions = {}): stri
   const multiBrowser = new Set(cells.map((c) => c.environment.browser.id)).size > 1;
   const colors = assignColors(cells, multiBrowser);
   const datasets = [...new Set(cells.map((c) => c.dataset.id))];
+  const parity = computeParity(cells);
   let body = `<h1>${esc(title)}</h1>
 <p class="meta">${runs.map((r) => `run <code>${esc(r.runId)}</code> · ${esc(r.startedAt.slice(0, 16).replace('T', ' '))} UTC · ${esc(r.host.platform)} ${esc(r.host.cpuModel ?? '')}`).join('<br>')}</p>`;
   if (options.description) body += `<p>${esc(options.description)}</p>`;
+  const stale = runs.flatMap((r) => (r.browsers ?? []).filter((b) => b.freshness && b.freshness.status !== 'latest'));
+  if (stale.length) {
+    body += `<div class="card"><h3 class="flag">Older browser versions</h3><ul>${stale
+      .map((b) => `<li>${esc(b.id)} ${esc(b.version ?? '')}: the latest release of this channel was ${esc(b.freshness!.latest)} on ${esc(b.freshness!.checkedAt.slice(0, 10))}${b.skipped ? ' (skipped)' : ''}.</li>`)
+      .join('')}</ul><p class="meta">Built-in models change with browser releases. Re-run on the latest version for current numbers.</p></div>`;
+  }
   const notes = runs.flatMap((r) => r.notes ?? []);
   if (notes.length) body += `<ul>${notes.map((n) => `<li>${esc(n)}</li>`).join('')}</ul>`;
 
@@ -315,8 +353,9 @@ export function renderReport(runs: RunFile[], options: ReportOptions = {}): stri
     body += `<h2>${esc(id)}</h2>
 <p class="meta">task <code>${esc(dc[0].task.type)}</code> · ${d.examples} examples · primary metric <code>${esc(primary)}</code>${d.license ? ` · data license ${esc(d.license)}` : ''} · sha256 ${esc(d.sha256.slice(0, 12))}</p>
 <div class="card">${scatter(dc, colors, primary)}</div>
-<div class="card">${summaryTable(dc, colors)}
+<div class="card">${summaryTable(dc, colors, parity.filter((p) => p.dataset === id))}
 <p class="meta">Scores are means over all examples; errors and timeouts count as 0. Latency is the median wall time per example after the first (warm). TTFT is the time to the first streamed text. Tokens/s is decode throughput after the first token; hover the column for how tokens were counted.</p></div>
+${parityTable(parity.filter((p) => p.dataset === id), colors)}
 ${examplesTable(dc, colors, primary, options.maxExamples ?? 60)}`;
   }
   body += `<h2>Environment</h2>${environmentTable(cells)}`;

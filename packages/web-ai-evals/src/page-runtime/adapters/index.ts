@@ -1,5 +1,5 @@
 import type { BackendKind } from '../../core/index.js';
-import { mockAdapter } from './mock.js';
+import { mockAdapter } from '../../backends/mock.js';
 import { promptApiAdapter } from './prompt-api.js';
 import { classifierAdapter, rewriterAdapter, summarizerAdapter, translatorAdapter, writerAdapter } from './task-apis.js';
 import { transformersAdapter } from './transformers.js';

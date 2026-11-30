@@ -12,6 +12,7 @@ import type {
 import { adapters, type LoadedBackend } from './adapters/index.js';
 import { errorMessage, g } from './adapters/types.js';
 import { captureEnvironment } from './env.js';
+import { executeRequest } from '../backends/execute.js';
 
 /**
  * In-page runtime. Exposes `window.__wae` for a driver (the Node runner, or a
@@ -105,80 +106,7 @@ function sampleMemory(): MemorySample | undefined {
 
 async function run(request: TaskRequest): Promise<TaskResponse> {
   if (!loaded) return { status: 'error', error: 'no backend loaded', timings: { totalMs: 0 } };
-  const controller = new AbortController();
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  let timedOut = false;
-  if (request.timeoutMs) {
-    timer = setTimeout(() => {
-      timedOut = true;
-      controller.abort(new DOMException('example timed out', 'TimeoutError'));
-    }, request.timeoutMs);
-  }
-
-  let first: number | undefined;
-  let last: number | undefined;
-  let chunks = 0;
-  let streamed = '';
-  const t0 = performance.now();
-  try {
-    const res = await loaded.backend.run(request, {
-      signal: controller.signal,
-      onChunk(delta) {
-        if (!delta) return;
-        const now = performance.now();
-        if (first === undefined && delta.trim()) first = now;
-        last = now;
-        chunks++;
-        streamed += delta;
-      },
-    });
-    const end = performance.now();
-    clearTimeout(timer);
-    // Backends that stop on abort instead of rejecting (an interrupted generation, a cancelled
-    // stream) resolve with whatever they had: that is a timeout, not a result.
-    if (controller.signal.aborted) throw controller.signal.reason;
-    const output = res.output ?? streamed;
-
-    // Token counting happens after the timed region.
-    let outputTokens = res.outputTokens;
-    let source = res.tokenCountSource;
-    if (outputTokens === undefined && loaded.backend.countTokens && output) {
-      outputTokens = await loaded.backend.countTokens(output);
-      if (outputTokens !== undefined) source = 'tokenizer';
-    }
-    if (outputTokens === undefined && chunks > 0) {
-      outputTokens = chunks;
-      source = 'chunks';
-    }
-    const ttftMs = first !== undefined ? first - t0 : undefined;
-    const decodeMs = first !== undefined && last !== undefined ? last - first : 0;
-    const tokensPerSecond = outputTokens && outputTokens > 1 && chunks > 1 && decodeMs > 0 ? ((outputTokens - 1) / decodeMs) * 1000 : undefined;
-
-    return {
-      status: 'ok',
-      output,
-      timings: {
-        ttftMs,
-        totalMs: end - t0,
-        outputTokens,
-        inputTokens: res.inputTokens,
-        tokensPerSecond,
-        tokenCountSource: source,
-        chunks,
-      },
-      memory: sampleMemory(),
-      extra: res.extra,
-    };
-  } catch (err) {
-    clearTimeout(timer);
-    return {
-      status: timedOut ? 'timeout' : 'error',
-      output: streamed || undefined,
-      error: errorMessage(err),
-      timings: { totalMs: performance.now() - t0, ttftMs: first !== undefined ? first - t0 : undefined, chunks },
-      memory: sampleMemory(),
-    };
-  }
+  return executeRequest(loaded.backend, request, sampleMemory);
 }
 
 async function unload(): Promise<void> {

@@ -39,9 +39,22 @@ export interface BackendSpec {
   generation?: GenerationOptions;
   /**
    * Runner-side filter: only run this backend in these browser ids (e.g. the
-   * Prompt API as "phi-4-mini" only in Edge). Ignored by the page runtime.
+   * Prompt API as "phi-4-mini" only in Edge). Ignored by the page runtime and
+   * by native backends.
    */
   browsers?: string[];
+  /**
+   * Where the backend runs. 'browser' (default) runs it in each configured
+   * browser. 'node' runs it once, natively in the runner process, as a
+   * reference for the browser runs of the same model (Transformers.js on ONNX
+   * Runtime for Node, and the mock backend). Native cells use the browser id "node".
+   */
+  runtime?: 'browser' | 'node';
+  /**
+   * Id of the backend this one is compared with in the parity section of
+   * reports: usually a native reference of the same model and dtype.
+   */
+  reference?: string;
 }
 
 export interface GenerationOptions {
@@ -182,6 +195,8 @@ export interface Environment {
     headless: boolean;
     /** navigator.userAgentData full version list, when exposed. */
     fullVersionList?: { brand: string; version: string }[];
+    /** How the installed version compares with the channel's latest release (Chrome only). */
+    freshness?: BrowserFreshness;
   };
   os: { platform: string; release: string; arch: string; version?: string };
   hardware: {
@@ -208,6 +223,26 @@ export interface Environment {
   flags: string[];
   /** Built-in AI globals visible in the page. */
   builtInApis?: Record<string, boolean>;
+}
+
+export interface BrowserFreshness {
+  /** 'latest', or behind the channel's latest release by a patch or a major version. */
+  status: 'latest' | 'behind-patch' | 'behind-major';
+  /** Newest version served to every user of the channel when checked. */
+  latest: string;
+  /** Newer version in a partial rollout, if any. */
+  rollingOut?: string;
+  checkedAt: string;
+}
+
+/** A browser as launched (or not) by a run. */
+export interface RunBrowser {
+  id: string;
+  channel: string;
+  version?: string;
+  freshness?: BrowserFreshness;
+  /** Why the browser did not run, if it didn't. */
+  skipped?: string;
 }
 
 /** What the page runtime can capture by itself. The runner fills in the rest. */
@@ -348,5 +383,7 @@ export interface RunFile {
   tool: { name: string; version: string };
   host: { platform: string; release: string; arch: string; cpuModel?: string; cores: number; memoryBytes: number };
   cells: CellResult[];
+  /** The browsers the run launched, with their versions and how current they were. */
+  browsers?: RunBrowser[];
   notes?: string[];
 }
