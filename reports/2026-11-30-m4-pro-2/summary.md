@@ -1,0 +1,124 @@
+# Built-in AI vs in-page models
+
+## sentiment
+
+| Backend | Model | Browser | Status | accuracy | TTFT p50 | Latency p50 | Tokens/s p50 |
+|---|---|---|---|---:|---:|---:|---:|
+| gemini-nano | v3Nano | chrome 159.0.8154.34 | ok | 0.933 | 155 ms | 173 ms | 52.2 |
+| decisions-embedding-gemma-v1 | DecisionModel (embedding-gemma-v1) | chrome 159.0.8154.34 | ok | 0.763 | 29 ms | 29 ms | — |
+| decisions-language-model | Google Chrome built-in | chrome 159.0.8154.34 | unavailable | — | — | — | — |
+| gemma4-e2b-webllm | gemma-4-E2B-it-q4f16_1-MLC · q4f16_1 | chrome 159.0.8154.34 | ok | 0.600 | 129 ms | 156 ms | — |
+| qwen3-1.7b-webllm | Qwen3-1.7B-q4f16_1-MLC · q4f16_1 | chrome 159.0.8154.34 | ok | 0.780 | 71 ms | 82 ms | — |
+| qwen3-1.7b-tjs-webgpu | onnx-community/Qwen3-1.7B-ONNX · q4 · webgpu | chrome 159.0.8154.34 | load error | 0.000 | — | — | — |
+| qwen3-0.6b-tjs-wasm | onnx-community/Qwen3-0.6B-ONNX · q4 · wasm | chrome 159.0.8154.34 | ok | 0.353 | 710 ms | 710 ms | 8.4 |
+| gemma4-builtin | v3Nano | chrome-gemma4 159.0.8154.34 | ok | 0.883 | 897 ms | 898 ms | — |
+| gemma4-greedy | v3Nano | chrome-gemma4 159.0.8154.34 | ok | 0.883 | 891 ms | 891 ms | — |
+| gemma4-greedy | v3Nano | chrome-gemma4-mtp 159.0.8154.34 | ok | 0.880 | 927 ms | 929 ms | 55.8 |
+| phi-4-mini | Edge built-in model | edge 160.0.8167.0 | load error | 0.000 | — | — | — |
+| qwen3-1.7b-native | onnx-community/Qwen3-1.7B-ONNX · q4 · cpu | node 26.13.1 | ok | 0.757 | 427 ms | 427 ms | 20.5 |
+| qwen3-0.6b-native | onnx-community/Qwen3-0.6B-ONNX · q4 · cpu | node 26.13.1 | ok | 0.353 | 173 ms | 174 ms | 47.2 |
+
+**Browser vs reference** (accuracy)
+
+| Run | Reference | Δ | Same output | Failed only here |
+|---|---|---:|---:|---:|
+| sentiment/qwen3-1.7b-tjs-webgpu/chrome | sentiment/qwen3-1.7b-native/node | -0.757 ⚠️ | — | 300 |
+| sentiment/qwen3-0.6b-tjs-wasm/chrome | sentiment/qwen3-0.6b-native/node | +0.000 | 100.0% | 0 |
+
+## summarization
+
+| Backend | Model | Browser | Status | rougeL | TTFT p50 | Latency p50 | Tokens/s p50 |
+|---|---|---|---|---:|---:|---:|---:|
+| gemini-nano | v3Nano | chrome 159.0.8154.34 | ok | 0.320 | 325 ms | 1.45 s | 50.4 |
+| chrome-summarizer | v3Nano | chrome 159.0.8154.34 | ok | 0.349 | 718 ms | 1.80 s | 44.6 |
+| gemma4-e2b-webllm | gemma-4-E2B-it-q4f16_1-MLC · q4f16_1 | chrome 159.0.8154.34 | ok | 0.272 | 288 ms | 3.28 s | 30.5 |
+| qwen3-1.7b-webllm | Qwen3-1.7B-q4f16_1-MLC · q4f16_1 | chrome 159.0.8154.34 | ok | 0.339 | 135 ms | 601 ms | 81.4 |
+| qwen3-1.7b-tjs-webgpu | onnx-community/Qwen3-1.7B-ONNX · q4 · webgpu | chrome 159.0.8154.34 | load error | 0.000 | — | — | — |
+| qwen3-0.6b-tjs-wasm | onnx-community/Qwen3-0.6B-ONNX · q4 · wasm | chrome 159.0.8154.34 | ok | 0.305 | 1.59 s | 6.87 s | 8.2 |
+| gemma4-builtin | v3Nano | chrome-gemma4 159.0.8154.34 | ok | 0.323 | 154 ms | 761 ms | 92.4 |
+| gemma4-greedy | v3Nano | chrome-gemma4 159.0.8154.34 | ok | 0.324 | 163 ms | 795 ms | 89.8 |
+| gemma4-summarizer | v3Nano | chrome-gemma4 159.0.8154.34 | ok | 0.331 | 380 ms | 944 ms | 89.7 |
+| gemma4-greedy | v3Nano | chrome-gemma4-mtp 159.0.8154.34 | ok | 0.331 | 159 ms | 597 ms | 128.2 |
+| gemma4-summarizer | v3Nano | chrome-gemma4-mtp 159.0.8154.34 | ok | 0.354 | 372 ms | 831 ms | 112.1 |
+| phi-4-mini | Edge built-in model | edge 160.0.8167.0 | load error | 0.000 | — | — | — |
+| qwen3-1.7b-native | onnx-community/Qwen3-1.7B-ONNX · q4 · cpu | node 26.13.1 | ok | 0.337 | 840 ms | 2.20 s | 25.0 |
+| qwen3-0.6b-native | onnx-community/Qwen3-0.6B-ONNX · q4 · cpu | node 26.13.1 | ok | 0.305 | 306 ms | 1.11 s | 52.3 |
+
+**Browser vs reference** (rougeL)
+
+| Run | Reference | Δ | Same output | Failed only here |
+|---|---|---:|---:|---:|
+| summarization/qwen3-1.7b-tjs-webgpu/chrome | summarization/qwen3-1.7b-native/node | -0.337 ⚠️ | — | 60 |
+| summarization/qwen3-0.6b-tjs-wasm/chrome | summarization/qwen3-0.6b-native/node | +0.000 | 100.0% | 0 |
+
+## extraction
+
+| Backend | Model | Browser | Status | fields | TTFT p50 | Latency p50 | Tokens/s p50 |
+|---|---|---|---|---:|---:|---:|---:|
+| gemini-nano | v3Nano | chrome 159.0.8154.34 | ok | 0.970 | 381 ms | 1.18 s | 44.4 |
+| gemma4-e2b-webllm | gemma-4-E2B-it-q4f16_1-MLC · q4f16_1 | chrome 159.0.8154.34 | ok | 0.985 | 170 ms | 1.55 s | 33.8 |
+| qwen3-1.7b-webllm | Qwen3-1.7B-q4f16_1-MLC · q4f16_1 | chrome 159.0.8154.34 | ok | 0.953 | 92 ms | 556 ms | 83.9 |
+| qwen3-1.7b-tjs-webgpu | onnx-community/Qwen3-1.7B-ONNX · q4 · webgpu | chrome 159.0.8154.34 | load error | 0.000 | — | — | — |
+| qwen3-0.6b-tjs-wasm | onnx-community/Qwen3-0.6B-ONNX · q4 · wasm | chrome 159.0.8154.34 | ok | 0.923 | 948 ms | 6.46 s | 8.3 |
+| gemma4-builtin | v3Nano | chrome-gemma4 159.0.8154.34 | ok | 0.982 | 154 ms | 533 ms | 95.0 |
+| gemma4-greedy | v3Nano | chrome-gemma4 159.0.8154.34 | ok | 0.985 | 154 ms | 529 ms | 95.0 |
+| gemma4-greedy | v3Nano | chrome-gemma4-mtp 159.0.8154.34 | ok | 0.982 | 163 ms | 349 ms | 179.9 |
+| phi-4-mini | Edge built-in model | edge 160.0.8167.0 | load error | 0.000 | — | — | — |
+| qwen3-1.7b-native | onnx-community/Qwen3-1.7B-ONNX · q4 · cpu | node 26.13.1 | ok | 0.958 | 572 ms | 1.97 s | 25.7 |
+| qwen3-0.6b-native | onnx-community/Qwen3-0.6B-ONNX · q4 · cpu | node 26.13.1 | ok | 0.923 | 194 ms | 1.07 s | 52.1 |
+
+**Browser vs reference** (fields)
+
+| Run | Reference | Δ | Same output | Failed only here |
+|---|---|---:|---:|---:|
+| extraction/qwen3-1.7b-tjs-webgpu/chrome | extraction/qwen3-1.7b-native/node | -0.958 ⚠️ | — | 150 |
+| extraction/qwen3-0.6b-tjs-wasm/chrome | extraction/qwen3-0.6b-native/node | +0.000 | 100.0% | 0 |
+
+## translation
+
+| Backend | Model | Browser | Status | chrF | TTFT p50 | Latency p50 | Tokens/s p50 |
+|---|---|---|---|---:|---:|---:|---:|
+| gemini-nano | v3Nano | chrome 159.0.8154.34 | ok | 0.820 | 187 ms | 430 ms | 47.9 |
+| chrome-translator | v3Nano | chrome 159.0.8154.34 | ok | 0.812 | 4 ms | 4 ms | 427.4 |
+| gemma4-e2b-webllm | gemma-4-E2B-it-q4f16_1-MLC · q4f16_1 | chrome 159.0.8154.34 | ok | 0.716 | 92 ms | 414 ms | 37.6 |
+| qwen3-1.7b-webllm | Qwen3-1.7B-q4f16_1-MLC · q4f16_1 | chrome 159.0.8154.34 | ok | 0.606 | 53 ms | 226 ms | 87.1 |
+| qwen3-1.7b-tjs-webgpu | onnx-community/Qwen3-1.7B-ONNX · q4 · webgpu | chrome 159.0.8154.34 | load error | 0.000 | — | — | — |
+| qwen3-0.6b-tjs-wasm | onnx-community/Qwen3-0.6B-ONNX · q4 · wasm | chrome 159.0.8154.34 | ok | 0.467 | 472 ms | 1.99 s | 8.5 |
+| gemma4-builtin | v3Nano | chrome-gemma4 159.0.8154.34 | ok | 0.791 | 109 ms | 232 ms | 95.0 |
+| gemma4-greedy | v3Nano | chrome-gemma4 159.0.8154.34 | ok | 0.804 | 109 ms | 227 ms | 95.2 |
+| gemma4-greedy | v3Nano | chrome-gemma4-mtp 159.0.8154.34 | ok | 0.803 | 117 ms | 208 ms | 105.8 |
+| phi-4-mini | Edge built-in model | edge 160.0.8167.0 | load error | 0.000 | — | — | — |
+| qwen3-1.7b-native | onnx-community/Qwen3-1.7B-ONNX · q4 · cpu | node 26.13.1 | ok | 0.629 | 275 ms | 808 ms | 25.2 |
+| qwen3-0.6b-native | onnx-community/Qwen3-0.6B-ONNX · q4 · cpu | node 26.13.1 | ok | 0.467 | 107 ms | 356 ms | 52.6 |
+
+**Browser vs reference** (chrF)
+
+| Run | Reference | Δ | Same output | Failed only here |
+|---|---|---:|---:|---:|
+| translation/qwen3-1.7b-tjs-webgpu/chrome | translation/qwen3-1.7b-native/node | -0.629 ⚠️ | — | 200 |
+| translation/qwen3-0.6b-tjs-wasm/chrome | translation/qwen3-0.6b-native/node | +0.000 | 100.0% | 0 |
+
+## triage
+
+| Backend | Model | Browser | Status | decisions | TTFT p50 | Latency p50 | Tokens/s p50 |
+|---|---|---|---|---:|---:|---:|---:|
+| gemini-nano | v3Nano | chrome 159.0.8154.34 | ok | 0.683 | 547 ms | 938 ms | 46.0 |
+| decisions-embedding-gemma-v1 | DecisionModel (embedding-gemma-v1) | chrome 159.0.8154.34 | ok | 0.483 | 29 ms | 29 ms | — |
+| decisions-language-model | Google Chrome built-in | chrome 159.0.8154.34 | unavailable | — | — | — | — |
+| gemma4-e2b-webllm | gemma-4-E2B-it-q4f16_1-MLC · q4f16_1 | chrome 159.0.8154.34 | ok | 0.728 | 444 ms | 1.41 s | 28.9 |
+| qwen3-1.7b-webllm | Qwen3-1.7B-q4f16_1-MLC · q4f16_1 | chrome 159.0.8154.34 | ok | 0.239 | 190 ms | 512 ms | 78.6 |
+| qwen3-1.7b-tjs-webgpu | onnx-community/Qwen3-1.7B-ONNX · q4 · webgpu | chrome 159.0.8154.34 | load error | 0.000 | — | — | — |
+| qwen3-0.6b-tjs-wasm | onnx-community/Qwen3-0.6B-ONNX · q4 · wasm | chrome 159.0.8154.34 | ok | 0.000 | 2.45 s | 7.14 s | 8.0 |
+| gemma4-builtin | v3Nano | chrome-gemma4 159.0.8154.34 | ok | 0.683 | 198 ms | 335 ms | 95.2 |
+| gemma4-greedy | v3Nano | chrome-gemma4 159.0.8154.34 | ok | 0.689 | 194 ms | 330 ms | 95.9 |
+| gemma4-greedy | v3Nano | chrome-gemma4-mtp 159.0.8154.34 | ok | 0.689 | 204 ms | 289 ms | 148.1 |
+| phi-4-mini | Edge built-in model | edge 160.0.8167.0 | load error | 0.000 | — | — | — |
+| qwen3-1.7b-native | onnx-community/Qwen3-1.7B-ONNX · q4 · cpu | node 26.13.1 | ok | 0.278 | 1.29 s | 2.00 s | 23.5 |
+| qwen3-0.6b-native | onnx-community/Qwen3-0.6B-ONNX · q4 · cpu | node 26.13.1 | ok | 0.000 | 413 ms | 1.19 s | 48.5 |
+
+**Browser vs reference** (decisions)
+
+| Run | Reference | Δ | Same output | Failed only here |
+|---|---|---:|---:|---:|
+| triage/qwen3-1.7b-tjs-webgpu/chrome | triage/qwen3-1.7b-native/node | -0.278 ⚠️ | — | 60 |
+| triage/qwen3-0.6b-tjs-wasm/chrome | triage/qwen3-0.6b-native/node | +0.000 | 100.0% | 0 |
