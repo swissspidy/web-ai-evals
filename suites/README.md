@@ -9,6 +9,7 @@ Four suites, written for this project and released under CC0-1.0 (see
 | `extraction` | 150 | 90 | restaurant booking message → JSON (`name`, `date`, `city`, `guests`) | field accuracy, schema validity |
 | `translation` | 200 | 80 | English → German | chrF, contains the reference |
 | `summarization` | 60 | 12 | one-to-two sentence summary of a ~110-word news-style article | ROUGE-L, word count |
+| `triage` | 60 | 30 | support ticket → category (choice), urgent (boolean), frustration (0–4 scale); a `decide` task for the Decisions API, answered as JSON by generative models | share of questions right, per-question accuracy, frustration MAE, calibration (Brier, ECE) for the Decisions API |
 
 Hard examples carry `"meta": {"difficulty": "hard"}`:
 
@@ -21,6 +22,9 @@ Hard examples carry `"meta": {"difficulty": "hard"}`:
   German number and time formats, long two-clause sentences.
 - **Summarization:** buried leads, competing claims, reversals, and studies
   whose headline effect isn't significant.
+- **Triage:** sarcasm, polite tickets that are urgent ("no rush, but…"), loud
+  tickets that aren't ("URGENT!!! purple theme"), tickets that touch two
+  teams, and frustration expressed without anger words.
 
 New examples are appended, so ids stay stable. A run with `limit: N` uses the
 first N examples. The original suites were the first 60 (sentiment), 20

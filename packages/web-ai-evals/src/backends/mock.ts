@@ -1,4 +1,4 @@
-import { matchLabel } from '../core/index.js';
+import { matchLabel, questionOptions } from '../core/index.js';
 import type { BackendAdapter } from './types.js';
 
 /**
@@ -8,7 +8,7 @@ import type { BackendAdapter } from './types.js';
  */
 export const mockAdapter: BackendAdapter = {
   kind: 'mock',
-  tasks: ['generate', 'summarize', 'write', 'rewrite', 'translate', 'classify', 'extract'],
+  tasks: ['generate', 'summarize', 'write', 'rewrite', 'translate', 'classify', 'extract', 'decide'],
   async availability(spec) {
     if (spec.options?.unavailable) return { availability: 'unavailable', reason: 'mock configured as unavailable' };
     return { availability: 'available' };
@@ -57,6 +57,15 @@ export const mockAdapter: BackendAdapter = {
         let output: string;
         if (request.task.type === 'classify') {
           output = matchLabel(input.text, input.labels ?? []) ?? input.labels?.[0] ?? '';
+        } else if (request.task.type === 'decide') {
+          // Each question: the first option the text mentions, else the first option.
+          const answers = Object.fromEntries(
+            (request.task.questions ?? []).map((q) => {
+              const options = questionOptions(q);
+              return [q.id, matchLabel(input.text, options) ?? options[0] ?? ''];
+            }),
+          );
+          output = JSON.stringify(answers);
         } else {
           output = (spec.options?.output as string | undefined) ?? input.text;
         }

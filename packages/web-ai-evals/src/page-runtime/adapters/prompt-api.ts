@@ -22,7 +22,7 @@ function coreOptions(spec: BackendSpec, task: TaskDefinition) {
 
 export const promptApiAdapter: BackendAdapter = {
   kind: 'prompt-api',
-  tasks: ['generate', 'summarize', 'write', 'rewrite', 'translate', 'classify', 'extract'],
+  tasks: ['generate', 'summarize', 'write', 'rewrite', 'translate', 'classify', 'extract', 'decide'],
 
   async availability(spec, task): Promise<AvailabilityReport> {
     if (typeof g.LanguageModel === 'undefined') {

@@ -17,7 +17,7 @@ export async function scoreResults(
     const input = resolveInput(example, task);
     for (const scorer of scorers) {
       try {
-        const res = await scorer.score({ example, input, task, output: r.output });
+        const res = await scorer.score({ example, input, task, output: r.output, extra: r.extra });
         if (typeof res === 'number') r.scores[scorer.name] = res;
         else {
           r.scores[scorer.name] = res.score;
@@ -55,7 +55,7 @@ export function summarize(
         const items = firstRepeat.flatMap((r) => {
           const example = examples.get(r.exampleId);
           if (!example) return [];
-          return [{ example, input: resolveInput(example, task), output: r.status === 'ok' ? r.output : undefined, score: r.scores[scorer.name] }];
+          return [{ example, input: resolveInput(example, task), output: r.status === 'ok' ? r.output : undefined, score: r.scores[scorer.name], extra: r.extra, task }];
         });
         try {
           for (const [k, v] of Object.entries(scorer.aggregate(items))) aggregates[`${scorer.name}.${k}`] = v;

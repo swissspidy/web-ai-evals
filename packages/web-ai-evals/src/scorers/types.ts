@@ -5,6 +5,8 @@ export interface ScoreContext {
   input: ExampleInput;
   task: TaskDefinition;
   output: string;
+  /** Backend extras for this example (e.g. the Decisions API's probabilities in `decision`). */
+  extra?: Record<string, unknown>;
 }
 
 export interface ScoreResult {
@@ -17,6 +19,8 @@ export interface AggregateItem {
   input: ExampleInput;
   output: string | undefined;
   score: number | undefined;
+  extra?: Record<string, unknown>;
+  task?: TaskDefinition;
 }
 
 export interface Scorer {

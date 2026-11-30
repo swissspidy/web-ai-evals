@@ -13,7 +13,7 @@ const round = (x: number) => Math.round(x * 1000) / 1000;
 
 export const webllmAdapter: BackendAdapter = {
   kind: 'webllm',
-  tasks: ['generate', 'summarize', 'write', 'rewrite', 'translate', 'classify', 'extract'],
+  tasks: ['generate', 'summarize', 'write', 'rewrite', 'translate', 'classify', 'extract', 'decide'],
 
   async availability(spec) {
     if (!spec.model) return { availability: 'unavailable', reason: 'webllm backend needs a model id' };
@@ -78,6 +78,8 @@ export const webllmAdapter: BackendAdapter = {
             stream: true,
             stream_options: { include_usage: true },
             max_tokens: gen.maxTokens ?? 256,
+            // Off unless options.thinking: evals measure the answer, not the reasoning (Qwen3 etc.).
+            extra_body: { enable_thinking: spec.options?.thinking === true },
             temperature: gen.temperature ?? 0,
             top_p: gen.topP,
             response_format: schema && spec.options?.responseFormat !== false ? { type: 'json_object', schema: JSON.stringify(schema) } : undefined,

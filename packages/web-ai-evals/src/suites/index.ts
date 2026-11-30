@@ -9,7 +9,7 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import type { SuiteConfig } from '../runner/config.js';
-import { chrF, classification, contains, jsonFieldMatch, jsonSchema, rougeL, wordCount } from '../scorers/index.js';
+import { chrF, classification, contains, decisions, jsonFieldMatch, jsonSchema, rougeL, wordCount } from '../scorers/index.js';
 
 /** Absolute path of a file in the shipped suites directory. */
 export const suitePath = (p: string): string => fileURLToPath(new URL(`./data/${p}`, import.meta.url));
@@ -63,6 +63,49 @@ export const translation: SuiteConfig = {
   license: 'CC0-1.0',
   task: { type: 'translate', sourceLanguage: 'en', targetLanguage: 'de' },
   scorers: [chrF(), contains()],
+};
+
+/**
+ * Support-ticket triage as a `decide` task: three questions per ticket, as the
+ * Decisions API (`DecisionModel`) asks them. Generative backends answer the same
+ * questions as constrained JSON, so both kinds can be compared on one dataset.
+ */
+export const triage: SuiteConfig = {
+  id: 'triage',
+  description: 'Support-ticket triage: category (choice), urgency (boolean) and frustration (0-4 scale) per ticket.',
+  dataset: suitePath('triage/data.jsonl'),
+  license: 'CC0-1.0',
+  task: {
+    type: 'decide',
+    questions: [
+      {
+        id: 'category',
+        type: 'choice',
+        prompt: 'Which team should handle this support ticket?',
+        options: [
+          { label: 'billing', description: 'Charges, refunds, invoices, prices, payment methods' },
+          { label: 'technical', description: 'Bugs, crashes, errors, slow or broken features' },
+          { label: 'account', description: 'Login, passwords, security, account data and settings' },
+          { label: 'shipping', description: 'Deliveries, parcels, couriers, damaged or wrong items' },
+          { label: 'other', description: 'Anything else: feedback, sales, questions, jobs' },
+        ],
+      },
+      { id: 'urgent', type: 'boolean', prompt: 'Does this ticket need a response today because of a security risk, money or access lost, an outage, or a deadline today?' },
+      {
+        id: 'frustration',
+        type: 'score',
+        prompt: 'How frustrated is the customer?',
+        options: [
+          { label: '0', description: 'Calm or positive' },
+          { label: '1', description: 'Mildly inconvenienced' },
+          { label: '2', description: 'Annoyed' },
+          { label: '3', description: 'Frustrated' },
+          { label: '4', description: 'Furious' },
+        ],
+      },
+    ],
+  },
+  scorers: [decisions()],
 };
 
 export const allSuites: SuiteConfig[] = [sentiment, summarization, extraction, translation];

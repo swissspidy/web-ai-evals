@@ -26,6 +26,11 @@ export async function executeRequest(
   let last: number | undefined;
   let chunks = 0;
   let streamed = '';
+  /** Text up to and including the first non-empty chunk (the TTFT chunk). */
+  let firstText: string | undefined;
+  let tokenEvents = 0;
+  let firstToken: number | undefined;
+  let lastToken: number | undefined;
   const t0 = performance.now();
   try {
     const res = await backend.run(request, {
@@ -33,10 +38,19 @@ export async function executeRequest(
       onChunk(delta) {
         if (!delta) return;
         const now = performance.now();
-        if (first === undefined && delta.trim()) first = now;
+        streamed += delta;
+        if (first === undefined && delta.trim()) {
+          first = now;
+          firstText = streamed;
+        }
         last = now;
         chunks++;
-        streamed += delta;
+      },
+      onToken() {
+        const now = performance.now();
+        firstToken ??= now;
+        lastToken = now;
+        tokenEvents++;
       },
     });
     const end = performance.now();
@@ -44,12 +58,15 @@ export async function executeRequest(
     // Backends that stop on abort instead of rejecting (an interrupted generation, a cancelled
     // stream) resolve with whatever they had: that is a timeout, not a result.
     if (controller.signal.aborted) throw controller.signal.reason;
-    const output = res.output ?? streamed;
+    // Everything generated counts for timing (reasoning included, matching the streamed chunks
+    // the decode interval is measured on); only the answer is returned and scored.
+    const raw = res.output ?? streamed;
+    const output = stripReasoning(raw);
 
     let outputTokens = res.outputTokens;
     let source = res.tokenCountSource;
-    if (outputTokens === undefined && backend.countTokens && output) {
-      outputTokens = await backend.countTokens(output);
+    if (outputTokens === undefined && backend.countTokens && raw) {
+      outputTokens = await backend.countTokens(raw);
       if (outputTokens !== undefined) source = 'tokenizer';
     }
     if (outputTokens === undefined && chunks > 0) {
@@ -57,13 +74,29 @@ export async function executeRequest(
       source = 'chunks';
     }
     const ttftMs = first !== undefined ? first - t0 : undefined;
-    const decodeMs = first !== undefined && last !== undefined ? last - first : 0;
-    const tokensPerSecond = outputTokens && outputTokens > 1 && chunks > 1 && decodeMs > 0 ? ((outputTokens - 1) / decodeMs) * 1000 : undefined;
+    // Decode rate: count and interval from the same events, so tokens produced before the
+    // first visible text (buffered by a streamer) aren't divided by a shorter interval.
+    let tokensPerSecond: number | undefined;
+    let tokensPerSecondBasis: 'tokens' | 'chunks' | undefined;
+    if (tokenEvents > 1 && firstToken !== undefined && lastToken !== undefined && lastToken > firstToken) {
+      tokensPerSecond = ((tokenEvents - 1) / (lastToken - firstToken)) * 1000;
+      tokensPerSecondBasis = 'tokens';
+    } else if (first !== undefined && last !== undefined && last > first && chunks > 1) {
+      const decodeMs = last - first;
+      const firstTokens = source !== 'chunks' && firstText && backend.countTokens ? await backend.countTokens(firstText) : undefined;
+      if (outputTokens !== undefined && firstTokens !== undefined && outputTokens > firstTokens) {
+        tokensPerSecond = ((outputTokens - firstTokens) / decodeMs) * 1000;
+        tokensPerSecondBasis = 'tokens';
+      } else {
+        tokensPerSecond = ((chunks - 1) / decodeMs) * 1000;
+        tokensPerSecondBasis = 'chunks';
+      }
+    }
 
     return {
       status: 'ok',
       output,
-      timings: { ttftMs, totalMs: end - t0, outputTokens, inputTokens: res.inputTokens, tokensPerSecond, tokenCountSource: source, chunks },
+      timings: { ttftMs, totalMs: end - t0, outputTokens, inputTokens: res.inputTokens, tokensPerSecond, tokensPerSecondBasis, tokenCountSource: source, chunks },
       memory: sampleMemory(),
       extra: res.extra,
     };
@@ -77,4 +110,10 @@ export async function executeRequest(
       memory: sampleMemory(),
     };
   }
+}
+
+/** Drop a leading `<think>…</think>` block that reasoning models emit before the answer. */
+export function stripReasoning(output: string): string {
+  const m = /^\s*<think>[\s\S]*?<\/think>\s*/.exec(output);
+  return m ? output.slice(m[0].length) : output;
 }

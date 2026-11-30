@@ -3,7 +3,8 @@
 **Evals for the AI that ships inside the browser.**
 
 Chrome and Edge ship language models behind web APIs: the Prompt API (Gemini
-Nano, Gemma 4, Phi-4-mini), Summarizer, Writer, Rewriter and Translator. You
+Nano, Gemma 4, Phi-4-mini), Summarizer, Writer, Rewriter, Translator and the
+Decisions API (`DecisionModel`). You
 can't download those models and test them somewhere else. The browser is the
 only place they run, and they change with every browser release.
 
@@ -135,6 +136,14 @@ npx web-ai-evals diff results/run.json --browsers chrome:chrome-canary
 `web-ai-evals nightly` does all three on a schedule; see
 [docs/self-hosted-runner.md](docs/self-hosted-runner.md).
 
+### Fresh numbers on a Mac
+
+`scripts/run-mac-benchmarks.sh` runs the whole showcase (built-in models in
+Chrome and Edge Dev, Gemma 4 and Qwen3 in the page) on an Apple silicon Mac:
+it checks the browsers, walks you through the one Edge flag, runs `doctor`
+and the suites, builds `reports/<date>-<chip>/` and commits it on a branch for
+you to push. `--limit 20` gives a quick pass first.
+
 ### From this repository
 
 ```sh
@@ -171,6 +180,8 @@ answers like the original.
 | Summarizer / Writer / Rewriter | `summarizer`, `writer`, `rewriter` | ✅ Summarizer on Chrome 158 and 154 (the `plain-text` issue from 154 is fixed in 158); Writer and Rewriter need the `writing-apis` flag preset |
 | Translator | `translator` | ✅ Chrome 154 (fails on first use until Chrome installs the translation runtime; the runner retries — [details](docs/browser-automation.md#known-api-issues-seen-during-runs-chrome-154-stable-linux-cpu-backend)); ⚠️ Chrome 158 on the CPU-only Linux VM: `create()` succeeds but every `translate()` fails with `UnknownError`, not yet reproduced elsewhere |
 | Classifier (WebAI Studio extension polyfill) | `classifier` | ⚠️ needs the extension installed in the profile |
+| Decisions API (`DecisionModel`) | `decision` + `decisions` preset | ✅ Chrome 158 Stable, Linux, CPU backend: `embedding-gemma-v1` and `language-model` (Gemini Nano) backends ([results](reports/2026-11-30-decisions-cpu/run.json)) |
+| Multi-Token Prediction (Gemma 4) | `mtp` preset | ⚠️ needs Gemma 4, so a GPU; `scripts/run-mac-benchmarks.sh` compares it with plain Gemma 4 |
 | WebLLM | `webllm` | ⚠️ runs on Chrome 156, macOS, Apple M4 Pro GPU, but Gemma 3 1B only loads with `chatOpts: { sliding_window_size: -1 }` on WebLLM 0.2.85 and then returns empty answers for most summaries, a fault in WebLLM's Gemma 3 build ([details](docs/browser-automation.md#webllm-gemma-3-1b-on-0285)); SwiftShader loses the device |
 | Transformers.js WebGPU | `transformers` + `device: webgpu` | ✅ Chrome 156, macOS, Apple M4 Pro GPU (Gemma 3 1B q4f16); needs a WebGPU adapter with `shader-f16` |
 | Transformers.js Wasm | `transformers` + `device: wasm` | ✅ Chrome 154 (Qwen2.5-0.5B q4) |
@@ -238,9 +249,41 @@ names the backend it is compared with in reports.
 - *Chat models* (Prompt API, WebLLM, Transformers.js) get a prompt rendered
   from the task's template.
 - *Task APIs* (Summarizer, Translator, …) get the text directly.
+- *The Decisions API* (`DecisionModel`) gets the task's questions as its
+  schema and the text as input, and scores the options in one pass.
 
-So one dataset can drive both kinds of backend. Task types: `generate`,
-`summarize`, `write`, `rewrite`, `translate`, `classify` and `extract`.
+So one dataset can drive every kind of backend. Task types: `generate`,
+`summarize`, `write`, `rewrite`, `translate`, `classify`, `extract` and
+`decide`.
+
+**Decision tasks** (`decide`) ask several questions about each example, as
+the [Decisions API](https://github.com/explainers-by-googlers/decisions-api)
+does: `boolean`, `choice` (one of `options`) or `score` (an ordered scale).
+`expected` is an object keyed by question id:
+
+```ts
+{
+  id: 'triage',
+  dataset: './tickets.jsonl', // {"id": "1", "input": "I was charged twice…", "expected": {"category": "billing", "urgent": "false"}}
+  task: {
+    type: 'decide',
+    questions: [
+      { id: 'category', type: 'choice', prompt: 'Which team should handle this?', options: [{ label: 'billing' }, { label: 'technical' }] },
+      { id: 'urgent', type: 'boolean', prompt: 'Does this need a response today?' },
+    ],
+  },
+  scorers: [decisions()],
+}
+```
+
+`backend.decisionModel()` answers it with `DecisionModel` (in Chrome 158 behind
+the `decisions` preset). Its `backend` option picks `'embedding-gemma-v1'` (the
+default) or `'language-model'` (the options scored by the built-in language
+model). The Prompt API, WebLLM and Transformers.js answer the same questions
+as JSON, constrained to the options where the runtime supports it, so one
+dataset compares single-pass decisions with generation. `DecisionModel` also
+serves `classify` tasks, as one choice question over the labels. The bundled
+`triage` suite is a decision task.
 
 **Scorers** come from `web-ai-evals/scorers`:
 
@@ -255,9 +298,16 @@ So one dataset can drive both kinds of backend. Task types: `generate`,
 | `jsonSchema` | Output matches a JSON schema |
 | `jsonFieldMatch` | Share of expected fields that match |
 | `classification` | Accuracy, macro-F1 and invalid-label rate |
+| `decisions` | `decide` tasks: share of questions answered right; per-question accuracy, MAE on score questions, and calibration of the Decisions API's probabilities (Brier score, expected calibration error, mean confidence) |
 | `embeddingSimilarity` | Similarity via a Transformers.js embedder in Node |
 | `llmJudge` | LLM-as-judge (Anthropic or an OpenAI-compatible API); the key is read from the environment |
 | `custom(name, fn)` | Your own scoring function |
+
+Reasoning models (Qwen3 and others) answer without thinking by default: the
+chat template gets `enable_thinking: false` in Transformers.js and WebLLM, and a
+leading `<think>…</think>` block is stripped from any output. Pass `thinking:
+true` to `backend.transformers()` or `backend.webllm()` to measure them with
+reasoning on.
 
 Scoring runs in Node, so API keys never reach the page. To apply new scorers to
 an existing run without launching a browser, run `web-ai-evals rescore`.
@@ -270,6 +320,8 @@ an existing run without launching a browser, run `web-ai-evals rescore`.
 | `gemma4` | Runs every built-in API on Gemma 4 instead of Gemini Nano (`chrome://flags/#gemma4-for-built-in-ai`); give it its own browser id so it gets its own profile |
 | `writing-apis` | Enables Writer, Rewriter and Proofreader |
 | `sampling-mode` | Enables `samplingMode` on the Prompt API |
+| `decisions` | Enables the Decisions API (`DecisionModel`, `chrome://flags/#decisions-api`). Only the API: the full flag also forces Gemma 4 onto the CPU for every built-in API |
+| `mtp` | Multi-Token Prediction for built-in AI (`chrome://flags/#built-in-ai-mtp`), with the Gemma 4 and sampling-mode features it needs. The Summarizer uses it by default; the Prompt API only with `generation.samplingMode: 'most-predictable'`. Compare the same backends in a Gemma 4 browser without it to see what MTP changes |
 | `unsafe-webgpu` | Enables WebGPU on Linux and software adapters |
 
 ## Metrics
@@ -280,9 +332,14 @@ Recorded for each example:
 - per-scorer score
 - **time to first token**: the first streamed non-empty chunk
 - **total latency**
-- **tokens/second**: decode rate after the first token; `tokenCountSource`
-  says whether the count was reported by the backend, re-tokenized, or taken
-  from chunk counts
+- **tokens/second**: decode rate after the first output. The tokens and the
+  interval come from the same events: per-token callbacks where the backend
+  has them (Transformers.js), otherwise text chunks with the tokens
+  already in the first chunk left out, so a streamer that buffers tokens
+  before its first text doesn't inflate the rate. `tokensPerSecondBasis` says
+  whether tokens or only chunks were counted, and `tokenCountSource` whether
+  the token count was reported by the backend, re-tokenized, or taken from
+  chunk counts
 - status (`ok`, `error`, `timeout` or `unavailable`) and attempts
 - JS heap
 
@@ -390,6 +447,25 @@ Chrome installed.
   - On the full suites: sentiment 0.900 (300), extraction field accuracy
     0.973 (150), translation chrF 0.772 (200), summaries ROUGE-L 0.300 (60);
     Summarizer 0.317.
+- **Decisions API (2026-11-30):** the new `triage` suite (60 support
+  tickets: category, urgent yes/no, frustration 0–4) and sentiment (300), on
+  Chrome 158.0.8127.88 Stable, CPU backend:
+  [report](https://swissspidy.github.io/web-ai-evals/2026-11-30-decisions-cpu/)
+  ([run file](reports/2026-11-30-decisions-cpu/run.json)).
+
+  | Backend | Triage | Category | Urgent | Frustration (exact / MAE) | Sentiment | Median latency (triage / sentiment) |
+  |---|---|---|---|---|---|---|
+  | Decisions API, `embedding-gemma-v1` | 0.494 | 0.767 | 0.483 | 0.233 / 1.24 | 0.767 | 92 ms / 88 ms |
+  | Decisions API, `language-model` (Gemini Nano) | 0.628 | 0.767 | 0.900 | 0.217 / 0.96 | 0.903 | 4.4 s / 1.7 s |
+  | Prompt API, Gemini Nano, JSON-schema output | **0.722** | **0.817** | 0.833 | **0.517 / 0.60** | 0.900 (earlier run) | 2.5 s total |
+
+  - EmbeddingGemma is ~50× faster, but on `urgent` it scores below always
+    answering "no" (0.75), and its score questions are close to chance.
+  - Its probabilities are overconfident: mean confidence 0.70, expected
+    calibration error 0.21 (`language-model`: 0.90 and 0.27).
+  - On a single question (sentiment), the `language-model` backend matches
+    the Prompt API; on several questions at once, the Prompt API with a JSON
+    schema is better and faster.
 - **Milestone 4:** promptfoo 0.123 → provider → Chrome → Gemini Nano,
   [`nano-smoke.yaml`](examples/promptfoo/nano-smoke.yaml)
   passes 3/3. The Harbor assessment is in [docs/harbor.md](docs/harbor.md).

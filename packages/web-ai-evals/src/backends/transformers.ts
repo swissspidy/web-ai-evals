@@ -1,4 +1,5 @@
 import { matchLabel, renderPrompt, type BackendSpec } from '../core/index.js';
+import { stripReasoning } from './execute.js';
 import type { LoadContext, LoadedBackend } from './types.js';
 
 /**
@@ -15,7 +16,7 @@ import type { LoadContext, LoadedBackend } from './types.js';
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type TransformersModule = any;
 
-export const TRANSFORMERS_TASKS = ['generate', 'summarize', 'write', 'rewrite', 'translate', 'classify', 'extract'] as const;
+export const TRANSFORMERS_TASKS = ['generate', 'summarize', 'write', 'rewrite', 'translate', 'classify', 'extract', 'decide'] as const;
 
 /** A device or dtype: one value, or a per-component map (e.g. `{ encoder_model: 'fp32', decoder_model_merged: 'q4' }`). */
 export type PerComponent = string | Record<string, string>;
@@ -88,6 +89,7 @@ export async function createTransformersBackend(
             callback_function: (text: string) => rctx.onChunk(text),
             token_callback_function: () => {
               tokens++;
+              rctx.onToken?.();
             },
           })
         : undefined;
@@ -110,7 +112,9 @@ export async function createTransformersBackend(
             ...(task.system ? [{ role: 'system', content: task.system }] : []),
             { role: 'user', content: renderPrompt(task, input) },
           ];
-          const res = await pipe(messages, genOptions);
+          // Reasoning models (Qwen3 and others) think before answering unless the chat template is
+          // told not to; evals measure the answer, so thinking is off unless options.thinking is set.
+          const res = await pipe(messages, { ...genOptions, tokenizer_encode_kwargs: { enable_thinking: spec.options?.thinking === true } });
           const generated = res[0].generated_text;
           output = Array.isArray(generated) ? generated.at(-1).content : String(generated);
         } else if (kind === 'translation') {
@@ -123,6 +127,8 @@ export async function createTransformersBackend(
           const res = await pipe(renderPrompt(task, input), genOptions);
           output = res[0].generated_text;
         }
+        // Drop reasoning first, so a label mentioned while thinking isn't taken as the answer.
+        output = stripReasoning(output);
         if (task.type === 'classify' && input.labels) output = matchLabel(output, input.labels) ?? output;
         // The token callback counts every generated token, EOS included.
         return { output, outputTokens: tokens || undefined, tokenCountSource: tokens ? 'reported' : undefined };
