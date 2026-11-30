@@ -48,6 +48,18 @@ export const FLAG_PRESETS: Record<string, { enable?: string[]; args?: string[] }
    * separate profile, so Gemini Nano and Gemma 4 can be compared in one run.
    */
   gemma4: { enable: ['AIApiFoundationalModel:model_version/v4', 'OptimizationGuideManifestBroker'] },
+  /**
+   * The Decisions API (`DecisionModel`, chrome://flags/#decisions-api). Only the API
+   * feature: the full flag also forces Gemma 4 onto the CPU for every built-in API.
+   */
+  decisions: { enable: ['AIDecisionModelAPI'] },
+  /**
+   * Multi-Token Prediction (speculative decoding) for built-in AI
+   * (chrome://flags/#built-in-ai-mtp), with the Gemma 4 and sampling-mode features it
+   * needs. The Summarizer uses it by default; the Prompt API only with greedy sampling
+   * (`generation.samplingMode: 'most-predictable'`).
+   */
+  mtp: { enable: ['AIApiFoundationalModel:model_version/v4', 'AIPromptAPIParams', 'OnDeviceModelSpeculativeDecoding', 'OptimizationGuideManifestBroker'] },
   /** WebGPU on Linux / software adapters (needed for WebLLM without a supported GPU driver). */
   'unsafe-webgpu': { args: ['--enable-unsafe-webgpu', '--enable-unsafe-swiftshader'], enable: ['Vulkan'] },
 };

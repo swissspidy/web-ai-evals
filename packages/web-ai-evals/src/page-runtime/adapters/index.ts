@@ -1,5 +1,6 @@
 import type { BackendKind } from '../../core/index.js';
 import { mockAdapter } from '../../backends/mock.js';
+import { decisionAdapter } from './decision.js';
 import { promptApiAdapter } from './prompt-api.js';
 import { classifierAdapter, rewriterAdapter, summarizerAdapter, translatorAdapter, writerAdapter } from './task-apis.js';
 import { transformersAdapter } from './transformers.js';
@@ -13,6 +14,7 @@ export const adapters: Record<BackendKind, BackendAdapter> = {
   rewriter: rewriterAdapter,
   translator: translatorAdapter,
   classifier: classifierAdapter,
+  decision: decisionAdapter,
   webllm: webllmAdapter,
   transformers: transformersAdapter,
   mock: mockAdapter,

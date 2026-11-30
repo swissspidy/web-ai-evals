@@ -16,6 +16,7 @@ export type BackendKind =
   | 'rewriter'
   | 'translator'
   | 'classifier'
+  | 'decision'
   | 'webllm'
   | 'transformers'
   | 'mock';
@@ -79,7 +80,27 @@ export interface AvailabilityReport {
 // Tasks and datasets
 // ---------------------------------------------------------------------------
 
-export type TaskType = 'generate' | 'summarize' | 'write' | 'rewrite' | 'translate' | 'classify' | 'extract';
+export type TaskType = 'generate' | 'summarize' | 'write' | 'rewrite' | 'translate' | 'classify' | 'extract' | 'decide';
+
+/** One option of a decision question. */
+export interface DecisionOption {
+  label: string;
+  description?: string;
+}
+
+/**
+ * A question of a `decide` task, as in the Decisions API (`DecisionModel`):
+ * `boolean` (answers "true"/"false"), `choice` (one of `options`), or `score`
+ * (an ordered scale; `options` from lowest to highest).
+ * https://github.com/explainers-by-googlers/decisions-api
+ */
+export interface DecisionQuestion {
+  id: string;
+  type: 'boolean' | 'choice' | 'score';
+  prompt: string;
+  /** Required for `choice` and `score`; `boolean` questions use "true" / "false". */
+  options?: DecisionOption[];
+}
 
 /** Structured input. A dataset line may also use a plain string. */
 export interface ExampleInput {
@@ -123,6 +144,14 @@ export interface TaskDefinition {
   responseSchema?: Record<string, unknown>;
   /** Task API options, e.g. { type: 'tldr', length: 'short' } for Summarizer. */
   apiOptions?: Record<string, unknown>;
+  /**
+   * `decide` tasks: the questions asked about every example. Each example's
+   * `expected` is an object keyed by question id (the expected label; a number
+   * for `score` questions).
+   */
+  questions?: DecisionQuestion[];
+  /** `classify` tasks: descriptions of the labels, used by the Decisions API. */
+  labelDescriptions?: Record<string, string>;
 }
 
 /** What the page runtime receives for one example. */

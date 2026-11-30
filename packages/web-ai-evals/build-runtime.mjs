@@ -38,7 +38,7 @@ console.log('page runtime built into', out);
 // Ship the example suites' data next to dist/suites/index.js (CC0-1.0).
 const suitesOut = 'dist/suites/data';
 await rm(suitesOut, { recursive: true, force: true });
-for (const name of ['sentiment', 'summarization', 'extraction', 'translation']) {
+for (const name of ['sentiment', 'summarization', 'extraction', 'translation', 'triage']) {
   await mkdir(`${suitesOut}/${name}`, { recursive: true });
   for (const f of ['data.jsonl', 'schema.json']) {
     await cp(`../../suites/${name}/${f}`, `${suitesOut}/${name}/${f}`).catch((err) => {

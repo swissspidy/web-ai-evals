@@ -15,7 +15,7 @@
 #      for Phi-4-mini in the benchmark profile.
 #   3. Builds the project, runs `doctor`, then runs showcase.config.ts with
 #      --require-latest (a Chrome a major version behind is skipped).
-#   4. Writes reports/<date>-<chip>/ (run.json, index.html, summary.md,
+#   4. Writes reports/<date>-<chip>/ (run.json, index.html, summary.md, mtp.html,
 #      doctor.txt, run.log) and commits it on a new branch bench/<date>-<chip>.
 #
 # It never pushes: run the `git push` it prints at the end.
@@ -95,7 +95,7 @@ if [ "$HAVE_EDGE" = 1 ]; then
 fi
 
 if [ -z "$BROWSERS" ]; then
-  BROWSERS="chrome,chrome-gemma4"
+  BROWSERS="chrome,chrome-gemma4,chrome-gemma4-mtp"
   [ "$HAVE_EDGE" = 1 ] && BROWSERS="$BROWSERS,edge"
 elif [ "$HAVE_EDGE" = 0 ] && [[ ",$BROWSERS," == *",edge,"* ]]; then
   # An explicit --browsers list can't include an Edge that isn't installed.
@@ -203,6 +203,10 @@ say "Building the report"
 TITLE="Built-in AI vs in-page models ($(sysctl -n machdep.cpu.brand_string 2>/dev/null || echo Mac), ${DATE})"
 pnpm -s wae report "$OUT/run.json" --out "$OUT/index.html" --title "$TITLE"
 pnpm -s wae report "$OUT/run.json" --markdown --out "$OUT/summary.md"
+# What Multi-Token Prediction changes: the same Gemma 4 backends without and with MTP.
+if [[ ",$BROWSERS," == *",chrome-gemma4,"* && ",$BROWSERS," == *",chrome-gemma4-mtp,"* ]]; then
+  pnpm -s wae diff "$OUT/run.json" --browsers chrome-gemma4:chrome-gemma4-mtp --out "$OUT/mtp.html" --title "Gemma 4 without vs with Multi-Token Prediction" > "$OUT/mtp.md" || warn "the MTP comparison failed"
+fi
 
 if git show-ref --verify --quiet "refs/heads/$BRANCH"; then
   git checkout "$BRANCH"

@@ -13,7 +13,7 @@ const round = (x: number) => Math.round(x * 1000) / 1000;
 
 export const webllmAdapter: BackendAdapter = {
   kind: 'webllm',
-  tasks: ['generate', 'summarize', 'write', 'rewrite', 'translate', 'classify', 'extract'],
+  tasks: ['generate', 'summarize', 'write', 'rewrite', 'translate', 'classify', 'extract', 'decide'],
 
   async availability(spec) {
     if (!spec.model) return { availability: 'unavailable', reason: 'webllm backend needs a model id' };

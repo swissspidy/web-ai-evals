@@ -1,7 +1,7 @@
 import type { GpuInfo, PageEnvironment } from '../core/index.js';
 import { g } from './adapters/types.js';
 
-const BUILT_IN_APIS = ['LanguageModel', 'Summarizer', 'Writer', 'Rewriter', 'Proofreader', 'Translator', 'LanguageDetector', 'Classifier'];
+const BUILT_IN_APIS = ['LanguageModel', 'Summarizer', 'Writer', 'Rewriter', 'Proofreader', 'Translator', 'LanguageDetector', 'Classifier', 'DecisionModel'];
 
 const GPU_LIMITS = ['maxBufferSize', 'maxStorageBufferBindingSize', 'maxComputeWorkgroupStorageSize', 'maxComputeInvocationsPerWorkgroup'] as const;
 

@@ -440,3 +440,77 @@ describe('reasoning and timing', () => {
     expect(res.timings.tokensPerSecondBasis).toBe('tokens');
   });
 });
+
+describe('decisions', () => {
+  it('builds a response schema and parses answers from generative output', async () => {
+    const { decisionJsonSchema, parseDecisions, resolveInput } = await import('web-ai-evals');
+    const { triage } = await import('web-ai-evals/suites');
+    const questions = triage.task.questions!;
+    const schema = decisionJsonSchema(questions) as { properties: Record<string, { enum: string[] }>; required: string[] };
+    expect(schema.required).toEqual(['category', 'urgent', 'frustration']);
+    expect(schema.properties.urgent.enum).toEqual(['true', 'false']);
+    expect(schema.properties.frustration.enum).toEqual(['0', '1', '2', '3', '4']);
+    expect(resolveInput({ id: 'x', input: 'hi' }, triage.task).schema).toEqual(schema);
+    // Fenced JSON, a boolean value, a number value, an invalid option and case differences.
+    expect(parseDecisions('```json\n{"category":"Billing","urgent":true,"frustration":3}\n```', questions)).toEqual({ category: 'billing', urgent: 'true', frustration: '3' });
+    expect(parseDecisions('{"category":"sales","urgent":"no"}', questions)).toEqual({});
+    expect(parseDecisions('not json', questions)).toEqual({});
+  });
+
+  it('scores answers and computes per-question accuracy, MAE and calibration', async () => {
+    const { decisions } = await import('web-ai-evals/scorers');
+    const { triage } = await import('web-ai-evals/suites');
+    const scorer = decisions();
+    const task = triage.task;
+    const example = { id: 'a', input: 'x', expected: { category: 'billing', urgent: 'true', frustration: '3' } };
+    const input = { text: 'x' };
+    // Generative output: 2 of 3 right.
+    const gen = await scorer.score({ example, input, task, output: '{"category":"billing","urgent":"false","frustration":"3"}' });
+    expect((gen as { score: number }).score).toBeCloseTo(2 / 3);
+    // Decisions API output: structured result in extra.decision wins over the text.
+    const decision = {
+      category: { label: 'billing', confidence: 0.9, probabilities: { billing: 0.9, technical: 0.05, account: 0.05, shipping: 0, other: 0 } },
+      urgent: { label: 'true', confidence: 0.6, probabilities: { true: 0.6, false: 0.4 } },
+      frustration: { label: '4', confidence: 0.5, expectedScore: 3.5, probabilities: { '0': 0, '1': 0, '2': 0, '3': 0.5, '4': 0.5 } },
+    };
+    const structured = await scorer.score({ example, input, task, output: 'ignored', extra: { decision } });
+    expect((structured as { score: number }).score).toBeCloseTo(2 / 3);
+    const agg = scorer.aggregate!([{ example, input, output: 'ignored', score: 2 / 3, extra: { decision }, task }]);
+    expect(agg['category.accuracy']).toBe(1);
+    expect(agg['frustration.accuracy']).toBe(0);
+    expect(agg['frustration.mae']).toBeCloseTo(0.5);
+    expect(agg.brier).toBeGreaterThan(0);
+    expect(agg.confidence).toBeCloseTo((0.9 + 0.6 + 0.5) / 3);
+    expect(agg.ece).toBeGreaterThanOrEqual(0);
+  });
+
+  it('runs a decide suite end to end with the mock backend, in the page and natively', async () => {
+    const dir = await mkdtemp(path.join(os.tmpdir(), 'wae-decide-'));
+    const { triage } = await import('web-ai-evals/suites');
+    const { run } = await runEvals(
+      {
+        browsers: [{ id: 'chromium', channel: 'chromium', headless: true, proxy: false }],
+        backends: withNativeReference(backend.mock({ options: { delayMs: 1 } })),
+        suites: [{ ...triage, limit: 6 }],
+        run: { outDir: dir, profilesDir: path.join(dir, 'profiles'), port: 0, retries: 0 },
+      },
+      { log: () => {} },
+    );
+    expect(run.cells.map((c) => c.key)).toEqual(['triage/mock/chromium', 'triage/mock-native/node']);
+    for (const cell of run.cells) {
+      expect(cell.summary.ok).toBe(6);
+      expect(JSON.parse(cell.results[0].output!)).toHaveProperty('category');
+      expect(cell.summary.aggregates['decisions.category.accuracy']).toBeGreaterThanOrEqual(0);
+    }
+    const [p] = computeParity(run.cells);
+    expect(p).toMatchObject({ agreement: 1, delta: 0 });
+  });
+
+  it('has a decisionModel helper and the decisions and mtp presets', async () => {
+    const { FLAG_PRESETS } = await import('web-ai-evals');
+    expect(backend.decisionModel({ backend: 'language-model' })).toEqual({ id: 'decisions-language-model', kind: 'decision', options: { backend: 'language-model' } });
+    expect(backend.decisionModel()).toEqual({ id: 'decisions', kind: 'decision' });
+    expect(FLAG_PRESETS.decisions.enable).toEqual(['AIDecisionModelAPI']);
+    expect(FLAG_PRESETS.mtp.enable).toContain('OnDeviceModelSpeculativeDecoding');
+  });
+});

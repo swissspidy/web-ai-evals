@@ -1,4 +1,4 @@
-import type { ExampleInput, TaskDefinition, TaskType } from './types.js';
+import type { DecisionQuestion, ExampleInput, TaskDefinition, TaskType } from './types.js';
 
 const LANGUAGE_NAMES: Record<string, string> = {
   en: 'English', de: 'German', es: 'Spanish', fr: 'French', it: 'Italian', ja: 'Japanese',
@@ -20,6 +20,8 @@ export const DEFAULT_PROMPTS: Record<TaskType, string> = {
     'Translate the following text from {{sourceLanguageName}} to {{targetLanguageName}}. Reply with the translation only.\n\n{{text}}',
   classify:
     'Classify the text into exactly one of these labels: {{labels}}.\nReply with the label only.\n\nText: {{text}}\nLabel:',
+  decide:
+    'Answer each question about the text. Reply with JSON only: an object with one key per question id, whose value is exactly one of that question\'s options.\n\nQuestions:\n{{questions}}\n\nText: {{text}}',
   extract:
     'Extract the requested information from the text as JSON matching this schema:\n{{schema}}\nReply with JSON only.\n\nText: {{text}}',
 };
@@ -36,6 +38,7 @@ export function renderPrompt(task: TaskDefinition, input: ExampleInput): string 
     sourceLanguageName: languageName(input.sourceLanguage),
     targetLanguageName: languageName(input.targetLanguage),
     schema: input.schema ? JSON.stringify(input.schema) : '',
+    questions: describeQuestions(task.questions ?? []),
   };
   return template.replace(/\{\{\s*(\w+)\s*\}\}/g, (match, name: string) => (name in vars ? vars[name] : match));
 }
@@ -67,4 +70,55 @@ export function extractJson(output: string): string {
   const close = open === '{' ? '}' : ']';
   const end = output.lastIndexOf(close);
   return end > start ? output.slice(start, end + 1) : output.slice(start).trim();
+}
+
+/** Options of a decision question as labels ("true"/"false" for boolean questions). */
+export function questionOptions(q: DecisionQuestion): string[] {
+  return q.type === 'boolean' ? ['true', 'false'] : (q.options ?? []).map((o) => o.label);
+}
+
+/** Questions as prompt text for generative backends. */
+export function describeQuestions(questions: DecisionQuestion[]): string {
+  return questions
+    .map((q) => {
+      const opts = q.type === 'boolean' ? ['true', 'false'] : (q.options ?? []).map((o) => (o.description ? `${o.label} (${o.description})` : o.label));
+      const kind = q.type === 'score' ? ' (a scale, lowest to highest)' : '';
+      return `- ${q.id}: ${q.prompt} Options${kind}: ${opts.join(', ')}`;
+    })
+    .join('\n');
+}
+
+/** JSON schema that constrains a generative answer to one option per question. */
+export function decisionJsonSchema(questions: DecisionQuestion[]): Record<string, unknown> {
+  return {
+    type: 'object',
+    properties: Object.fromEntries(questions.map((q) => [q.id, { type: 'string', enum: questionOptions(q) }])),
+    required: questions.map((q) => q.id),
+    additionalProperties: false,
+  };
+}
+
+/**
+ * Answers to decision questions from a backend's output: the Decisions API's
+ * structured result (labels) when there is one, otherwise the JSON a
+ * generative model wrote. Unknown or invalid answers are left out.
+ */
+export function parseDecisions(output: string | undefined, questions: DecisionQuestion[]): Record<string, string> {
+  if (!output) return {};
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(extractJson(output));
+  } catch {
+    return {};
+  }
+  if (!parsed || typeof parsed !== 'object') return {};
+  const answers: Record<string, string> = {};
+  for (const q of questions) {
+    const raw = (parsed as Record<string, unknown>)[q.id];
+    if (raw === undefined || raw === null) continue;
+    const value = typeof raw === 'object' && raw && 'label' in raw ? String((raw as { label: unknown }).label) : String(raw);
+    const match = questionOptions(q).find((o) => o.toLowerCase() === value.trim().toLowerCase());
+    if (match) answers[q.id] = match;
+  }
+  return answers;
 }

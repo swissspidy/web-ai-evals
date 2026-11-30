@@ -1,3 +1,4 @@
+import { decisionJsonSchema } from './prompts.js';
 import type { Example, ExampleInput, TaskDefinition } from './types.js';
 
 export class DatasetError extends Error {}
@@ -46,5 +47,7 @@ export function resolveInput(example: Example, task: TaskDefinition): ExampleInp
   if (!base.sourceLanguage && task.sourceLanguage) base.sourceLanguage = task.sourceLanguage;
   if (!base.targetLanguage && task.targetLanguage) base.targetLanguage = task.targetLanguage;
   if (!base.schema && task.responseSchema) base.schema = task.responseSchema;
+  // Decision questions double as a response constraint for generative backends.
+  if (!base.schema && task.type === 'decide' && task.questions?.length) base.schema = decisionJsonSchema(task.questions);
   return base;
 }

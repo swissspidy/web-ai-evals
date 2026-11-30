@@ -82,6 +82,16 @@ export const backend = {
   rewriter: (opts?: BuiltInOptions) => builtIn('rewriter', 'rewriter', opts),
   /** Chrome's Translator API. */
   translator: (opts?: BuiltInOptions) => builtIn('translator', 'translator', opts),
+  /**
+   * The Decisions API (`DecisionModel`; needs the `decisions` preset in Chrome 158). Serves
+   * `decide` and `classify` tasks. `backend` picks the DevTrial backend:
+   * 'embedding-gemma-v1' (the default) or 'language-model' (Gemini Nano / the Prompt API's model).
+   */
+  decisionModel: (opts: BuiltInOptions & { backend?: 'embedding-gemma-v1' | 'language-model' | (string & {}); inputLanguages?: string[] } = {}) => {
+    const spec = builtIn('decision', opts.backend ? `decisions-${opts.backend}` : 'decisions', opts);
+    const extra = { ...(opts.backend ? { backend: opts.backend } : {}), ...(opts.inputLanguages ? { inputLanguages: opts.inputLanguages } : {}) };
+    return Object.keys(extra).length ? { ...spec, options: { ...spec.options, ...extra } } : spec;
+  },
   /** The Classifier API polyfill from the WebAI Studio extension. */
   classifier: (opts?: BuiltInOptions) => builtIn('classifier', 'classifier', opts),
 

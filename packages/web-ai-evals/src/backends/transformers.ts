@@ -16,7 +16,7 @@ import type { LoadContext, LoadedBackend } from './types.js';
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type TransformersModule = any;
 
-export const TRANSFORMERS_TASKS = ['generate', 'summarize', 'write', 'rewrite', 'translate', 'classify', 'extract'] as const;
+export const TRANSFORMERS_TASKS = ['generate', 'summarize', 'write', 'rewrite', 'translate', 'classify', 'extract', 'decide'] as const;
 
 /** A device or dtype: one value, or a per-component map (e.g. `{ encoder_model: 'fp32', decoder_model_merged: 'q4' }`). */
 export type PerComponent = string | Record<string, string>;

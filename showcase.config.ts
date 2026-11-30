@@ -1,5 +1,5 @@
 import { backend, defineConfig, withNativeReference, type BrowserChannel, type BrowserConfig } from 'web-ai-evals';
-import { allSuites } from 'web-ai-evals/suites';
+import { allSuites, triage } from 'web-ai-evals/suites';
 
 /**
  * The side-by-side showcase: the browsers' built-in models against open-weight
@@ -11,7 +11,8 @@ import { allSuites } from 'web-ai-evals/suites';
  *
  * Each backend only runs where it can; unavailable cells are reported with the reason.
  *
- * Built-in:   Gemini Nano (Chrome), Gemma 4 (Chrome flag), Phi-4-mini (Edge Dev),
+ * Built-in:   Gemini Nano (Chrome), Gemma 4 (Chrome flag) with and without Multi-Token
+ *             Prediction, the Decisions API (EmbeddingGemma and the built-in model), Phi-4-mini (Edge Dev),
  *             Chrome's Summarizer and Translator APIs.
  * In-page:    Gemma 4 E2B and Qwen3 1.7B on WebLLM (WebGPU); Qwen3 1.7B on
  *             Transformers.js WebGPU and Qwen3 0.6B on Transformers.js Wasm, each with
@@ -30,10 +31,15 @@ const presets = [
 ];
 
 const browsers = ([
-  { id: 'chrome', channel: 'chrome', presets },
+  // `decisions` turns on just the Decisions API (DecisionModel); Gemini Nano is unaffected.
+  { id: 'chrome', channel: 'chrome', presets: [...presets, 'decisions'] },
   // Same Chrome with chrome://flags/#gemma4-for-built-in-ai on, in its own profile, so the
   // built-in APIs run Gemma 4 instead of Gemini Nano. Needs a GPU (see docs/browser-automation.md).
-  { id: 'chrome-gemma4', channel: 'chrome', presets: [...presets, 'gemma4'] },
+  // `sampling-mode` allows greedy sampling, so it can be compared with the MTP browser below.
+  { id: 'chrome-gemma4', channel: 'chrome', presets: [...presets, 'gemma4', 'sampling-mode'] },
+  // Gemma 4 with Multi-Token Prediction (chrome://flags/#built-in-ai-mtp), in its own profile.
+  // The same backends run in both Gemma 4 browsers, so the diff shows what MTP changes.
+  { id: 'chrome-gemma4-mtp', channel: 'chrome', presets: [...presets, 'gemma4', 'mtp'] },
   // Edge's built-in model is Phi-4-mini; the Prompt API is in Edge Dev/Canary behind a flag
   // (edge://flags, "Prompt API for Phi mini"), which the profile keeps once set.
   // WAE_EDGE_CHANNEL picks another installed channel (msedge, msedge-beta, msedge-canary).
@@ -49,6 +55,13 @@ export default defineConfig({
     // Built-in models.
     backend.promptApi({ id: 'gemini-nano', browsers: ['chrome'] }),
     backend.promptApi({ id: 'gemma4-builtin', browsers: ['chrome-gemma4'] }),
+    // Greedy sampling: the Prompt API only uses MTP with it, so this pair isolates MTP.
+    backend.promptApi({ id: 'gemma4-greedy', generation: { samplingMode: 'most-predictable' }, browsers: ['chrome-gemma4', 'chrome-gemma4-mtp'] }),
+    backend.summarizer({ id: 'gemma4-summarizer', browsers: ['chrome-gemma4', 'chrome-gemma4-mtp'] }),
+    // The Decisions API: single-pass scoring of the triage questions and of sentiment labels,
+    // on EmbeddingGemma and on the built-in language model.
+    backend.decisionModel({ backend: 'embedding-gemma-v1', browsers: ['chrome'] }),
+    backend.decisionModel({ backend: 'language-model', browsers: ['chrome'] }),
     backend.promptApi({ id: 'phi-4-mini', browsers: ['edge'] }),
     // Chrome's task APIs, on the suites they support (others are skipped).
     backend.summarizer({ id: 'chrome-summarizer', browsers: ['chrome'] }),
@@ -68,7 +81,7 @@ export default defineConfig({
       { id: 'qwen3-0.6b-native' },
     ),
   ],
-  suites: allSuites.map((s) => ({ ...s, limit: process.env.WAE_LIMIT ? Number(process.env.WAE_LIMIT) : undefined })),
+  suites: [...allSuites, triage].map((s) => ({ ...s, limit: process.env.WAE_LIMIT ? Number(process.env.WAE_LIMIT) : undefined })),
   // WAE_OUT_DIR: where run files go (scripts/run-mac-benchmarks.sh points it at the report folder).
   run: { timeoutMs: 180_000, retries: 1, ...(process.env.WAE_OUT_DIR ? { outDir: process.env.WAE_OUT_DIR } : {}) },
 });
