@@ -1,0 +1,150 @@
+import type { BackendSpec, Device, GenerationOptions } from '../core/index.js';
+
+/**
+ * Typed shortcuts for backend specs, so a config reads like the list of models
+ * it compares instead of a list of `kind` strings:
+ *
+ *   backends: [
+ *     backend.promptApi(),
+ *     backend.summarizer(),
+ *     ...withNativeReference(backend.transformers('onnx-community/Qwen2.5-0.5B-Instruct', { device: 'wasm', dtype: 'q4' })),
+ *   ]
+ *
+ * Each returns a plain BackendSpec; spell one out by hand when you need to.
+ */
+
+/** Options every backend takes. */
+export interface CommonBackendOptions {
+  /** Label in reports. Defaults are derived from the kind or the model. */
+  id?: string;
+  /** Only run in these browser ids. */
+  browsers?: string[];
+  generation?: GenerationOptions;
+  /** Compare against this backend id in the parity section of reports. */
+  reference?: string;
+}
+
+/** Built-in AI APIs: the options go to `create()`. */
+export interface BuiltInOptions extends CommonBackendOptions {
+  /** Passed to `LanguageModel.create()` / `Summarizer.create()` etc. */
+  create?: Record<string, unknown>;
+  /** Any other adapter options. */
+  options?: Record<string, unknown>;
+}
+
+export interface TransformersOptions extends CommonBackendOptions {
+  /** 'webgpu' (default in the browser), 'wasm', 'webnn'; 'cpu' natively. */
+  device?: Device;
+  /** Quantization, e.g. 'q4', 'q4f16', 'fp32'. Default 'q4'. */
+  dtype?: string;
+  /** Transformers.js pipeline. Default 'text-generation'. */
+  pipeline?: 'text-generation' | 'summarization' | 'translation' | 'text2text-generation' | 'zero-shot-classification';
+  /** Extra options for `pipeline()`. */
+  pipelineOptions?: Record<string, unknown>;
+  /** Run natively in Node (ONNX Runtime for Node) instead of in the browsers. */
+  runtime?: 'browser' | 'node';
+}
+
+export interface WebLLMOptions extends CommonBackendOptions {
+  /** Passed to WebLLM, e.g. `{ chatOpts: { context_window_size: 4096 } }`. */
+  options?: Record<string, unknown>;
+}
+
+function builtIn(kind: BackendSpec['kind'], defaultId: string, opts: BuiltInOptions = {}): BackendSpec {
+  const options = { ...opts.options, ...(opts.create ? { create: opts.create } : {}) };
+  return {
+    id: opts.id ?? defaultId,
+    kind,
+    ...(Object.keys(options).length ? { options } : {}),
+    ...(opts.generation ? { generation: opts.generation } : {}),
+    ...(opts.browsers ? { browsers: opts.browsers } : {}),
+    ...(opts.reference ? { reference: opts.reference } : {}),
+  };
+}
+
+/** Short model name for ids: the last path segment, without -ONNX / -MLC suffixes. */
+function shortModel(model: string): string {
+  return model.split('/').at(-1)!.replace(/-(ONNX|MLC)(-GQA)?$/i, '');
+}
+
+export const backend = {
+  /** Chrome's Prompt API (Gemini Nano, or Gemma 4 with the `gemma4` preset) or Edge's (Phi-4-mini). */
+  promptApi: (opts?: BuiltInOptions) => builtIn('prompt-api', 'prompt-api', opts),
+  /** Chrome's Summarizer API. Takes `create: { type, length, format }`. */
+  summarizer: (opts?: BuiltInOptions) => builtIn('summarizer', 'summarizer', opts),
+  /** Chrome's Writer API (needs the `writing-apis` preset). */
+  writer: (opts?: BuiltInOptions) => builtIn('writer', 'writer', opts),
+  /** Chrome's Rewriter API (needs the `writing-apis` preset). */
+  rewriter: (opts?: BuiltInOptions) => builtIn('rewriter', 'rewriter', opts),
+  /** Chrome's Translator API. */
+  translator: (opts?: BuiltInOptions) => builtIn('translator', 'translator', opts),
+  /** The Classifier API polyfill from the WebAI Studio extension. */
+  classifier: (opts?: BuiltInOptions) => builtIn('classifier', 'classifier', opts),
+
+  /** WebLLM (MLC) on WebGPU, e.g. `webllm('gemma-2-2b-it-q4f16_1-MLC')`. */
+  webllm(model: string, opts: WebLLMOptions = {}): BackendSpec {
+    return {
+      id: opts.id ?? `${shortModel(model)}-webllm`,
+      kind: 'webllm',
+      model,
+      ...(opts.options ? { options: opts.options } : {}),
+      ...(opts.generation ? { generation: opts.generation } : {}),
+      ...(opts.browsers ? { browsers: opts.browsers } : {}),
+      ...(opts.reference ? { reference: opts.reference } : {}),
+    };
+  },
+
+  /** Transformers.js, e.g. `transformers('onnx-community/Qwen2.5-0.5B-Instruct', { device: 'wasm' })`. */
+  transformers(model: string, opts: TransformersOptions = {}): BackendSpec {
+    const native = opts.runtime === 'node';
+    const device = opts.device ?? (native ? 'cpu' : 'webgpu');
+    const options = {
+      ...(opts.pipeline ? { pipeline: opts.pipeline } : {}),
+      ...(opts.pipelineOptions ? { pipelineOptions: opts.pipelineOptions } : {}),
+    };
+    return {
+      id: opts.id ?? `${shortModel(model)}-${native ? 'native' : device}`,
+      kind: 'transformers',
+      model,
+      device,
+      dtype: opts.dtype ?? 'q4',
+      ...(native ? { runtime: 'node' as const } : {}),
+      ...(Object.keys(options).length ? { options } : {}),
+      ...(opts.generation ? { generation: opts.generation } : {}),
+      ...(opts.browsers ? { browsers: opts.browsers } : {}),
+      ...(opts.reference ? { reference: opts.reference } : {}),
+    };
+  },
+
+  /** Deterministic fake backend for tests and dry runs. */
+  mock: (opts: CommonBackendOptions & { options?: Record<string, unknown>; runtime?: 'browser' | 'node' } = {}): BackendSpec => ({
+    id: opts.id ?? (opts.runtime === 'node' ? 'mock-native' : 'mock'),
+    kind: 'mock',
+    ...(opts.options ? { options: opts.options } : {}),
+    ...(opts.runtime === 'node' ? { runtime: 'node' as const } : {}),
+    ...(opts.reference ? { reference: opts.reference } : {}),
+  }),
+};
+
+/**
+ * Pair a browser backend with a native run of the same model and dtype, and
+ * point the browser backend at it as its reference. Reports then show how far
+ * the browser build is from the native one ("Browser vs reference").
+ *
+ * Works for Transformers.js (native: ONNX Runtime for Node on the CPU) and the
+ * mock backend. Returns `[browserSpec, nativeSpec]`; spread it into `backends`.
+ */
+export function withNativeReference(spec: BackendSpec, native: { id?: string; device?: Device } = {}): [BackendSpec, BackendSpec] {
+  if (spec.kind !== 'transformers' && spec.kind !== 'mock') {
+    throw new Error(`withNativeReference: ${spec.kind} has no native runtime (supported: transformers, mock)`);
+  }
+  const id = native.id ?? `${spec.id.replace(/-(webgpu|wasm|webnn)$/, '')}-native`;
+  const { browsers: _browsers, reference: _reference, ...rest } = spec;
+  const reference: BackendSpec = {
+    ...rest,
+    id,
+    runtime: 'node',
+    ...(spec.kind === 'transformers' ? { device: native.device ?? 'cpu' } : {}),
+  };
+  return [{ ...spec, reference: id }, reference];
+}

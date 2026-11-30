@@ -34,3 +34,17 @@ for (const f of ['ort-wasm-simd-threaded.asyncify.mjs', 'ort-wasm-simd-threaded.
   await cp(path.join(ortDist, f), `${out}/ort/${f}`);
 }
 console.log('page runtime built into', out);
+
+// Ship the example suites' data next to dist/suites/index.js (CC0-1.0).
+const suitesOut = 'dist/suites/data';
+await rm(suitesOut, { recursive: true, force: true });
+for (const name of ['sentiment', 'summarization', 'extraction', 'translation']) {
+  await mkdir(`${suitesOut}/${name}`, { recursive: true });
+  for (const f of ['data.jsonl', 'schema.json']) {
+    await cp(`../../suites/${name}/${f}`, `${suitesOut}/${name}/${f}`).catch((err) => {
+      if (err.code !== 'ENOENT') throw err;
+    });
+  }
+}
+await cp('../../suites/LICENSE', `${suitesOut}/LICENSE`);
+console.log('example suites copied into', suitesOut);

@@ -8,3 +8,7 @@ export * from './session.js';
 export { TOOL } from './version.js';
 export * from './nightly.js';
 export * from './diagnostics.js';
+export * from './native.js';
+export * from './backends.js';
+export * from './init.js';
+export * from './freshness.js';
