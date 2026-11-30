@@ -37,7 +37,7 @@ const browsers = ([
   // Edge's built-in model is Phi-4-mini; the Prompt API is in Edge Dev/Canary behind a flag
   // (edge://flags, "Prompt API for Phi mini"), which the profile keeps once set.
   // WAE_EDGE_CHANNEL picks another installed channel (msedge, msedge-beta, msedge-canary).
-  { id: 'edge', channel: (process.env.WAE_EDGE_CHANNEL ?? 'msedge-dev') as BrowserChannel, presets },
+  { id: 'edge', channel: (process.env.WAE_EDGE_CHANNEL || 'msedge-dev') as BrowserChannel, presets },
 ] satisfies BrowserConfig[]).filter((b) => !process.env.WAE_BROWSERS || process.env.WAE_BROWSERS.split(',').includes(b.id));
 
 const generation = { maxTokens: 256, temperature: 0 };
