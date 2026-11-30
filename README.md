@@ -180,7 +180,7 @@ answers like the original.
 | Summarizer / Writer / Rewriter | `summarizer`, `writer`, `rewriter` | ✅ Summarizer on Chrome 158 and 154 (the `plain-text` issue from 154 is fixed in 158); Writer and Rewriter need the `writing-apis` flag preset |
 | Translator | `translator` | ✅ Chrome 154 (fails on first use until Chrome installs the translation runtime; the runner retries — [details](docs/browser-automation.md#known-api-issues-seen-during-runs-chrome-154-stable-linux-cpu-backend)); ⚠️ Chrome 158 on the CPU-only Linux VM: `create()` succeeds but every `translate()` fails with `UnknownError`, not yet reproduced elsewhere |
 | Classifier (WebAI Studio extension polyfill) | `classifier` | ⚠️ needs the extension installed in the profile |
-| Decisions API (`DecisionModel`) | `decision` + `decisions` preset | ✅ Chrome 158 Stable, Linux, CPU backend: `embedding-gemma-v1` and `language-model` (Gemini Nano) backends |
+| Decisions API (`DecisionModel`) | `decision` + `decisions` preset | ✅ Chrome 158 Stable, Linux, CPU backend: `embedding-gemma-v1` and `language-model` (Gemini Nano) backends ([results](reports/2026-11-30-decisions-cpu/run.json)) |
 | Multi-Token Prediction (Gemma 4) | `mtp` preset | ⚠️ needs Gemma 4, so a GPU; `scripts/run-mac-benchmarks.sh` compares it with plain Gemma 4 |
 | WebLLM | `webllm` | ⚠️ runs on Chrome 156, macOS, Apple M4 Pro GPU, but Gemma 3 1B only loads with `chatOpts: { sliding_window_size: -1 }` on WebLLM 0.2.85 and then returns empty answers for most summaries, a fault in WebLLM's Gemma 3 build ([details](docs/browser-automation.md#webllm-gemma-3-1b-on-0285)); SwiftShader loses the device |
 | Transformers.js WebGPU | `transformers` + `device: webgpu` | ✅ Chrome 156, macOS, Apple M4 Pro GPU (Gemma 3 1B q4f16); needs a WebGPU adapter with `shader-f16` |
@@ -447,6 +447,25 @@ Chrome installed.
   - On the full suites: sentiment 0.900 (300), extraction field accuracy
     0.973 (150), translation chrF 0.772 (200), summaries ROUGE-L 0.300 (60);
     Summarizer 0.317.
+- **Decisions API (2026-11-30):** the new `triage` suite (60 support
+  tickets: category, urgent yes/no, frustration 0–4) and sentiment (300), on
+  Chrome 158.0.8127.88 Stable, CPU backend:
+  [report](https://swissspidy.github.io/web-ai-evals/2026-11-30-decisions-cpu/)
+  ([run file](reports/2026-11-30-decisions-cpu/run.json)).
+
+  | Backend | Triage | Category | Urgent | Frustration (exact / MAE) | Sentiment | Median latency (triage / sentiment) |
+  |---|---|---|---|---|---|---|
+  | Decisions API, `embedding-gemma-v1` | 0.494 | 0.767 | 0.483 | 0.233 / 1.24 | 0.767 | 92 ms / 88 ms |
+  | Decisions API, `language-model` (Gemini Nano) | 0.628 | 0.767 | 0.900 | 0.217 / 0.96 | 0.903 | 4.4 s / 1.7 s |
+  | Prompt API, Gemini Nano, JSON-schema output | **0.722** | **0.817** | 0.833 | **0.517 / 0.60** | 0.900 (earlier run) | 2.5 s total |
+
+  - EmbeddingGemma is ~50× faster, but on `urgent` it scores below always
+    answering "no" (0.75), and its score questions are close to chance.
+  - Its probabilities are overconfident: mean confidence 0.70, expected
+    calibration error 0.21 (`language-model`: 0.90 and 0.27).
+  - On a single question (sentiment), the `language-model` backend matches
+    the Prompt API; on several questions at once, the Prompt API with a JSON
+    schema is better and faster.
 - **Milestone 4:** promptfoo 0.123 → provider → Chrome → Gemini Nano,
   [`nano-smoke.yaml`](examples/promptfoo/nano-smoke.yaml)
   passes 3/3. The Harbor assessment is in [docs/harbor.md](docs/harbor.md).
