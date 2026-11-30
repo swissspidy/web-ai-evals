@@ -359,3 +359,49 @@ describe('native runtime e2e (mock backend)', () => {
     expect(nativeOnly.run.cells.map((c) => c.key)).toEqual(['sentiment/mock-native/node']);
   });
 });
+
+describe('decode rate', () => {
+  // 10 tokens, one every 20 ms; the streamer holds back the first 5 and emits them as one chunk.
+  const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+  const backend = (opts: { tokenEvents: boolean; countTokens: boolean }) => ({
+    info: {},
+    ...(opts.countTokens ? { countTokens: async (t: string) => t.trim().split(/\s+/).length } : {}),
+    async run(_req: unknown, ctx: { onChunk(d: string): void; onToken?(): void }) {
+      const words: string[] = [];
+      for (let i = 1; i <= 10; i++) {
+        await sleep(20);
+        if (opts.tokenEvents) ctx.onToken?.();
+        words.push(`w${i} `);
+        if (i === 5) ctx.onChunk(words.join(''));
+        if (i > 5) ctx.onChunk(`w${i} `);
+      }
+      return { output: words.join(''), outputTokens: 10, tokenCountSource: 'reported' as const };
+    },
+    async dispose() {},
+  });
+  const request = { exampleId: 'x', task: { type: 'generate' as const }, input: { text: '' } };
+
+  it('uses token events when the backend reports them', async () => {
+    const { executeRequest } = await import('../packages/web-ai-evals/dist/backends/execute.js');
+    const res = await executeRequest(backend({ tokenEvents: true, countTokens: false }), request);
+    expect(res.timings.tokensPerSecondBasis).toBe('tokens');
+    expect(res.timings.tokensPerSecond).toBeGreaterThan(35);
+    expect(res.timings.tokensPerSecond).toBeLessThan(60);
+  });
+
+  it('leaves out the tokens buffered into the first chunk', async () => {
+    const { executeRequest } = await import('../packages/web-ai-evals/dist/backends/execute.js');
+    const res = await executeRequest(backend({ tokenEvents: false, countTokens: true }), request);
+    expect(res.timings.tokensPerSecondBasis).toBe('tokens');
+    // 5 tokens after the first chunk over ~100 ms: ~50/s, not the ~90/s that (10 - 1) / 100 ms gives.
+    expect(res.timings.tokensPerSecond).toBeGreaterThan(35);
+    expect(res.timings.tokensPerSecond).toBeLessThan(60);
+  });
+
+  it('falls back to a chunk rate without token information', async () => {
+    const { executeRequest } = await import('../packages/web-ai-evals/dist/backends/execute.js');
+    const b = backend({ tokenEvents: false, countTokens: false });
+    const res = await executeRequest({ ...b, run: async (r: unknown, c: Parameters<typeof b.run>[1]) => ({ ...(await b.run(r, c)), outputTokens: undefined, tokenCountSource: undefined }) }, request);
+    expect(res.timings.tokensPerSecondBasis).toBe('chunks');
+  });
+});

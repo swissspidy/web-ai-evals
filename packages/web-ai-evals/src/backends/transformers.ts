@@ -88,6 +88,7 @@ export async function createTransformersBackend(
             callback_function: (text: string) => rctx.onChunk(text),
             token_callback_function: () => {
               tokens++;
+              rctx.onToken?.();
             },
           })
         : undefined;

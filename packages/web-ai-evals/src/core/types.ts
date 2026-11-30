@@ -146,10 +146,15 @@ export interface Timings {
   outputTokens?: number;
   inputTokens?: number;
   /**
-   * Decode throughput after the first token: (outputTokens - 1) / (last chunk -
-   * first chunk). Only set when the stream produced more than one chunk.
+   * Decode throughput after the first output: tokens generated after the first
+   * one, divided by the time from the first to the last. Token and time come from
+   * the same events: per-token callbacks where the backend has them, otherwise
+   * text chunks, with the tokens already in the first chunk left out. Only set
+   * when there are at least two events.
    */
   tokensPerSecond?: number;
+  /** What tokensPerSecond counted: tokens, or text chunks when token counts were unavailable. */
+  tokensPerSecondBasis?: 'tokens' | 'chunks';
   tokenCountSource?: TokenCountSource;
   chunks?: number;
 }

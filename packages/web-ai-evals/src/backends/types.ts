@@ -24,6 +24,12 @@ export interface RunContext {
   signal: AbortSignal;
   /** Report a streamed delta (only the new text). */
   onChunk(delta: string): void;
+  /**
+   * Report that one output token was generated, for backends that know token
+   * boundaries. Decode throughput is then measured between token events
+   * instead of between text chunks.
+   */
+  onToken?(): void;
 }
 
 export interface BackendRunResult {
