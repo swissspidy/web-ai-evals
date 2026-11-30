@@ -199,6 +199,7 @@ if [ -z "$RESULTS" ] || [ ! -f "$RESULTS" ]; then
   die "the run did not write a results file (exit $STATUS); see $OUT/run.log"
 fi
 [ "$RESULTS" -ef "$OUT/run.json" ] || mv "$RESULTS" "$OUT/run.json"
+[ "$STATUS" = 4 ] && warn "a browser failed to launch, so its rows are missing (see the warnings at the end of $OUT/run.log). Fix it and add them with: scripts/run-mac-benchmarks.sh --resume $OUT/run.json"
 
 # --- 4. Reports and commit --------------------------------------------------
 

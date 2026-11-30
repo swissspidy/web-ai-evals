@@ -52,6 +52,13 @@ Without --config, commands use evals.config.{ts,mts,js,mjs} in the current direc
 const shellQuote = (s: string) => (/^[\w@%+=:,./-]+$/.test(s) ? s : `'${s.replace(/'/g, `'\\''`)}'`);
 /** A browser was skipped because it was a major version behind (--require-latest). */
 const staleSkipped = (run: RunFile) => (run.browsers ?? []).some((b) => b.skipped?.includes('requireLatest'));
+/** Browsers that failed to launch: their cells are missing from the run, so say so and exit 4. */
+const launchFailures = (run: RunFile) => (run.browsers ?? []).filter((b) => b.skipped?.startsWith('failed to launch'));
+function reportLaunchFailures(run: RunFile): boolean {
+  const failed = launchFailures(run);
+  for (const b of failed) console.error(`warning: ${b.id} ${b.skipped}; its cells are missing from this run`);
+  return failed.length > 0;
+}
 const list = (v: unknown) => (typeof v === 'string' && v ? v.split(',').map((s) => s.trim()).filter(Boolean) : undefined);
 const readRun = async (f: string) => JSON.parse(await readFile(f, 'utf8')) as RunFile;
 /** `run.json` → `run.html`. A file without the .json extension gets the new one appended, never replaced. */
@@ -123,7 +130,8 @@ async function main(argv: string[]): Promise<number> {
       }
       if (process.env.GITHUB_STEP_SUMMARY) await writeFile(process.env.GITHUB_STEP_SUMMARY, renderMarkdown([run]), { flag: 'a' });
       if (staleSkipped(run)) return 3;
-      return run.cells.length ? 0 : 1;
+      if (!run.cells.length) return 1;
+      return reportLaunchFailures(run) ? 4 : 0;
     }
 
     case 'doctor': {
@@ -248,7 +256,8 @@ async function main(argv: string[]): Promise<number> {
       if (process.env.GITHUB_OUTPUT) await writeFile(process.env.GITHUB_OUTPUT, `run-file=${res.file}\n`, { flag: 'a' });
       if (staleSkipped(res.run)) return 3;
       if (!res.run.cells.length) return 1;
-      return values['fail-on-flags'] && res.drift?.flags.length ? 2 : 0;
+      if (values['fail-on-flags'] && res.drift?.flags.length) return 2;
+      return reportLaunchFailures(res.run) ? 4 : 0;
     }
 
     case 'serve': {

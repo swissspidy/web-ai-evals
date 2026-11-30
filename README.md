@@ -129,6 +129,7 @@ browsers: ['chrome', 'chrome-beta', 'chrome-canary'],
 
 ```sh
 npx web-ai-evals run --require-latest           # skip and exit 3 if a channel is a major version behind
+# exit 4: a browser failed to launch; the others ran and its cells are missing
 npx web-ai-evals diff results/old.json results/new.json --fail-on-flags
 npx web-ai-evals diff results/run.json --browsers chrome:chrome-canary
 ```
