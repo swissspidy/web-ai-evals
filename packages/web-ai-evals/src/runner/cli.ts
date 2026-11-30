@@ -8,7 +8,7 @@ import { DEFAULT_PORT, findConfig, loadConfig } from './config.js';
 import { builtInDiagnostics } from './diagnostics.js';
 import { checkFreshness } from './freshness.js';
 import { initProject } from './init.js';
-import { isNative, NATIVE_ID, NativeSession } from './native.js';
+import { isNative, NATIVE_RUNTIMES, NativeSession, runtimeExecutable } from './native.js';
 import { runNightly } from './nightly.js';
 import { rescoreRun, runEvals } from './run.js';
 import { startRuntimeServer } from './server.js';
@@ -174,11 +174,12 @@ async function main(argv: string[]): Promise<number> {
             await session.close();
           }
         }
-        if (config.backends.some(isNative) && (!only || only.includes(NATIVE_ID))) {
-          const native = new NativeSession();
-          console.log(`\n${NATIVE_ID} — Node.js ${process.versions.node} (native reference backends)`);
+        for (const runtime of NATIVE_RUNTIMES.filter((rt) => config.backends.some((b) => b.runtime === rt) && (!only || only.includes(rt)))) {
+          const native = new NativeSession(undefined, runtime);
+          const exe = runtimeExecutable(runtime);
+          console.log(`\n${runtime} — ${exe ? `${runtime === 'bun' ? 'Bun' : 'Node.js'} (${exe})` : 'not installed'} (native reference backends)`);
           for (const suite of config.suites) {
-            for (const spec of config.backends.filter((b) => isNative(b) && (!suite.backends || suite.backends.includes(b.id)))) {
+            for (const spec of config.backends.filter((b) => b.runtime === runtime && (!suite.backends || suite.backends.includes(b.id)))) {
               const a = await native.availability(spec, suite.task);
               console.log(`  ${a.availability === 'unavailable' ? '✖' : a.availability === 'available' ? '✔' : '↓'} ${suite.id}/${spec.id}: ${a.availability}${a.reason ? ` — ${a.reason}` : ''}`);
             }

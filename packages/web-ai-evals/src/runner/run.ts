@@ -19,7 +19,7 @@ import { checkFreshness, describeFreshness } from './freshness.js';
 import { hostInfo } from './host.js';
 import { scoreResults, summarize } from './scoring.js';
 import { startRuntimeServer } from './server.js';
-import { isNative, NATIVE_ID, NativeSession } from './native.js';
+import { isNative, NATIVE_RUNTIMES, NativeSession } from './native.js';
 import { BrowserSession, type EvalSession } from './session.js';
 import { TOOL } from './version.js';
 
@@ -102,9 +102,11 @@ export async function runEvals(input: EvalConfig | ResolvedConfig, options: RunE
   );
   const browsers = config.browsers.filter((b) => !filter.browsers?.length || filter.browsers.includes(b.id));
   if (!suites.length) throw new Error('no suites selected');
-  // Native backends run once in this process, under the browser id "node".
-  const runNative = !filter.browsers?.length || filter.browsers.includes(NATIVE_ID);
-  const nativeWork = runNative && suites.some((s) => backendsFor(config, s.suite, filter).some(isNative));
+  // Native backends run once per runtime, in a child process, under the browser id "node" or "bun".
+  const nativeRuntimes = NATIVE_RUNTIMES.filter(
+    (rt) => (!filter.browsers?.length || filter.browsers.includes(rt)) && suites.some((s) => backendsFor(config, s.suite, filter).some((b) => b.runtime === rt)),
+  );
+  const nativeWork = nativeRuntimes.length > 0;
   if (!browsers.length && !nativeWork) throw new Error('no browsers selected');
 
   const startedAt = new Date();
@@ -211,13 +213,13 @@ export async function runEvals(input: EvalConfig | ResolvedConfig, options: RunE
         await session.close();
       }
     }
-    if (nativeWork) {
-      log('running native backends in this process');
-      const session = new NativeSession(log);
+    for (const runtime of nativeRuntimes) {
+      log(`running native backends in ${runtime}`);
+      const session = new NativeSession(log, runtime);
       try {
         for (const loaded of suites) {
-          for (const spec of backendsFor(config, loaded.suite, filter).filter(isNative)) {
-            if (done.has(`${loaded.suite.id}/${spec.id}/${NATIVE_ID}`)) continue;
+          for (const spec of backendsFor(config, loaded.suite, filter).filter((b) => b.runtime === runtime)) {
+            if (done.has(`${loaded.suite.id}/${spec.id}/${runtime}`)) continue;
             let cell: CellResult | undefined;
             try {
               cell = await runCell(session, config, loaded, spec, log);

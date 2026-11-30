@@ -174,6 +174,7 @@ answers like the original.
 | WebLLM | `webllm` | ⚠️ runs on Chrome 156, macOS, Apple M4 Pro GPU, but Gemma 3 1B only loads with `chatOpts: { sliding_window_size: -1 }` on WebLLM 0.2.85 and then returns empty answers for most summaries, a fault in WebLLM's Gemma 3 build ([details](docs/browser-automation.md#webllm-gemma-3-1b-on-0285)); SwiftShader loses the device |
 | Transformers.js WebGPU | `transformers` + `device: webgpu` | ✅ Chrome 156, macOS, Apple M4 Pro GPU (Gemma 3 1B q4f16); needs a WebGPU adapter with `shader-f16` |
 | Transformers.js Wasm | `transformers` + `device: wasm` | ✅ Chrome 154 (Qwen2.5-0.5B q4) |
+| Transformers.js native reference (Bun) | `transformers` + `runtime: 'bun'` | ✅ Bun 1.4.4 (Qwen2.5-0.5B q4: identical answers to the Node reference on 30 of 30 examples) |
 | Transformers.js native reference (Node) | `transformers` + `runtime: 'node'` | ✅ Node 24, ONNX Runtime for Node, CPU (Qwen2.5-0.5B q4: identical answers to Chromium 158 on Wasm on 30 of 30 examples, 7–11× faster) |
 | Mock (deterministic, for tests) | `mock` | ✅ CI, in the page and natively |
 
@@ -218,11 +219,16 @@ need to. The config file is found automatically as
 `summarization` (60), `extraction` (150) and `translation` (200), CC0-1.0.
 See [suites/README.md](suites/README.md).
 
-**Native backends** (`runtime: 'node'`) run once, in the runner process,
-under the browser id `node`: Transformers.js on ONNX Runtime for Node, and
-the mock backend. They share the pipeline code and the timing code with the
-in-page runtime, so differences come from the runtime and not the harness.
-A backend's `reference` names the backend it is compared with in reports.
+**Native backends** (`runtime: 'node'` or `runtime: 'bun'`) run once per
+runtime, in a Node.js or Bun child process, under the browser id `node` or
+`bun`: Transformers.js on ONNX Runtime for Node, and the mock backend. They
+share the pipeline code and the timing code with the in-page runtime, so
+differences come from the runtime and not the harness. A load or request that
+overruns its timeout kills the child process, which is then replaced and the
+backend reloaded, the way a hung page is replaced in a browser. Bun is found
+on the `PATH`, or set `WAE_BUN` to its path; `withNativeReference(spec, {
+runtime: 'bun' })` makes the reference a Bun run. A backend's `reference`
+names the backend it is compared with in reports.
 
 **Datasets** are JSONL files. Each line is
 `{"id", "input", "expected"?, "meta"?}`. `input` is either a string or an object

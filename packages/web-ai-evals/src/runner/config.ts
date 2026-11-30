@@ -137,8 +137,8 @@ export function resolveConfig(config: EvalConfig, baseDir: string): ResolvedConf
   for (const b of config.backends) {
     if (b.reference !== undefined && !backendIds.has(b.reference)) throw new Error(`backend "${b.id}" references unknown reference backend "${b.reference}"`);
     if (b.reference === b.id) throw new Error(`backend "${b.id}" cannot be its own reference`);
-    if (b.runtime === 'node' && b.kind !== 'transformers' && b.kind !== 'mock') {
-      throw new Error(`backend "${b.id}": runtime "node" supports the transformers and mock kinds, not "${b.kind}"`);
+    if ((b.runtime === 'node' || b.runtime === 'bun') && b.kind !== 'transformers' && b.kind !== 'mock') {
+      throw new Error(`backend "${b.id}": runtime "${b.runtime}" supports the transformers and mock kinds, not "${b.kind}"`);
     }
   }
   for (const s of config.suites) {

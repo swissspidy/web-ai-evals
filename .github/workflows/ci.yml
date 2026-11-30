@@ -30,6 +30,8 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm lint:publish
       - run: pnpm exec playwright install --with-deps chromium
+      # Bun for the native-runtime tests (they are skipped without it).
+      - run: npm install --global bun@1.4.5
       - run: pnpm test
       - name: Smoke run (mock backend, headless Chromium)
         run: pnpm wae run --config examples/smoke.config.ts

@@ -45,11 +45,12 @@ export interface BackendSpec {
   browsers?: string[];
   /**
    * Where the backend runs. 'browser' (default) runs it in each configured
-   * browser. 'node' runs it once, natively in the runner process, as a
-   * reference for the browser runs of the same model (Transformers.js on ONNX
-   * Runtime for Node, and the mock backend). Native cells use the browser id "node".
+   * browser. 'node' and 'bun' run it once, natively, in a Node.js or Bun child
+   * process, as a reference for the browser runs of the same model
+   * (Transformers.js on ONNX Runtime for Node, and the mock backend). Native
+   * cells use the runtime as their browser id ("node" or "bun").
    */
-  runtime?: 'browser' | 'node';
+  runtime?: 'browser' | 'node' | 'bun';
   /**
    * Id of the backend this one is compared with in the parity section of
    * reports: usually a native reference of the same model and dtype.
