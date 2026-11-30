@@ -493,17 +493,21 @@ Chrome installed.
     the Summarizer (+0.022). It only applies to greedy sampling
     (`samplingMode: 'most-predictable'`) and to the Summarizer.
   - **Gemma 4 vs Gemini Nano:** about twice the decode speed, better extraction,
-    a little lower on sentiment and translation. The report labels the Gemma 4
-    rows "v3Nano": Chrome 159 stores Gemma 4 where the version check didn't
-    look. Fixed for later runs; the rows ran Gemma 4 (`gemma4_component`
-    2026.11.3.1140 ready, and the speed and scores differ from Nano's).
+    a little lower on sentiment and translation. The run recorded the Gemma 4
+    rows as "v3Nano" (Chrome 159 keeps Gemma 4 where the version check didn't
+    look; fixed for later runs) and the Edge rows with Chromium's version. Both
+    labels were corrected in the run file from data it recorded, with a note.
   - **The Translator API works on the Mac** (chrF 0.812, the same as asking
     Nano to translate) — it failed every example in the Linux container.
   - **Browser vs native:** Qwen3 0.6B on Transformers.js Wasm gave the same
     output as natively in Node on every example of every suite.
   - Gemma 4 E2B on WebLLM answers "neutral" to most of the sentiment examples
-    (207 of 300). The small Qwen3 models struggle with the three-question
-    triage format: answers biased to "urgent", or wrong keys (0.6B).
+    (207 of 300). The small Qwen3 models struggled with the three-question
+    triage prompt: answers biased to "urgent", or made-up keys (0.6B). The
+    `decide` prompt now puts the text first and shows the JSON shape to answer
+    in. On all 60 tickets (Linux, CPU): Qwen3 1.7B 0.278 → 0.611, Qwen3 0.6B
+    0.000 → 0.572, Gemini Nano 0.722 → 0.672 (its output is already held to a
+    JSON schema; it answers "urgent" better and frustration worse).
   - **Didn't run:** Qwen3 1.7B on Transformers.js WebGPU (its q4 file is
     2.15 GB, over the browser's 2 GB buffer limit; the showcase now uses
     q4f16); Phi-4-mini (Edge reported the Prompt API as available, then

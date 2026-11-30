@@ -158,6 +158,14 @@ describe('review fixes', () => {
   });
 });
 
+describe('renderMarkdown', () => {
+  it('shows the run notes', () => {
+    const r = run('a', [cell('chrome', '154', 'v1', 1, 100)]);
+    r.notes = ['browser edge failed to launch: boom'];
+    expect(renderMarkdown([r])).toContain('> browser edge failed to launch: boom');
+  });
+});
+
 describe('builtInModelVersions', () => {
   it('reads Nano from OptGuideOnDeviceModel and Gemma 4 from OptGuideManifestModel', async () => {
     const { mkdtemp, mkdir, writeFile } = await import('node:fs/promises');
@@ -215,6 +223,13 @@ describe('builtInModelVersions', () => {
     );
     expect(await builtInModelVersions(dir)).toMatchObject({ baseModel: 'v3Nano' });
     expect(await builtInModelVersions(dir, { preferGemma4: true })).toMatchObject({ baseModel: 'gemma4', onDeviceModel: '2026.11.3.1140', activeAsset: 'gemma4_component' });
+    // An asset folder with model files but no readable manifest is named after its asset id.
+    await mkdir(path.join(dir, 'OptGuideManifestModel', 'ccc', '2026.6.3.1603'), { recursive: true });
+    await writeFile(path.join(dir, 'OptGuideManifestModel', 'ccc', '2026.6.3.1603', 'weights.bin'), 'x');
+    const ls = JSON.parse(await (await import('node:fs/promises')).readFile(path.join(dir, 'Local State'), 'utf8'));
+    ls.optimization_guide.model_execution.manifest_asset_ledger.ccc = { asset_id: 'proofreader_component', requested_version: '2026.6.3.1603' };
+    await writeFile(path.join(dir, 'Local State'), JSON.stringify(ls));
+    expect((await builtInModelVersions(dir))?.installedModels).toContain('proofreader@2026.6.3.1603');
   });
 });
 

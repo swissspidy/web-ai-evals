@@ -1,5 +1,7 @@
 # Built-in AI vs in-page models
 
+> Corrected after the run from data in this file: 5 Edge cells now show Edge's version from fullVersionList (they recorded Chromium's), and 17 cells in the Gemma 4 browsers name gemma4_component, the Gemma 4 asset the profile's ledger recorded (the version check had fallen back to Gemini Nano's files).
+
 ## sentiment
 
 | Backend | Model | Browser | Status | accuracy | TTFT p50 | Latency p50 | Tokens/s p50 |
@@ -11,10 +13,10 @@
 | qwen3-1.7b-webllm | Qwen3-1.7B-q4f16_1-MLC · q4f16_1 | chrome 159.0.8154.34 | ok | 0.780 | 71 ms | 82 ms | — |
 | qwen3-1.7b-tjs-webgpu | onnx-community/Qwen3-1.7B-ONNX · q4 · webgpu | chrome 159.0.8154.34 | load error | 0.000 | — | — | — |
 | qwen3-0.6b-tjs-wasm | onnx-community/Qwen3-0.6B-ONNX · q4 · wasm | chrome 159.0.8154.34 | ok | 0.353 | 710 ms | 710 ms | 8.4 |
-| gemma4-builtin | v3Nano | chrome-gemma4 159.0.8154.34 | ok | 0.883 | 897 ms | 898 ms | — |
-| gemma4-greedy | v3Nano | chrome-gemma4 159.0.8154.34 | ok | 0.883 | 891 ms | 891 ms | — |
-| gemma4-greedy | v3Nano | chrome-gemma4-mtp 159.0.8154.34 | ok | 0.880 | 927 ms | 929 ms | 55.8 |
-| phi-4-mini | Edge built-in model | edge 160.0.8167.0 | load error | 0.000 | — | — | — |
+| gemma4-builtin | gemma4 | chrome-gemma4 159.0.8154.34 | ok | 0.883 | 897 ms | 898 ms | — |
+| gemma4-greedy | gemma4 | chrome-gemma4 159.0.8154.34 | ok | 0.883 | 891 ms | 891 ms | — |
+| gemma4-greedy | gemma4 | chrome-gemma4-mtp 159.0.8154.34 | ok | 0.880 | 927 ms | 929 ms | 55.8 |
+| phi-4-mini | Edge built-in model | edge 160.0.4416.0 | load error | 0.000 | — | — | — |
 | qwen3-1.7b-native | onnx-community/Qwen3-1.7B-ONNX · q4 · cpu | node 26.13.1 | ok | 0.757 | 427 ms | 427 ms | 20.5 |
 | qwen3-0.6b-native | onnx-community/Qwen3-0.6B-ONNX · q4 · cpu | node 26.13.1 | ok | 0.353 | 173 ms | 174 ms | 47.2 |
 
@@ -35,12 +37,12 @@
 | qwen3-1.7b-webllm | Qwen3-1.7B-q4f16_1-MLC · q4f16_1 | chrome 159.0.8154.34 | ok | 0.339 | 135 ms | 601 ms | 81.4 |
 | qwen3-1.7b-tjs-webgpu | onnx-community/Qwen3-1.7B-ONNX · q4 · webgpu | chrome 159.0.8154.34 | load error | 0.000 | — | — | — |
 | qwen3-0.6b-tjs-wasm | onnx-community/Qwen3-0.6B-ONNX · q4 · wasm | chrome 159.0.8154.34 | ok | 0.305 | 1.59 s | 6.87 s | 8.2 |
-| gemma4-builtin | v3Nano | chrome-gemma4 159.0.8154.34 | ok | 0.323 | 154 ms | 761 ms | 92.4 |
-| gemma4-greedy | v3Nano | chrome-gemma4 159.0.8154.34 | ok | 0.324 | 163 ms | 795 ms | 89.8 |
-| gemma4-summarizer | v3Nano | chrome-gemma4 159.0.8154.34 | ok | 0.331 | 380 ms | 944 ms | 89.7 |
-| gemma4-greedy | v3Nano | chrome-gemma4-mtp 159.0.8154.34 | ok | 0.331 | 159 ms | 597 ms | 128.2 |
-| gemma4-summarizer | v3Nano | chrome-gemma4-mtp 159.0.8154.34 | ok | 0.354 | 372 ms | 831 ms | 112.1 |
-| phi-4-mini | Edge built-in model | edge 160.0.8167.0 | load error | 0.000 | — | — | — |
+| gemma4-builtin | gemma4 | chrome-gemma4 159.0.8154.34 | ok | 0.323 | 154 ms | 761 ms | 92.4 |
+| gemma4-greedy | gemma4 | chrome-gemma4 159.0.8154.34 | ok | 0.324 | 163 ms | 795 ms | 89.8 |
+| gemma4-summarizer | gemma4 | chrome-gemma4 159.0.8154.34 | ok | 0.331 | 380 ms | 944 ms | 89.7 |
+| gemma4-greedy | gemma4 | chrome-gemma4-mtp 159.0.8154.34 | ok | 0.331 | 159 ms | 597 ms | 128.2 |
+| gemma4-summarizer | gemma4 | chrome-gemma4-mtp 159.0.8154.34 | ok | 0.354 | 372 ms | 831 ms | 112.1 |
+| phi-4-mini | Edge built-in model | edge 160.0.4416.0 | load error | 0.000 | — | — | — |
 | qwen3-1.7b-native | onnx-community/Qwen3-1.7B-ONNX · q4 · cpu | node 26.13.1 | ok | 0.337 | 840 ms | 2.20 s | 25.0 |
 | qwen3-0.6b-native | onnx-community/Qwen3-0.6B-ONNX · q4 · cpu | node 26.13.1 | ok | 0.305 | 306 ms | 1.11 s | 52.3 |
 
@@ -60,10 +62,10 @@
 | qwen3-1.7b-webllm | Qwen3-1.7B-q4f16_1-MLC · q4f16_1 | chrome 159.0.8154.34 | ok | 0.953 | 92 ms | 556 ms | 83.9 |
 | qwen3-1.7b-tjs-webgpu | onnx-community/Qwen3-1.7B-ONNX · q4 · webgpu | chrome 159.0.8154.34 | load error | 0.000 | — | — | — |
 | qwen3-0.6b-tjs-wasm | onnx-community/Qwen3-0.6B-ONNX · q4 · wasm | chrome 159.0.8154.34 | ok | 0.923 | 948 ms | 6.46 s | 8.3 |
-| gemma4-builtin | v3Nano | chrome-gemma4 159.0.8154.34 | ok | 0.982 | 154 ms | 533 ms | 95.0 |
-| gemma4-greedy | v3Nano | chrome-gemma4 159.0.8154.34 | ok | 0.985 | 154 ms | 529 ms | 95.0 |
-| gemma4-greedy | v3Nano | chrome-gemma4-mtp 159.0.8154.34 | ok | 0.982 | 163 ms | 349 ms | 179.9 |
-| phi-4-mini | Edge built-in model | edge 160.0.8167.0 | load error | 0.000 | — | — | — |
+| gemma4-builtin | gemma4 | chrome-gemma4 159.0.8154.34 | ok | 0.982 | 154 ms | 533 ms | 95.0 |
+| gemma4-greedy | gemma4 | chrome-gemma4 159.0.8154.34 | ok | 0.985 | 154 ms | 529 ms | 95.0 |
+| gemma4-greedy | gemma4 | chrome-gemma4-mtp 159.0.8154.34 | ok | 0.982 | 163 ms | 349 ms | 179.9 |
+| phi-4-mini | Edge built-in model | edge 160.0.4416.0 | load error | 0.000 | — | — | — |
 | qwen3-1.7b-native | onnx-community/Qwen3-1.7B-ONNX · q4 · cpu | node 26.13.1 | ok | 0.958 | 572 ms | 1.97 s | 25.7 |
 | qwen3-0.6b-native | onnx-community/Qwen3-0.6B-ONNX · q4 · cpu | node 26.13.1 | ok | 0.923 | 194 ms | 1.07 s | 52.1 |
 
@@ -84,10 +86,10 @@
 | qwen3-1.7b-webllm | Qwen3-1.7B-q4f16_1-MLC · q4f16_1 | chrome 159.0.8154.34 | ok | 0.606 | 53 ms | 226 ms | 87.1 |
 | qwen3-1.7b-tjs-webgpu | onnx-community/Qwen3-1.7B-ONNX · q4 · webgpu | chrome 159.0.8154.34 | load error | 0.000 | — | — | — |
 | qwen3-0.6b-tjs-wasm | onnx-community/Qwen3-0.6B-ONNX · q4 · wasm | chrome 159.0.8154.34 | ok | 0.467 | 472 ms | 1.99 s | 8.5 |
-| gemma4-builtin | v3Nano | chrome-gemma4 159.0.8154.34 | ok | 0.791 | 109 ms | 232 ms | 95.0 |
-| gemma4-greedy | v3Nano | chrome-gemma4 159.0.8154.34 | ok | 0.804 | 109 ms | 227 ms | 95.2 |
-| gemma4-greedy | v3Nano | chrome-gemma4-mtp 159.0.8154.34 | ok | 0.803 | 117 ms | 208 ms | 105.8 |
-| phi-4-mini | Edge built-in model | edge 160.0.8167.0 | load error | 0.000 | — | — | — |
+| gemma4-builtin | gemma4 | chrome-gemma4 159.0.8154.34 | ok | 0.791 | 109 ms | 232 ms | 95.0 |
+| gemma4-greedy | gemma4 | chrome-gemma4 159.0.8154.34 | ok | 0.804 | 109 ms | 227 ms | 95.2 |
+| gemma4-greedy | gemma4 | chrome-gemma4-mtp 159.0.8154.34 | ok | 0.803 | 117 ms | 208 ms | 105.8 |
+| phi-4-mini | Edge built-in model | edge 160.0.4416.0 | load error | 0.000 | — | — | — |
 | qwen3-1.7b-native | onnx-community/Qwen3-1.7B-ONNX · q4 · cpu | node 26.13.1 | ok | 0.629 | 275 ms | 808 ms | 25.2 |
 | qwen3-0.6b-native | onnx-community/Qwen3-0.6B-ONNX · q4 · cpu | node 26.13.1 | ok | 0.467 | 107 ms | 356 ms | 52.6 |
 
@@ -109,10 +111,10 @@
 | qwen3-1.7b-webllm | Qwen3-1.7B-q4f16_1-MLC · q4f16_1 | chrome 159.0.8154.34 | ok | 0.239 | 190 ms | 512 ms | 78.6 |
 | qwen3-1.7b-tjs-webgpu | onnx-community/Qwen3-1.7B-ONNX · q4 · webgpu | chrome 159.0.8154.34 | load error | 0.000 | — | — | — |
 | qwen3-0.6b-tjs-wasm | onnx-community/Qwen3-0.6B-ONNX · q4 · wasm | chrome 159.0.8154.34 | ok | 0.000 | 2.45 s | 7.14 s | 8.0 |
-| gemma4-builtin | v3Nano | chrome-gemma4 159.0.8154.34 | ok | 0.683 | 198 ms | 335 ms | 95.2 |
-| gemma4-greedy | v3Nano | chrome-gemma4 159.0.8154.34 | ok | 0.689 | 194 ms | 330 ms | 95.9 |
-| gemma4-greedy | v3Nano | chrome-gemma4-mtp 159.0.8154.34 | ok | 0.689 | 204 ms | 289 ms | 148.1 |
-| phi-4-mini | Edge built-in model | edge 160.0.8167.0 | load error | 0.000 | — | — | — |
+| gemma4-builtin | gemma4 | chrome-gemma4 159.0.8154.34 | ok | 0.683 | 198 ms | 335 ms | 95.2 |
+| gemma4-greedy | gemma4 | chrome-gemma4 159.0.8154.34 | ok | 0.689 | 194 ms | 330 ms | 95.9 |
+| gemma4-greedy | gemma4 | chrome-gemma4-mtp 159.0.8154.34 | ok | 0.689 | 204 ms | 289 ms | 148.1 |
+| phi-4-mini | Edge built-in model | edge 160.0.4416.0 | load error | 0.000 | — | — | — |
 | qwen3-1.7b-native | onnx-community/Qwen3-1.7B-ONNX · q4 · cpu | node 26.13.1 | ok | 0.278 | 1.29 s | 2.00 s | 23.5 |
 | qwen3-0.6b-native | onnx-community/Qwen3-0.6B-ONNX · q4 · cpu | node 26.13.1 | ok | 0.000 | 413 ms | 1.19 s | 48.5 |
 

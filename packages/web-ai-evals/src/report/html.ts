@@ -66,6 +66,7 @@ td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; white-space:
 .why { color: var(--muted); font-size: 12px; display: block; max-width: 40ch; }
 details > summary { cursor: pointer; color: var(--ink-2); margin: 8px 0; }
 .out { max-width: 36ch; white-space: pre-wrap; word-break: break-word; }
+details.out summary { cursor: pointer; }
 .sc { font-variant-numeric: tabular-nums; color: var(--muted); font-size: 12px; }
 .chart { width: 100%; max-width: 820px; height: auto; display: block; }
 .chart text { fill: var(--muted); font-size: 12px; }
@@ -98,11 +99,18 @@ const TOOLTIP_JS = `
     tip.style.left = Math.min(x + 12, innerWidth - r.width - 8) + 'px';
     tip.style.top = Math.max(8, y - r.height - 12) + 'px';
   };
+  // Escape hides the tooltip and keeps it hidden until the pointer or focus moves to another point.
+  let current = null;
+  let dismissed = null;
+  const hide = () => (tip.style.display = 'none');
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && tip.style.display === 'block') { dismissed = current; hide(); }
+  });
   document.querySelectorAll('[data-tip]').forEach((el) => {
-    el.addEventListener('pointermove', (e) => show(el, e.clientX, e.clientY));
-    el.addEventListener('pointerleave', () => (tip.style.display = 'none'));
-    el.addEventListener('focus', () => { const r = el.getBoundingClientRect(); show(el, r.right, r.top); });
-    el.addEventListener('blur', () => (tip.style.display = 'none'));
+    el.addEventListener('pointermove', (e) => { if (el !== dismissed) { current = el; show(el, e.clientX, e.clientY); } });
+    el.addEventListener('pointerleave', () => { if (el === dismissed) dismissed = null; hide(); });
+    el.addEventListener('focus', () => { dismissed = null; current = el; const r = el.getBoundingClientRect(); show(el, r.right, r.top); });
+    el.addEventListener('blur', hide);
   });
 })();
 `;
@@ -205,6 +213,12 @@ function scatter(cells: CellResult[], colors: Map<string, Series>, primary: stri
   // Direct labels to the right of each point, nudged apart vertically.
   const labels = pts.map((p) => ({ p, x: X(p.x), y: Y(p.y), ly: Y(p.y) })).sort((a, b) => a.y - b.y);
   for (let i = 1; i < labels.length; i++) if (labels[i].ly - labels[i - 1].ly < 14) labels[i].ly = labels[i - 1].ly + 14;
+  // Keep the lowest labels above the x axis: push the stack back up from the bottom.
+  const bottom = H - B - 6;
+  for (let i = labels.length - 1; i >= 0; i--) {
+    const limit = i === labels.length - 1 ? bottom : labels[i + 1].ly - 14;
+    if (labels[i].ly > limit) labels[i].ly = Math.max(T + 4, limit);
+  }
   for (const l of labels) {
     const s = colors.get(l.p.c.key)!;
     const tip = [
@@ -305,8 +319,9 @@ function examplesTable(cells: CellResult[], colors: Map<string, Series>, primary
         if (!r) return '<td>—</td>';
         if (r.status !== 'ok') return `<td><span class="status critical">${esc(r.status)}</span><span class="why">${esc(r.error ?? '')}</span></td>`;
         const out = r.output ?? '';
-        const short = out.length > 220 ? `${out.slice(0, 220)}…` : out;
-        return `<td><div class="out" title="${esc(out)}">${esc(short)}</div><span class="sc">${esc(primary)} ${score(r.scores[primary])} · ${ms(r.timings.totalMs)}</span></td>`;
+        // Long outputs open in a disclosure, which works with a keyboard and on touch screens.
+        const shown = out.length > 220 ? `<details class="out"><summary>${esc(out.slice(0, 220))}…</summary>${esc(out.slice(220))}</details>` : `<div class="out">${esc(out)}</div>`;
+        return `<td>${shown}<span class="sc">${esc(primary)} ${score(r.scores[primary])} · ${ms(r.timings.totalMs)}</span></td>`;
       })
       .join('');
     return `<tr><td><code>${esc(id)}</code></td>${cellsHtml}</tr>`;

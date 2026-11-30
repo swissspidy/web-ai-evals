@@ -76,14 +76,19 @@ export async function builtInModelVersions(
     const version = entry.requested_version ?? (await latestVersionDir(dir));
     if (!version) continue;
     // The manifest sits in a version folder, or (in some Chrome versions) directly in the asset folder.
+    // Record the version of the folder the manifest came from.
+    let found = version;
     let m = await readManifest(path.join(dir, version));
     if (!m.baseModel) m = await readManifest(dir);
     if (!m.baseModel) {
       const latest = await latestVersionDir(dir);
-      if (latest && latest !== version) m = await readManifest(path.join(dir, latest));
+      if (latest && latest !== version) {
+        m = await readManifest(path.join(dir, latest));
+        if (m.baseModel) found = latest;
+      }
     }
     // Only count models whose files are actually on disk.
-    if (m.baseModel) installed.push({ component: version, asset: entry.asset_id, ...m });
+    if (m.baseModel) installed.push({ component: found, asset: entry.asset_id, ...m });
     else if (entry.asset_id && !entry.asset_id.startsWith('nano') && (await hasFiles(dir))) {
       // Files are present but there is no readable manifest: name the model after its asset id.
       installed.push({ component: version, asset: entry.asset_id, baseModel: entry.asset_id.replace(/_component$/, '') });
@@ -114,8 +119,15 @@ export async function builtInModelVersions(
   return Object.keys(out).length ? out : undefined;
 }
 
-async function hasFiles(dir: string): Promise<boolean> {
-  return (await dirBytes(dir)) > 0;
+/** Whether a directory (searched a few levels deep) holds any non-empty file. */
+async function hasFiles(dir: string, depth = 0): Promise<boolean> {
+  const entries = await readdir(dir, { withFileTypes: true }).catch(() => []);
+  for (const e of entries) {
+    const p = path.join(dir, e.name);
+    if (e.isFile() && (await stat(p).catch(() => ({ size: 0 }))).size > 0) return true;
+    if (e.isDirectory() && depth < 3 && (await hasFiles(p, depth + 1))) return true;
+  }
+  return false;
 }
 
 async function latestVersionDir(dir: string): Promise<string | undefined> {

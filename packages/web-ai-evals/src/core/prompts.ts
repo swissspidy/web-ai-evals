@@ -92,7 +92,7 @@ export function describeQuestions(questions: DecisionQuestion[]): string {
 
 /** The JSON shape a generative answer should take, e.g. {"urgent": "true | false"}. */
 export function answerShape(questions: DecisionQuestion[]): string {
-  return `{${questions.map((q) => `"${q.id}": "${questionOptions(q).join(' | ')}"`).join(', ')}}`;
+  return `{${questions.map((q) => `${JSON.stringify(q.id)}: ${JSON.stringify(questionOptions(q).join(' | '))}`).join(', ')}}`;
 }
 
 /** JSON schema that constrains a generative answer to one option per question. */

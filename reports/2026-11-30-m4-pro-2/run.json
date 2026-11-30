@@ -146271,8 +146271,8 @@
         "crossOriginIsolated": true,
         "backend": {
           "kind": "prompt-api",
-          "model": "v3Nano",
-          "modelVersion": "2025.06.30.1229 (component 2025.8.8.1141)",
+          "model": "gemma4",
+          "modelVersion": "component 2026.11.3.1140",
           "details": {
             "contextWindow": 9216,
             "samplingMode": "balanced",
@@ -146283,10 +146283,9 @@
               "modelCrashCount": "0",
               "asset:nano_v3_gpu_component": "2025.8.8.1141",
               "asset:gemma4_component": "2026.11.3.1140",
-              "onDeviceModel": "2025.8.8.1141",
-              "activeAsset": "nano_v3_gpu_component",
-              "baseModel": "v3Nano",
-              "baseModelVersion": "2025.06.30.1229"
+              "onDeviceModel": "2026.11.3.1140",
+              "activeAsset": "gemma4_component",
+              "baseModel": "gemma4"
             }
           }
         },
@@ -155495,8 +155494,8 @@
         "crossOriginIsolated": true,
         "backend": {
           "kind": "prompt-api",
-          "model": "v3Nano",
-          "modelVersion": "2025.06.30.1229 (component 2025.8.8.1141)",
+          "model": "gemma4",
+          "modelVersion": "component 2026.11.3.1140",
           "details": {
             "contextWindow": 9216,
             "samplingMode": "most-predictable",
@@ -155507,10 +155506,9 @@
               "modelCrashCount": "0",
               "asset:nano_v3_gpu_component": "2025.8.8.1141",
               "asset:gemma4_component": "2026.11.3.1140",
-              "onDeviceModel": "2025.8.8.1141",
-              "activeAsset": "nano_v3_gpu_component",
-              "baseModel": "v3Nano",
-              "baseModelVersion": "2025.06.30.1229"
+              "onDeviceModel": "2026.11.3.1140",
+              "activeAsset": "gemma4_component",
+              "baseModel": "gemma4"
             }
           }
         },
@@ -164715,8 +164713,8 @@
         "crossOriginIsolated": true,
         "backend": {
           "kind": "prompt-api",
-          "model": "v3Nano",
-          "modelVersion": "2025.06.30.1229 (component 2025.8.8.1141)",
+          "model": "gemma4",
+          "modelVersion": "component 2026.11.3.1140",
           "details": {
             "contextWindow": 9216,
             "samplingMode": "balanced",
@@ -164727,10 +164725,9 @@
               "modelCrashCount": "0",
               "asset:nano_v3_gpu_component": "2025.8.8.1141",
               "asset:gemma4_component": "2026.11.3.1140",
-              "onDeviceModel": "2025.8.8.1141",
-              "activeAsset": "nano_v3_gpu_component",
-              "baseModel": "v3Nano",
-              "baseModelVersion": "2025.06.30.1229"
+              "onDeviceModel": "2026.11.3.1140",
+              "activeAsset": "gemma4_component",
+              "baseModel": "gemma4"
             }
           }
         },
@@ -166633,8 +166630,8 @@
         "crossOriginIsolated": true,
         "backend": {
           "kind": "prompt-api",
-          "model": "v3Nano",
-          "modelVersion": "2025.06.30.1229 (component 2025.8.8.1141)",
+          "model": "gemma4",
+          "modelVersion": "component 2026.11.3.1140",
           "details": {
             "contextWindow": 9216,
             "samplingMode": "most-predictable",
@@ -166645,10 +166642,9 @@
               "modelCrashCount": "0",
               "asset:nano_v3_gpu_component": "2025.8.8.1141",
               "asset:gemma4_component": "2026.11.3.1140",
-              "onDeviceModel": "2025.8.8.1141",
-              "activeAsset": "nano_v3_gpu_component",
-              "baseModel": "v3Nano",
-              "baseModelVersion": "2025.06.30.1229"
+              "onDeviceModel": "2026.11.3.1140",
+              "activeAsset": "gemma4_component",
+              "baseModel": "gemma4"
             }
           }
         },
@@ -168548,8 +168544,8 @@
         "crossOriginIsolated": true,
         "backend": {
           "kind": "summarizer",
-          "model": "v3Nano",
-          "modelVersion": "2025.06.30.1229 (component 2025.8.8.1141)",
+          "model": "gemma4",
+          "modelVersion": "component 2026.11.3.1140",
           "details": {
             "inputQuota": 9216,
             "expectedInputLanguages": [
@@ -168566,10 +168562,9 @@
               "modelCrashCount": "0",
               "asset:nano_v3_gpu_component": "2025.8.8.1141",
               "asset:gemma4_component": "2026.11.3.1140",
-              "onDeviceModel": "2025.8.8.1141",
-              "activeAsset": "nano_v3_gpu_component",
-              "baseModel": "v3Nano",
-              "baseModelVersion": "2025.06.30.1229"
+              "onDeviceModel": "2026.11.3.1140",
+              "activeAsset": "gemma4_component",
+              "baseModel": "gemma4"
             }
           }
         },
@@ -170314,8 +170309,8 @@
         "crossOriginIsolated": true,
         "backend": {
           "kind": "prompt-api",
-          "model": "v3Nano",
-          "modelVersion": "2025.06.30.1229 (component 2025.8.8.1141)",
+          "model": "gemma4",
+          "modelVersion": "component 2026.11.3.1140",
           "details": {
             "contextWindow": 9216,
             "samplingMode": "balanced",
@@ -170326,10 +170321,9 @@
               "modelCrashCount": "0",
               "asset:nano_v3_gpu_component": "2025.8.8.1141",
               "asset:gemma4_component": "2026.11.3.1140",
-              "onDeviceModel": "2025.8.8.1141",
-              "activeAsset": "nano_v3_gpu_component",
-              "baseModel": "v3Nano",
-              "baseModelVersion": "2025.06.30.1229"
+              "onDeviceModel": "2026.11.3.1140",
+              "activeAsset": "gemma4_component",
+              "baseModel": "gemma4"
             }
           }
         },
@@ -174843,8 +174837,8 @@
         "crossOriginIsolated": true,
         "backend": {
           "kind": "prompt-api",
-          "model": "v3Nano",
-          "modelVersion": "2025.06.30.1229 (component 2025.8.8.1141)",
+          "model": "gemma4",
+          "modelVersion": "component 2026.11.3.1140",
           "details": {
             "contextWindow": 9216,
             "samplingMode": "most-predictable",
@@ -174855,10 +174849,9 @@
               "modelCrashCount": "0",
               "asset:nano_v3_gpu_component": "2025.8.8.1141",
               "asset:gemma4_component": "2026.11.3.1140",
-              "onDeviceModel": "2025.8.8.1141",
-              "activeAsset": "nano_v3_gpu_component",
-              "baseModel": "v3Nano",
-              "baseModelVersion": "2025.06.30.1229"
+              "onDeviceModel": "2026.11.3.1140",
+              "activeAsset": "gemma4_component",
+              "baseModel": "gemma4"
             }
           }
         },
@@ -179336,8 +179329,8 @@
         "crossOriginIsolated": true,
         "backend": {
           "kind": "prompt-api",
-          "model": "v3Nano",
-          "modelVersion": "2025.06.30.1229 (component 2025.8.8.1141)",
+          "model": "gemma4",
+          "modelVersion": "component 2026.11.3.1140",
           "details": {
             "contextWindow": 9216,
             "samplingMode": "balanced",
@@ -179348,10 +179341,9 @@
               "modelCrashCount": "0",
               "asset:nano_v3_gpu_component": "2025.8.8.1141",
               "asset:gemma4_component": "2026.11.3.1140",
-              "onDeviceModel": "2025.8.8.1141",
-              "activeAsset": "nano_v3_gpu_component",
-              "baseModel": "v3Nano",
-              "baseModelVersion": "2025.06.30.1229"
+              "onDeviceModel": "2026.11.3.1140",
+              "activeAsset": "gemma4_component",
+              "baseModel": "gemma4"
             }
           }
         },
@@ -185170,8 +185162,8 @@
         "crossOriginIsolated": true,
         "backend": {
           "kind": "prompt-api",
-          "model": "v3Nano",
-          "modelVersion": "2025.06.30.1229 (component 2025.8.8.1141)",
+          "model": "gemma4",
+          "modelVersion": "component 2026.11.3.1140",
           "details": {
             "contextWindow": 9216,
             "samplingMode": "most-predictable",
@@ -185182,10 +185174,9 @@
               "modelCrashCount": "0",
               "asset:nano_v3_gpu_component": "2025.8.8.1141",
               "asset:gemma4_component": "2026.11.3.1140",
-              "onDeviceModel": "2025.8.8.1141",
-              "activeAsset": "nano_v3_gpu_component",
-              "baseModel": "v3Nano",
-              "baseModelVersion": "2025.06.30.1229"
+              "onDeviceModel": "2026.11.3.1140",
+              "activeAsset": "gemma4_component",
+              "baseModel": "gemma4"
             }
           }
         },
@@ -191059,8 +191050,8 @@
         "crossOriginIsolated": true,
         "backend": {
           "kind": "prompt-api",
-          "model": "v3Nano",
-          "modelVersion": "2025.06.30.1229 (component 2025.8.8.1141)",
+          "model": "gemma4",
+          "modelVersion": "component 2026.11.3.1140",
           "details": {
             "contextWindow": 9216,
             "samplingMode": "balanced",
@@ -191071,10 +191062,9 @@
               "modelCrashCount": "0",
               "asset:nano_v3_gpu_component": "2025.8.8.1141",
               "asset:gemma4_component": "2026.11.3.1140",
-              "onDeviceModel": "2025.8.8.1141",
-              "activeAsset": "nano_v3_gpu_component",
-              "baseModel": "v3Nano",
-              "baseModelVersion": "2025.06.30.1229"
+              "onDeviceModel": "2026.11.3.1140",
+              "activeAsset": "gemma4_component",
+              "baseModel": "gemma4"
             }
           }
         },
@@ -193515,8 +193505,8 @@
         "crossOriginIsolated": true,
         "backend": {
           "kind": "prompt-api",
-          "model": "v3Nano",
-          "modelVersion": "2025.06.30.1229 (component 2025.8.8.1141)",
+          "model": "gemma4",
+          "modelVersion": "component 2026.11.3.1140",
           "details": {
             "contextWindow": 9216,
             "samplingMode": "most-predictable",
@@ -193527,10 +193517,9 @@
               "modelCrashCount": "0",
               "asset:nano_v3_gpu_component": "2025.8.8.1141",
               "asset:gemma4_component": "2026.11.3.1140",
-              "onDeviceModel": "2025.8.8.1141",
-              "activeAsset": "nano_v3_gpu_component",
-              "baseModel": "v3Nano",
-              "baseModelVersion": "2025.06.30.1229"
+              "onDeviceModel": "2026.11.3.1140",
+              "activeAsset": "gemma4_component",
+              "baseModel": "gemma4"
             }
           }
         },
@@ -195916,8 +195905,8 @@
         "crossOriginIsolated": true,
         "backend": {
           "kind": "prompt-api",
-          "model": "v3Nano",
-          "modelVersion": "2025.06.30.1229 (component 2025.8.8.1141)",
+          "model": "gemma4",
+          "modelVersion": "component 2026.11.3.1140",
           "details": {
             "contextWindow": 9216,
             "samplingMode": "most-predictable",
@@ -195928,10 +195917,9 @@
               "modelCrashCount": "0",
               "asset:nano_v3_gpu_component": "2025.8.8.1141",
               "asset:gemma4_component": "2026.11.3.1140",
-              "onDeviceModel": "2025.8.8.1141",
-              "activeAsset": "nano_v3_gpu_component",
-              "baseModel": "v3Nano",
-              "baseModelVersion": "2025.06.30.1229"
+              "onDeviceModel": "2026.11.3.1140",
+              "activeAsset": "gemma4_component",
+              "baseModel": "gemma4"
             }
           }
         },
@@ -205164,8 +205152,8 @@
         "crossOriginIsolated": true,
         "backend": {
           "kind": "prompt-api",
-          "model": "v3Nano",
-          "modelVersion": "2025.06.30.1229 (component 2025.8.8.1141)",
+          "model": "gemma4",
+          "modelVersion": "component 2026.11.3.1140",
           "details": {
             "contextWindow": 9216,
             "samplingMode": "most-predictable",
@@ -205176,10 +205164,9 @@
               "modelCrashCount": "0",
               "asset:nano_v3_gpu_component": "2025.8.8.1141",
               "asset:gemma4_component": "2026.11.3.1140",
-              "onDeviceModel": "2025.8.8.1141",
-              "activeAsset": "nano_v3_gpu_component",
-              "baseModel": "v3Nano",
-              "baseModelVersion": "2025.06.30.1229"
+              "onDeviceModel": "2026.11.3.1140",
+              "activeAsset": "gemma4_component",
+              "baseModel": "gemma4"
             }
           }
         },
@@ -207079,8 +207066,8 @@
         "crossOriginIsolated": true,
         "backend": {
           "kind": "summarizer",
-          "model": "v3Nano",
-          "modelVersion": "2025.06.30.1229 (component 2025.8.8.1141)",
+          "model": "gemma4",
+          "modelVersion": "component 2026.11.3.1140",
           "details": {
             "inputQuota": 9216,
             "expectedInputLanguages": [
@@ -207097,10 +207084,9 @@
               "modelCrashCount": "0",
               "asset:nano_v3_gpu_component": "2025.8.8.1141",
               "asset:gemma4_component": "2026.11.3.1140",
-              "onDeviceModel": "2025.8.8.1141",
-              "activeAsset": "nano_v3_gpu_component",
-              "baseModel": "v3Nano",
-              "baseModelVersion": "2025.06.30.1229"
+              "onDeviceModel": "2026.11.3.1140",
+              "activeAsset": "gemma4_component",
+              "baseModel": "gemma4"
             }
           }
         },
@@ -208849,8 +208835,8 @@
         "crossOriginIsolated": true,
         "backend": {
           "kind": "prompt-api",
-          "model": "v3Nano",
-          "modelVersion": "2025.06.30.1229 (component 2025.8.8.1141)",
+          "model": "gemma4",
+          "modelVersion": "component 2026.11.3.1140",
           "details": {
             "contextWindow": 9216,
             "samplingMode": "most-predictable",
@@ -208861,10 +208847,9 @@
               "modelCrashCount": "0",
               "asset:nano_v3_gpu_component": "2025.8.8.1141",
               "asset:gemma4_component": "2026.11.3.1140",
-              "onDeviceModel": "2025.8.8.1141",
-              "activeAsset": "nano_v3_gpu_component",
-              "baseModel": "v3Nano",
-              "baseModelVersion": "2025.06.30.1229"
+              "onDeviceModel": "2026.11.3.1140",
+              "activeAsset": "gemma4_component",
+              "baseModel": "gemma4"
             }
           }
         },
@@ -213360,8 +213345,8 @@
         "crossOriginIsolated": true,
         "backend": {
           "kind": "prompt-api",
-          "model": "v3Nano",
-          "modelVersion": "2025.06.30.1229 (component 2025.8.8.1141)",
+          "model": "gemma4",
+          "modelVersion": "component 2026.11.3.1140",
           "details": {
             "contextWindow": 9216,
             "samplingMode": "most-predictable",
@@ -213372,10 +213357,9 @@
               "modelCrashCount": "0",
               "asset:nano_v3_gpu_component": "2025.8.8.1141",
               "asset:gemma4_component": "2026.11.3.1140",
-              "onDeviceModel": "2025.8.8.1141",
-              "activeAsset": "nano_v3_gpu_component",
-              "baseModel": "v3Nano",
-              "baseModelVersion": "2025.06.30.1229"
+              "onDeviceModel": "2026.11.3.1140",
+              "activeAsset": "gemma4_component",
+              "baseModel": "gemma4"
             }
           }
         },
@@ -219253,8 +219237,8 @@
         "crossOriginIsolated": true,
         "backend": {
           "kind": "prompt-api",
-          "model": "v3Nano",
-          "modelVersion": "2025.06.30.1229 (component 2025.8.8.1141)",
+          "model": "gemma4",
+          "modelVersion": "component 2026.11.3.1140",
           "details": {
             "contextWindow": 9216,
             "samplingMode": "most-predictable",
@@ -219265,10 +219249,9 @@
               "modelCrashCount": "0",
               "asset:nano_v3_gpu_component": "2025.8.8.1141",
               "asset:gemma4_component": "2026.11.3.1140",
-              "onDeviceModel": "2025.8.8.1141",
-              "activeAsset": "nano_v3_gpu_component",
-              "baseModel": "v3Nano",
-              "baseModelVersion": "2025.06.30.1229"
+              "onDeviceModel": "2026.11.3.1140",
+              "activeAsset": "gemma4_component",
+              "baseModel": "gemma4"
             }
           }
         },
@@ -221570,7 +221553,7 @@
           "id": "edge",
           "name": "Microsoft Edge",
           "channel": "msedge-dev",
-          "version": "160.0.8167.0",
+          "version": "160.0.4416.0",
           "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/160.0.0.0 Safari/537.36 Edg/160.0.0.0",
           "headless": false,
           "fullVersionList": [
@@ -225332,7 +225315,7 @@
           "id": "edge",
           "name": "Microsoft Edge",
           "channel": "msedge-dev",
-          "version": "160.0.8167.0",
+          "version": "160.0.4416.0",
           "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/160.0.0.0 Safari/537.36 Edg/160.0.0.0",
           "headless": false,
           "fullVersionList": [
@@ -226230,7 +226213,7 @@
           "id": "edge",
           "name": "Microsoft Edge",
           "channel": "msedge-dev",
-          "version": "160.0.8167.0",
+          "version": "160.0.4416.0",
           "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/160.0.0.0 Safari/537.36 Edg/160.0.0.0",
           "headless": false,
           "fullVersionList": [
@@ -228184,7 +228167,7 @@
           "id": "edge",
           "name": "Microsoft Edge",
           "channel": "msedge-dev",
-          "version": "160.0.8167.0",
+          "version": "160.0.4416.0",
           "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/160.0.0.0 Safari/537.36 Edg/160.0.0.0",
           "headless": false,
           "fullVersionList": [
@@ -230797,7 +230780,7 @@
           "id": "edge",
           "name": "Microsoft Edge",
           "channel": "msedge-dev",
-          "version": "160.0.8167.0",
+          "version": "160.0.4416.0",
           "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/160.0.0.0 Safari/537.36 Edg/160.0.0.0",
           "headless": false,
           "fullVersionList": [
@@ -275473,5 +275456,8 @@
       "channel": "msedge-dev",
       "version": "160.0.4416.0"
     }
+  ],
+  "notes": [
+    "Corrected after the run from data in this file: 5 Edge cells now show Edge's version from fullVersionList (they recorded Chromium's), and 17 cells in the Gemma 4 browsers name gemma4_component, the Gemma 4 asset the profile's ledger recorded (the version check had fallen back to Gemini Nano's files)."
   ]
 }
