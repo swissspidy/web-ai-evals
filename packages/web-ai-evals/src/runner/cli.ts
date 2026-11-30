@@ -4,7 +4,7 @@ import { diffRuns, renderDiff, renderDiffMarkdown, renderMarkdown, renderReport 
 import { readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
-import { DEFAULT_PORT, loadConfig } from './config.js';
+import { DEFAULT_PORT, findConfig, loadConfig } from './config.js';
 import { builtInDiagnostics } from './diagnostics.js';
 import { checkFreshness } from './freshness.js';
 import { initProject } from './init.js';
@@ -101,8 +101,8 @@ async function main(argv: string[]): Promise<number> {
   switch (command) {
     case 'init': {
       const file = await initProject(process.cwd(), values.out);
-      // Discovery only finds evals.config.*; anything else needs --config in the next commands.
-      const flag = /^evals\.config\.(ts|mts|js|mjs)$/.test(path.basename(file)) && path.dirname(file) === process.cwd() ? '' : ` --config ${shellQuote(path.relative(process.cwd(), file))}`;
+      // Omit --config only when discovery would pick this very file (not an older evals.config.* next to it).
+      const flag = findConfig() === file ? '' : ` --config ${shellQuote(path.relative(process.cwd(), file))}`;
       console.error(`wrote ${file}\n\nnext:\n  npx web-ai-evals doctor${flag}   # what can this machine run?\n  npx web-ai-evals run${flag}      # run the evals`);
       return 0;
     }

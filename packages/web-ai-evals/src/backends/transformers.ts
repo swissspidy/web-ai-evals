@@ -17,17 +17,28 @@ type TransformersModule = any;
 
 export const TRANSFORMERS_TASKS = ['generate', 'summarize', 'write', 'rewrite', 'translate', 'classify', 'extract'] as const;
 
+/** A device or dtype: one value, or a per-component map (e.g. `{ encoder_model: 'fp32', decoder_model_merged: 'q4' }`). */
+export type PerComponent = string | Record<string, string>;
+
 /**
  * Device and dtype the pipeline will actually use: `options.pipelineOptions`
- * overrides the spec, the spec overrides the runtime default. An explicit
- * 'auto' is passed through so Transformers.js picks the device.
+ * overrides the spec, the spec overrides the runtime default. Per-component
+ * maps are passed through unchanged, and so is an explicit 'auto', so
+ * Transformers.js picks the device.
  */
-export function effectiveTransformersOptions(spec: BackendSpec, defaults: { device: string; dtype?: string }): { device: string; dtype: string } {
+export function effectiveTransformersOptions(spec: BackendSpec, defaults: { device: string; dtype?: string }): { device: PerComponent; dtype: PerComponent } {
   const overrides = (spec.options?.pipelineOptions ?? {}) as { device?: unknown; dtype?: unknown };
-  const device = typeof overrides.device === 'string' ? overrides.device : (spec.device ?? defaults.device);
-  const dtype = typeof overrides.dtype === 'string' ? overrides.dtype : (spec.dtype ?? defaults.dtype ?? 'q4');
+  const given = (v: unknown): v is PerComponent => typeof v === 'string' || (!!v && typeof v === 'object' && !Array.isArray(v));
+  const device = given(overrides.device) ? overrides.device : (spec.device ?? defaults.device);
+  const dtype = given(overrides.dtype) ? overrides.dtype : (spec.dtype ?? defaults.dtype ?? 'q4');
   return { device, dtype };
 }
+
+/** Every value of a device or dtype setting. */
+export const componentValues = (v: PerComponent): string[] => (typeof v === 'string' ? [v] : Object.values(v));
+
+/** A device or dtype as recorded in run files: the value, or the map as JSON. */
+export const describeComponents = (v: PerComponent): string => (typeof v === 'string' ? v : JSON.stringify(v));
 
 export async function createTransformersBackend(
   t: TransformersModule,
@@ -57,7 +68,7 @@ export async function createTransformersBackend(
   };
 
   return {
-    info: { model: spec.model, dtype, device, details: { pipeline: kind, transformersVersion: t.env.version } },
+    info: { model: spec.model, dtype: describeComponents(dtype), device: describeComponents(device), details: { pipeline: kind, transformersVersion: t.env.version } },
     countTokens,
     async run(request, rctx) {
       const gen = { ...spec.generation, ...request.generation };

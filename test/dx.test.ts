@@ -1,3 +1,4 @@
+import { execFileSync, spawnSync } from 'node:child_process';
 import { mkdtemp, readFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
@@ -87,6 +88,34 @@ describe('config', () => {
     expect(allSuites.map((s) => s.id)).toEqual(['sentiment', 'summarization', 'extraction', 'translation']);
     const loaded = await loadSuite(sentiment, '/', 3);
     expect(loaded.examples).toHaveLength(3);
+  });
+
+  it('init names the config in its next steps unless discovery would find it', async () => {
+    const cli = path.resolve('packages/web-ai-evals/dist/runner/cli.js');
+    const dir = await mkdtemp(path.join(os.tmpdir(), 'wae-init-cli-'));
+    const init = (...args: string[]) => execFileSync(process.execPath, [cli, 'init', ...args], { cwd: dir, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+    const run = (...args: string[]) => {
+      try {
+        init(...args);
+        return '';
+      } catch (err) {
+        return String((err as { stderr?: string }).stderr);
+      }
+    };
+    // init prints to stderr, so read it from a successful run through spawnSync instead.
+    const stderr = (...args: string[]) => spawnSync(process.execPath, [cli, 'init', ...args], { cwd: dir, encoding: 'utf8' }).stderr;
+    expect(stderr('--out', 'evals.config.ts')).not.toContain('--config');
+    // A second config next to the first is not what discovery picks.
+    expect(stderr('--out', 'evals.config.mts')).toContain('--config evals.config.mts');
+    expect(stderr('--out', 'my $HOME.mts')).toContain(`--config 'my $HOME.mts'`);
+    expect(run('--out', 'evals.config.ts')).toContain('already exists');
+  });
+
+  it('passes per-component device and dtype maps through to Transformers.js', async () => {
+    const { effectiveTransformersOptions } = await import('../packages/web-ai-evals/dist/backends/transformers.js');
+    const dtype = { embed_tokens: 'fp16', decoder_model_merged: 'q4' };
+    expect(effectiveTransformersOptions(backend.transformers('org/m', { pipelineOptions: { dtype } }), { device: 'webgpu' })).toEqual({ device: 'webgpu', dtype });
+    expect(effectiveTransformersOptions({ id: 'x', kind: 'transformers', model: 'org/m', device: 'auto' }, { device: 'webgpu' }).device).toBe('auto');
   });
 
   it('init writes a starter config once', async () => {

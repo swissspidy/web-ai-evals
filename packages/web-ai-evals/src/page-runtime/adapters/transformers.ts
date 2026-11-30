@@ -1,4 +1,4 @@
-import { createTransformersBackend, effectiveTransformersOptions, TRANSFORMERS_TASKS } from '../../backends/transformers.js';
+import { componentValues, createTransformersBackend, describeComponents, effectiveTransformersOptions, TRANSFORMERS_TASKS } from '../../backends/transformers.js';
 import type { BackendAdapter } from './types.js';
 
 /**
@@ -40,16 +40,17 @@ export const transformersAdapter: BackendAdapter = {
 
   async availability(spec) {
     if (!spec.model) return { availability: 'unavailable', reason: 'transformers backend needs a model id' };
-    const { device, dtype } = effectiveTransformersOptions(spec, { device: 'webgpu' });
-    if (device === 'webgpu') {
+    const effective = effectiveTransformersOptions(spec, { device: 'webgpu' });
+    const devices = componentValues(effective.device);
+    if (devices.includes('webgpu')) {
       if (!('gpu' in navigator)) return { availability: 'unavailable', reason: 'WebGPU is not available (navigator.gpu missing)' };
       const adapter = await navigator.gpu.requestAdapter().catch(() => null);
       if (!adapter) return { availability: 'unavailable', reason: 'navigator.gpu.requestAdapter() returned null' };
-      if (dtype.includes('f16') && !adapter.features.has('shader-f16')) {
-        return { availability: 'unavailable', reason: `dtype ${dtype} needs the shader-f16 GPU feature` };
+      if (componentValues(effective.dtype).some((d) => d.includes('f16')) && !adapter.features.has('shader-f16')) {
+        return { availability: 'unavailable', reason: `dtype ${describeComponents(effective.dtype)} needs the shader-f16 GPU feature` };
       }
     }
-    if (device === 'webnn' && !('ml' in navigator)) return { availability: 'unavailable', reason: 'WebNN is not available' };
+    if (devices.some((d) => d.startsWith('webnn')) && !('ml' in navigator)) return { availability: 'unavailable', reason: 'WebNN is not available' };
     return { availability: (await isCached(spec.model)) ? 'available' : 'downloadable' };
   },
 
