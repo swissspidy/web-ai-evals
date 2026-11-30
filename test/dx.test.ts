@@ -414,3 +414,29 @@ describe('reasoning output', () => {
     expect(stripReasoning('neutral <think>x</think>')).toBe('neutral <think>x</think>');
   });
 });
+
+describe('reasoning and timing', () => {
+  it('counts reasoning tokens for timing but returns only the answer', async () => {
+    const { executeRequest } = await import('../packages/web-ai-evals/dist/backends/execute.js');
+    const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+    const words = ['<think>', 'a', 'b', 'c', '</think>', 'positive'];
+    const res = await executeRequest(
+      {
+        info: {},
+        countTokens: async (t: string) => t.trim().split(/\s+/).length,
+        async run(_r: unknown, ctx: { onChunk(d: string): void }) {
+          for (const w of words) {
+            await sleep(15);
+            ctx.onChunk(`${w} `);
+          }
+          return { output: words.join(' ') };
+        },
+        async dispose() {},
+      },
+      { exampleId: 'x', task: { type: 'classify' as const }, input: { text: '' } },
+    );
+    expect(res.output).toBe('positive');
+    expect(res.timings.outputTokens).toBe(6);
+    expect(res.timings.tokensPerSecondBasis).toBe('tokens');
+  });
+});

@@ -58,13 +58,15 @@ export async function executeRequest(
     // Backends that stop on abort instead of rejecting (an interrupted generation, a cancelled
     // stream) resolve with whatever they had: that is a timeout, not a result.
     if (controller.signal.aborted) throw controller.signal.reason;
-    // A reasoning block before the answer is not part of the answer.
-    const output = stripReasoning(res.output ?? streamed);
+    // Everything generated counts for timing (reasoning included, matching the streamed chunks
+    // the decode interval is measured on); only the answer is returned and scored.
+    const raw = res.output ?? streamed;
+    const output = stripReasoning(raw);
 
     let outputTokens = res.outputTokens;
     let source = res.tokenCountSource;
-    if (outputTokens === undefined && backend.countTokens && output) {
-      outputTokens = await backend.countTokens(output);
+    if (outputTokens === undefined && backend.countTokens && raw) {
+      outputTokens = await backend.countTokens(raw);
       if (outputTokens !== undefined) source = 'tokenizer';
     }
     if (outputTokens === undefined && chunks > 0) {
