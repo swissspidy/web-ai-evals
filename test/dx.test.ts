@@ -291,6 +291,21 @@ describe('native session', () => {
     }
   }, 30_000);
 
+  it('recovers when the worker process dies mid-request', async () => {
+    const session = new NativeSession();
+    try {
+      const spec = { id: 'crashy', kind: 'mock' as const, runtime: 'node' as const, options: { delayMs: 1, exitOn: ['x'] } };
+      expect((await session.load(spec, task, { timeoutMs: 10_000 })).status).toBe('ok');
+      const request = (id: string, text: string) => ({ exampleId: id, task, input: { text, labels: task.labels } });
+      const crashed = await session.run(request('x', 'positive'), { timeoutMs: 5000 });
+      expect(crashed.status).toBe('error');
+      expect(crashed.error).toMatch(/worker exited/);
+      expect(await session.run(request('y', 'negative'), { timeoutMs: 5000 })).toMatchObject({ status: 'ok', output: 'negative' });
+    } finally {
+      await session.close();
+    }
+  });
+
   it.skipIf(!hasBun)('runs native backends in Bun', async () => {
     const dir = await mkdtemp(path.join(os.tmpdir(), 'wae-bun-'));
     const { run } = await runEvals(

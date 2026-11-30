@@ -62,7 +62,7 @@ export class NativeSession implements EvalSession {
   private child?: ChildProcess;
   private nextId = 1;
   private pending = new Map<number, { child: ChildProcess; resolve(v: unknown): void; reject(e: Error): void; onProgress?: (e: ProgressEvent) => void }>();
-  private loaded?: { spec: BackendSpec; task: TaskDefinition; info: ModelInfo };
+  private loaded?: { spec: BackendSpec; task: TaskDefinition; info: ModelInfo; timeoutMs?: number };
   private version?: string;
 
   constructor(
@@ -87,14 +87,20 @@ export class NativeSession implements EvalSession {
       if (m.ok) p.resolve(m.value);
       else p.reject(new Error(m.error));
     });
-    child.on('exit', (code, signal) => {
+    // Only this worker's requests: a replacement worker may already have its own in flight.
+    const fail = (reason: string) => {
       if (this.child === child) this.child = undefined;
-      // Only this worker's requests: a replacement worker may already have its own in flight.
       for (const [id, p] of this.pending) {
         if (p.child !== child) continue;
         this.pending.delete(id);
-        p.reject(new WorkerGone(`${this.id} worker exited (${signal ?? `code ${code}`})`));
+        p.reject(new WorkerGone(reason));
       }
+    };
+    child.on('exit', (code, signal) => fail(`${this.id} worker exited (${signal ?? `code ${code}`})`));
+    // A failed spawn (e.g. EAGAIN) or IPC send emits 'error', and 'exit' may never follow.
+    child.on('error', (err) => {
+      fail(`${this.id} worker failed: ${errorMessage(err)}`);
+      child.kill('SIGKILL');
     });
     const hello = (await this.send({ op: 'hello' }, 30_000)) as { version: string };
     this.version = hello.version;
@@ -123,7 +129,17 @@ export class NativeSession implements EvalSession {
         reject: (e) => (clearTimeout(timer), reject(e)),
         onProgress,
       });
-      child.send({ ...msg, id } as WorkerRequest);
+      const failed = (err: unknown) => {
+        if (!this.pending.has(id)) return;
+        this.pending.delete(id);
+        clearTimeout(timer);
+        reject(new WorkerGone(`could not send to the ${this.id} worker: ${errorMessage(err)}`));
+      };
+      try {
+        child.send({ ...msg, id } as WorkerRequest, (err) => err && failed(err));
+      } catch (err) {
+        failed(err);
+      }
     });
   }
 
@@ -161,7 +177,7 @@ export class NativeSession implements EvalSession {
         }
       })) as ModelInfo;
       const loadMs = performance.now() - t0;
-      this.loaded = { spec, task, info };
+      this.loaded = { spec, task, info, timeoutMs: options.timeoutMs };
       this.log(`[${this.id}] ${spec.id}: load ok in ${(loadMs / 1000).toFixed(1)} s`);
       return {
         status: 'ok',
@@ -219,7 +235,8 @@ export class NativeSession implements EvalSession {
     this.kill();
     this.loaded = undefined;
     if (current) {
-      const report = await this.load(current.spec, current.task);
+      // Same load timeout as the original load, not the default.
+      const report = await this.load(current.spec, current.task, { timeoutMs: current.timeoutMs });
       if (report.status !== 'ok') throw new Error(report.error ?? `reload ${report.status}`);
     }
   }
