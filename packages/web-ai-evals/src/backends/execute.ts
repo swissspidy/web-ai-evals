@@ -58,7 +58,8 @@ export async function executeRequest(
     // Backends that stop on abort instead of rejecting (an interrupted generation, a cancelled
     // stream) resolve with whatever they had: that is a timeout, not a result.
     if (controller.signal.aborted) throw controller.signal.reason;
-    const output = res.output ?? streamed;
+    // A reasoning block before the answer is not part of the answer.
+    const output = stripReasoning(res.output ?? streamed);
 
     let outputTokens = res.outputTokens;
     let source = res.tokenCountSource;
@@ -107,4 +108,10 @@ export async function executeRequest(
       memory: sampleMemory(),
     };
   }
+}
+
+/** Drop a leading `<think>…</think>` block that reasoning models emit before the answer. */
+export function stripReasoning(output: string): string {
+  const m = /^\s*<think>[\s\S]*?<\/think>\s*/.exec(output);
+  return m ? output.slice(m[0].length) : output;
 }

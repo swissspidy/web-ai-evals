@@ -173,6 +173,27 @@ stay separate in reports and diffs.
   - `availability()` keeps returning `downloadable` even after both
     components are installed and translation works.
 
+## Chrome 158 Stable in a Linux container (2026-11-30)
+
+- **The Summarizer's `plain-text` problem is fixed.** The same `tldr` /
+  `plain-text` options now return one-sentence plain summaries (ROUGE-L 0.317
+  vs 0.143 on Chrome 154).
+- **Translator: `create()` succeeds, every `translate()` fails** with
+  "UnknownError: Other generic failures occurred.", in a sandboxed CPU-only
+  Linux container (Chrome running as root with `--no-sandbox`).
+  - TranslateKit 2025.11.24.0 and the `de`–`en` pack 2024.10.8.1 are
+    installed (`chrome://on-device-translation-internals` shows it), and the
+    library's dependencies resolve. Reinstalling the pack fetched the same
+    version and changed nothing.
+  - `translate()` and `translateStreaming()` fail alike, with or without an
+    abort signal. `chrome://crashes` lists crashes from the runs: the
+    translation process dies.
+  - One fresh-browser call out of about ten succeeded. Not reproducible, so
+    not a fix.
+  - Chrome 154 translated fine on the same kind of VM, so the likely cause is
+    the container (root, no sandbox) rather than Chrome 158; a run on a normal
+    desktop (`scripts/run-mac-benchmarks.sh`) settles it.
+
 ## WebLLM: Gemma 3 1B on 0.2.85
 
 WebLLM 0.2.85 can't load its own prebuilt `gemma3-1b-it-q4f16_1-MLC`. The

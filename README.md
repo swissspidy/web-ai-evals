@@ -135,6 +135,14 @@ npx web-ai-evals diff results/run.json --browsers chrome:chrome-canary
 `web-ai-evals nightly` does all three on a schedule; see
 [docs/self-hosted-runner.md](docs/self-hosted-runner.md).
 
+### Fresh numbers on a Mac
+
+`scripts/run-mac-benchmarks.sh` runs the whole showcase (built-in models in
+Chrome and Edge Dev, Gemma 4 and Qwen3 in the page) on an Apple silicon Mac:
+it checks the browsers, walks you through the one Edge flag, runs `doctor`
+and the suites, builds `reports/<date>-<chip>/` and commits it on a branch for
+you to push. `--limit 20` gives a quick pass first.
+
 ### From this repository
 
 ```sh
@@ -258,6 +266,12 @@ So one dataset can drive both kinds of backend. Task types: `generate`,
 | `embeddingSimilarity` | Similarity via a Transformers.js embedder in Node |
 | `llmJudge` | LLM-as-judge (Anthropic or an OpenAI-compatible API); the key is read from the environment |
 | `custom(name, fn)` | Your own scoring function |
+
+Reasoning models (Qwen3 and others) answer without thinking by default: the
+chat template gets `enable_thinking: false` in Transformers.js and WebLLM, and a
+leading `<think>…</think>` block is stripped from any output. Pass `thinking:
+true` to `backend.transformers()` or `backend.webllm()` to measure them with
+reasoning on.
 
 Scoring runs in Node, so API keys never reach the page. To apply new scorers to
 an existing run without launching a browser, run `web-ai-evals rescore`.

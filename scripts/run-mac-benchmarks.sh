@@ -1,0 +1,154 @@
+#!/usr/bin/env bash
+#
+# Run the showcase benchmarks on an Apple silicon Mac and commit the results
+# for you to push.
+#
+#   scripts/run-mac-benchmarks.sh               # everything, full suites
+#   scripts/run-mac-benchmarks.sh --limit 20    # quick pass: first 20 examples per suite
+#   scripts/run-mac-benchmarks.sh --browsers chrome,edge
+#   scripts/run-mac-benchmarks.sh --resume reports/<dir>/run.json   # continue an interrupted run
+#
+# What it does:
+#   1. Checks Node 24+, pnpm, Google Chrome, and Microsoft Edge Dev (offers to
+#      install Edge Dev with Homebrew).
+#   2. Once per machine: opens Edge Dev so you can turn on the Prompt API flag
+#      for Phi-4-mini in the benchmark profile.
+#   3. Builds the project, runs `doctor`, then runs showcase.config.ts with
+#      --require-latest (a Chrome a major version behind is skipped).
+#   4. Writes reports/<date>-<chip>/ (run.json, index.html, summary.md,
+#      doctor.txt, run.log) and commits it on a new branch bench/<date>-<chip>.
+#
+# It never pushes: run the `git push` it prints at the end.
+set -euo pipefail
+
+cd "$(dirname "$0")/.."
+
+LIMIT=""
+BROWSERS=""
+RESUME=""
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --limit) LIMIT="$2"; shift 2 ;;
+    --browsers) BROWSERS="$2"; shift 2 ;;
+    --resume) RESUME="$2"; shift 2 ;;
+    -h|--help) sed -n '2,22p' "$0"; exit 0 ;;
+    *) echo "unknown option: $1" >&2; exit 1 ;;
+  esac
+done
+
+say() { printf '\n\033[1m==> %s\033[0m\n' "$*"; }
+warn() { printf '\033[33mwarning:\033[0m %s\n' "$*"; }
+die() { printf '\033[31merror:\033[0m %s\n' "$*" >&2; exit 1; }
+ask() { local reply; read -r -p "$1 [y/N] " reply; [[ "$reply" =~ ^[Yy] ]]; }
+
+# --- 1. Prerequisites -------------------------------------------------------
+
+say "Checking prerequisites"
+[ "$(uname -s)" = "Darwin" ] || warn "this script is written for macOS; continuing anyway"
+[ "$(uname -m)" = "arm64" ] || warn "not Apple silicon: GPU results won't be comparable"
+
+command -v node >/dev/null || die "Node.js is not installed (brew install node)"
+NODE_MAJOR=$(node -p 'process.versions.node.split(".")[0]')
+[ "$NODE_MAJOR" -ge 24 ] || die "Node 24+ is needed, found $(node -v) (brew install node)"
+if ! command -v pnpm >/dev/null; then
+  echo "pnpm not found, enabling it with corepack"
+  corepack enable
+fi
+
+CHROME_APP="/Applications/Google Chrome.app"
+EDGE_APP="/Applications/Microsoft Edge Dev.app"
+[ -d "$CHROME_APP" ] || die "Google Chrome is not installed in /Applications (https://www.google.com/chrome/)"
+
+HAVE_EDGE=1
+if [ ! -d "$EDGE_APP" ]; then
+  if command -v brew >/dev/null && ask "Microsoft Edge Dev is not installed (needed for Phi-4-mini). Install it with Homebrew?"; then
+    brew install --cask microsoft-edge@dev
+  else
+    warn "skipping Edge: Phi-4-mini will not be measured"
+    HAVE_EDGE=0
+  fi
+fi
+
+if [ -z "$BROWSERS" ]; then
+  BROWSERS="chrome,chrome-gemma4"
+  [ "$HAVE_EDGE" = 1 ] && BROWSERS="$BROWSERS,edge"
+fi
+
+CHIP=$(sysctl -n machdep.cpu.brand_string 2>/dev/null | sed 's/^Apple //; s/ /-/g' | tr '[:upper:]' '[:lower:]')
+CHIP=${CHIP:-mac}
+DATE=$(date +%Y-%m-%d)
+OUT="reports/${DATE}-${CHIP}"
+BRANCH="bench/${DATE}-${CHIP}"
+PROFILES="$HOME/.cache/web-ai-evals/profiles"
+
+if [ -n "$(git status --porcelain -- . ':!results')" ]; then
+  die "the working tree has uncommitted changes; commit or stash them first"
+fi
+git fetch --quiet origin main || warn "could not fetch origin/main"
+if [ "$(git rev-list --count HEAD..origin/main 2>/dev/null || echo 0)" != 0 ]; then
+  warn "this checkout is behind origin/main; consider 'git pull' first"
+fi
+
+# --- 2. Edge flag (once per machine) ----------------------------------------
+
+if [[ ",$BROWSERS," == *",edge,"* ]]; then
+  STATE="$PROFILES/edge/Local State"
+  if ! grep -qi "prompt-api" "$STATE" 2>/dev/null; then
+    say "Edge Dev needs the Prompt API flag for Phi-4-mini (one time)"
+    echo "Edge Dev will open with the benchmark profile. In edge://flags:"
+    echo "  1. Search for \"Prompt API\" and enable \"Prompt API for Phi mini\"."
+    echo "  2. If there is an on-device model performance flag, set it to bypass the check."
+    echo "  3. Click Restart, then quit Edge Dev (Cmd+Q)."
+    mkdir -p "$PROFILES/edge"
+    open -na "$EDGE_APP" --args --user-data-dir="$PROFILES/edge" "edge://flags/?search=prompt%20api"
+    read -r -p "Press Enter once you have enabled the flag and quit Edge Dev..."
+    grep -qi "prompt-api" "$STATE" 2>/dev/null || warn "the flag was not found in the profile; Phi-4-mini may report unavailable"
+  fi
+fi
+
+# --- 3. Build, doctor, run --------------------------------------------------
+
+say "Installing and building"
+pnpm install --frozen-lockfile
+pnpm build
+
+mkdir -p "$OUT"
+export WAE_BROWSERS="$BROWSERS"
+[ -n "$LIMIT" ] && export WAE_LIMIT="$LIMIT"
+
+say "doctor (also saved to $OUT/doctor.txt)"
+pnpm -s wae doctor --config showcase.config.ts 2>&1 | tee "$OUT/doctor.txt"
+
+say "Running the showcase (log: $OUT/run.log). The first run downloads several GB of models."
+RUN_ARGS=(--config showcase.config.ts --require-latest --no-report)
+[ -n "$RESUME" ] && RUN_ARGS+=(--resume "$RESUME")
+set +e
+pnpm -s wae run "${RUN_ARGS[@]}" 2>&1 | tee "$OUT/run.log"
+STATUS=${PIPESTATUS[0]}
+set -e
+if [ "$STATUS" = 3 ]; then
+  die "a Chrome channel is a major version behind its latest release. Update it (chrome://settings/help) and run this again."
+fi
+RESULTS=$(grep -Eo 'results: .*\.json' "$OUT/run.log" | tail -1 | sed 's/^results: //')
+[ -n "$RESULTS" ] && [ -f "$RESULTS" ] || die "the run did not write a results file (exit $STATUS); see $OUT/run.log"
+[ "$RESULTS" = "$OUT/run.json" ] || cp "$RESULTS" "$OUT/run.json"
+
+# --- 4. Reports and commit --------------------------------------------------
+
+say "Building the report"
+TITLE="Built-in AI vs in-page models ($(sysctl -n machdep.cpu.brand_string 2>/dev/null || echo Mac), ${DATE})"
+pnpm -s wae report "$OUT/run.json" --out "$OUT/index.html" --title "$TITLE"
+pnpm -s wae report "$OUT/run.json" --markdown --out "$OUT/summary.md"
+
+git checkout -b "$BRANCH"
+git add "$OUT"
+git commit -m "Add showcase results from ${CHIP} (${DATE})"
+
+say "Done"
+cat "$OUT/summary.md" | head -60
+echo
+echo "Results are committed on branch $BRANCH. Push them with:"
+echo
+echo "  git push -u origin $BRANCH"
+echo
+echo "then open a pull request (or tell Claude the branch name)."

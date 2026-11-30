@@ -111,7 +111,9 @@ export async function createTransformersBackend(
             ...(task.system ? [{ role: 'system', content: task.system }] : []),
             { role: 'user', content: renderPrompt(task, input) },
           ];
-          const res = await pipe(messages, genOptions);
+          // Reasoning models (Qwen3 and others) think before answering unless the chat template is
+          // told not to; evals measure the answer, so thinking is off unless options.thinking is set.
+          const res = await pipe(messages, { ...genOptions, tokenizer_encode_kwargs: { enable_thinking: spec.options?.thinking === true } });
           const generated = res[0].generated_text;
           output = Array.isArray(generated) ? generated.at(-1).content : String(generated);
         } else if (kind === 'translation') {

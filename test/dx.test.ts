@@ -405,3 +405,12 @@ describe('decode rate', () => {
     expect(res.timings.tokensPerSecondBasis).toBe('chunks');
   });
 });
+
+describe('reasoning output', () => {
+  it('strips a leading think block and nothing else', async () => {
+    const { stripReasoning } = await import('../packages/web-ai-evals/dist/backends/execute.js');
+    expect(stripReasoning('<think>\nhmm, positive?\n</think>\n\npositive')).toBe('positive');
+    expect(stripReasoning('<think></think>negative')).toBe('negative');
+    expect(stripReasoning('neutral <think>x</think>')).toBe('neutral <think>x</think>');
+  });
+});

@@ -41,6 +41,8 @@ export interface TransformersOptions extends CommonBackendOptions {
   pipeline?: 'text-generation' | 'summarization' | 'translation' | 'text2text-generation' | 'zero-shot-classification';
   /** Extra options for `pipeline()`. */
   pipelineOptions?: Record<string, unknown>;
+  /** Let reasoning models think before answering (Qwen3 etc.). Default false. */
+  thinking?: boolean;
   /** Run natively in Node or Bun (ONNX Runtime for Node) instead of in the browsers. */
   runtime?: 'browser' | 'node' | 'bun';
 }
@@ -48,6 +50,8 @@ export interface TransformersOptions extends CommonBackendOptions {
 export interface WebLLMOptions extends CommonBackendOptions {
   /** Passed to WebLLM, e.g. `{ chatOpts: { context_window_size: 4096 } }`. */
   options?: Record<string, unknown>;
+  /** Let reasoning models think before answering (Qwen3 etc.). Default false. */
+  thinking?: boolean;
 }
 
 function builtIn(kind: BackendSpec['kind'], defaultId: string, opts: BuiltInOptions = {}): BackendSpec {
@@ -87,7 +91,7 @@ export const backend = {
       id: opts.id ?? `${shortModel(model)}-webllm`,
       kind: 'webllm',
       model,
-      ...(opts.options ? { options: opts.options } : {}),
+      ...(opts.options || opts.thinking ? { options: { ...opts.options, ...(opts.thinking ? { thinking: true } : {}) } } : {}),
       ...(opts.generation ? { generation: opts.generation } : {}),
       ...(opts.browsers ? { browsers: opts.browsers } : {}),
       ...(opts.reference ? { reference: opts.reference } : {}),
@@ -99,6 +103,7 @@ export const backend = {
     const native = opts.runtime === 'node' || opts.runtime === 'bun';
     const device = opts.device ?? (native ? 'cpu' : 'webgpu');
     const options = {
+      ...(opts.thinking ? { thinking: true } : {}),
       ...(opts.pipeline ? { pipeline: opts.pipeline } : {}),
       ...(opts.pipelineOptions ? { pipelineOptions: opts.pipelineOptions } : {}),
     };
