@@ -139,13 +139,19 @@ function hostLabel(run: RunFile): string {
 }
 
 /** Merge cells from several runs; cells whose key repeats across runs get the host appended. */
-function mergeCells(runs: RunFile[]): CellResult[] {
+function mergeCells(runs: RunFile[], runIndex?: Map<CellResult, number>): CellResult[] {
   const count = new Map<string, number>();
   for (const r of runs) for (const c of r.cells) count.set(c.key, (count.get(c.key) ?? 0) + 1);
   const labels = runs.map(hostLabel);
   // Two runs from the same kind of host still need distinct keys: number them.
   const suffix = runs.map((r, i) => (labels.filter((l) => l === labels[i]).length > 1 ? `${labels[i]} #${i + 1}` : labels[i]));
-  return runs.flatMap((r, i) => r.cells.map((c) => ((count.get(c.key) ?? 0) > 1 ? { ...c, key: `${c.key} @ ${suffix[i]}` } : c)));
+  return runs.flatMap((r, i) =>
+    r.cells.map((c) => {
+      const merged = (count.get(c.key) ?? 0) > 1 ? { ...c, key: `${c.key} @ ${suffix[i]}` } : c;
+      runIndex?.set(merged, i);
+      return merged;
+    }),
+  );
 }
 
 interface Series {
@@ -328,12 +334,13 @@ function environmentTable(cells: CellResult[]): string {
 
 /** Render one or more runs (e.g. from different machines) as one self-contained HTML report. */
 export function renderReport(runs: RunFile[], options: ReportOptions = {}): string {
-  const cells = mergeCells(runs);
+  const runIndex = new Map<CellResult, number>();
+  const cells = mergeCells(runs, runIndex);
   const title = options.title ?? runs[0]?.name ?? 'web-ai-evals report';
   const multiBrowser = new Set(cells.map((c) => c.environment.browser.id)).size > 1;
   const colors = assignColors(cells, multiBrowser);
   const datasets = [...new Set(cells.map((c) => c.dataset.id))];
-  const parity = computeParity(cells);
+  const parity = computeParity(cells, { runOf: (c) => runIndex.get(c) });
   let body = `<h1>${esc(title)}</h1>
 <p class="meta">${runs.map((r) => `run <code>${esc(r.runId)}</code> · ${esc(r.startedAt.slice(0, 16).replace('T', ' '))} UTC · ${esc(r.host.platform)} ${esc(r.host.cpuModel ?? '')}`).join('<br>')}</p>`;
   if (options.description) body += `<p>${esc(options.description)}</p>`;

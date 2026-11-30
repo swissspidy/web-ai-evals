@@ -17,6 +17,18 @@ type TransformersModule = any;
 
 export const TRANSFORMERS_TASKS = ['generate', 'summarize', 'write', 'rewrite', 'translate', 'classify', 'extract'] as const;
 
+/**
+ * Device and dtype the pipeline will actually use: `options.pipelineOptions`
+ * overrides the spec, the spec overrides the runtime default. An explicit
+ * 'auto' is passed through so Transformers.js picks the device.
+ */
+export function effectiveTransformersOptions(spec: BackendSpec, defaults: { device: string; dtype?: string }): { device: string; dtype: string } {
+  const overrides = (spec.options?.pipelineOptions ?? {}) as { device?: unknown; dtype?: unknown };
+  const device = typeof overrides.device === 'string' ? overrides.device : (spec.device ?? defaults.device);
+  const dtype = typeof overrides.dtype === 'string' ? overrides.dtype : (spec.dtype ?? defaults.dtype ?? 'q4');
+  return { device, dtype };
+}
+
 export async function createTransformersBackend(
   t: TransformersModule,
   spec: BackendSpec,
@@ -24,12 +36,11 @@ export async function createTransformersBackend(
   defaults: { device: string; dtype?: string },
 ): Promise<LoadedBackend> {
   const kind = (spec.options?.pipeline as string | undefined) ?? 'text-generation';
-  const device = spec.device && spec.device !== 'auto' ? spec.device : defaults.device;
-  const dtype = spec.dtype ?? defaults.dtype ?? 'q4';
+  const { device, dtype } = effectiveTransformersOptions(spec, defaults);
   const pipe = await (t.pipeline as (...args: unknown[]) => Promise<any>)(kind, spec.model, {
+    ...(spec.options?.pipelineOptions as Record<string, unknown> | undefined),
     device,
     dtype,
-    ...(spec.options?.pipelineOptions as Record<string, unknown> | undefined),
     // 'progress_total' aggregates all files; per-file 'progress' events would hit 100% on small files first.
     progress_callback: (p: { status: string; progress?: number; loaded?: number; total?: number; name?: string }) => {
       if (p.status !== 'progress_total' || p.progress === undefined) return;

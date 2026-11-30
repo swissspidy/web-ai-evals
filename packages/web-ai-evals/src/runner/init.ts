@@ -61,7 +61,11 @@ export function defaultConfigName(dir = process.cwd()): string {
 /** Write a starter config into `dir` (evals.config.ts or .mts, see defaultConfigName). Never overwrites. */
 export async function initProject(dir = process.cwd(), file = defaultConfigName(dir)): Promise<string> {
   const target = path.resolve(dir, file);
-  if (existsSync(target)) throw new Error(`${path.relative(process.cwd(), target) || target} already exists`);
-  await writeFile(target, STARTER_CONFIG);
+  try {
+    await writeFile(target, STARTER_CONFIG, { flag: 'wx' });
+  } catch (err) {
+    if ((err as NodeJS.ErrnoException).code === 'EEXIST') throw new Error(`${path.relative(process.cwd(), target) || target} already exists`);
+    throw err;
+  }
   return target;
 }

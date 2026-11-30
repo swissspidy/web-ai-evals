@@ -77,8 +77,8 @@ export interface RunOptions {
   outDir?: string;
   /**
    * Check each Chrome channel against its latest release (Chrome's public
-   * version history API) and record the result. Default true; also turned off
-   * by WAE_NO_VERSION_CHECK=1.
+   * version history API) and record the result. Default true. `requireLatest`
+   * turns it on regardless; WAE_NO_VERSION_CHECK=1 turns both off.
    */
   checkLatest?: boolean;
   /**

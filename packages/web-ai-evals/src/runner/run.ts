@@ -149,7 +149,7 @@ export async function runEvals(input: EvalConfig | ResolvedConfig, options: RunE
         continue;
       }
       record.version = session.browser.version;
-      if (config.run.checkLatest) {
+      if (config.run.checkLatest || config.run.requireLatest) {
         session.freshness = await checkFreshness(browser.channel, session.browser.version);
         record.freshness = session.freshness;
         if (session.freshness) {

@@ -33,6 +33,11 @@ export interface ParityResult {
 export interface ParityOptions {
   /** Absolute change of the primary metric that is flagged. Default 0.05. */
   threshold?: number;
+  /**
+   * Which run a cell came from, when the cells merge several runs. A cell's
+   * reference is taken from its own run first.
+   */
+  runOf?: (cell: CellResult) => unknown;
 }
 
 const norm = (s: string | undefined) => (s ?? '').replace(/\s+/g, ' ').trim();
@@ -44,9 +49,16 @@ export function computeParity(cells: CellResult[], options: ParityOptions = {}):
   for (const cell of cells) {
     const refId = cell.backend.reference;
     if (!refId) continue;
-    const candidates = cells.filter((c) => c !== cell && c.backend.id === refId && c.dataset.id === cell.dataset.id);
-    // Prefer a reference from the same machine when reports merge several runs.
-    const ref = candidates.find((c) => c.environment.hardware.cpuModel === cell.environment.hardware.cpuModel) ?? candidates[0];
+    // Only the same dataset contents are comparable: an id alone could hide edited examples.
+    const candidates = cells.filter(
+      (c) => c !== cell && c.backend.id === refId && c.dataset.id === cell.dataset.id && c.dataset.sha256 === cell.dataset.sha256,
+    );
+    // When reports merge several runs: the reference from the same run, then from the same machine.
+    const run = options.runOf?.(cell);
+    const ref =
+      (options.runOf ? candidates.find((c) => options.runOf!(c) === run) : undefined) ??
+      candidates.find((c) => c.environment.hardware.cpuModel === cell.environment.hardware.cpuModel) ??
+      candidates[0];
     if (!ref) continue;
     const metric = cell.scorers[0] ?? ref.scorers[0];
     const first = (c: CellResult) => new Map(c.results.filter((r) => r.repeat === 1).map((r) => [r.exampleId, r] as [string, ExampleResult]));

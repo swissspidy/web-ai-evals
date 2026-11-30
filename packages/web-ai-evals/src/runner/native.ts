@@ -109,9 +109,7 @@ export class NativeSession implements EvalSession {
     let downloadEnd: number | undefined;
     let lastLogged = -1;
     this.log(`[${NATIVE_ID}] loading ${spec.id} (availability: ${availabilityBefore.availability})`);
-    try {
-      const backend = await withTimeout(
-        NATIVE_ADAPTERS[spec.kind]!.load(spec, task, {
+    const loading = NATIVE_ADAPTERS[spec.kind]!.load(spec, task, {
           signal: controller.signal,
           onProgress: (e) => {
             options.onProgress?.(e);
@@ -122,10 +120,9 @@ export class NativeSession implements EvalSession {
               this.log(`[${NATIVE_ID}] ${spec.id}: ${pct}%${e.totalBytes ? ` of ${(e.totalBytes / 1e6).toFixed(0)} MB` : ''}`);
             }
           },
-        }),
-        options.timeoutMs ?? 60 * 60_000,
-        'load',
-      );
+        });
+    try {
+      const backend = await withTimeout(loading, options.timeoutMs ?? 60 * 60_000, 'load');
       const loadMs = performance.now() - t0;
       this.loaded = { spec, task, backend };
       this.log(`[${NATIVE_ID}] ${spec.id}: load ok in ${(loadMs / 1000).toFixed(1)} s`);
@@ -139,6 +136,8 @@ export class NativeSession implements EvalSession {
       };
     } catch (err) {
       controller.abort();
+      // Pipeline construction can't be cancelled: if it finishes after the timeout, free it.
+      loading.then((late) => late.dispose()).catch(() => {});
       const error = errorMessage(err);
       return { status: /timed out/.test(error) ? 'timeout' : 'error', availabilityBefore, downloaded, loadMs: performance.now() - t0, error };
     }

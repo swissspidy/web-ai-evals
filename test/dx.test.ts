@@ -46,6 +46,14 @@ describe('backend helpers', () => {
     expect(native.browsers).toBeUndefined();
     expect(() => withNativeReference(backend.promptApi())).toThrow(/no native runtime/);
   });
+
+  it('keeps browser-only device overrides off the native reference, and the mock keeps its browser filter', () => {
+    const [browser, native] = withNativeReference(backend.transformers('org/m', { pipelineOptions: { device: 'wasm', revision: 'main' } }));
+    expect(browser.options).toEqual({ pipelineOptions: { device: 'wasm', revision: 'main' } });
+    expect(native.options).toEqual({ pipelineOptions: { revision: 'main' } });
+    expect(native.device).toBe('cpu');
+    expect(backend.mock({ browsers: ['chrome'] }).browsers).toEqual(['chrome']);
+  });
 });
 
 describe('config', () => {
@@ -166,6 +174,23 @@ describe('parity', () => {
     expect(p.agreement).toBeCloseTo(2 / 3);
     expect(p.meanAbsDiff).toBeCloseTo(1 / 3);
     expect(computeParity([native])).toEqual([]);
+  });
+
+  it('only compares the same dataset contents, and prefers the reference from the same run', () => {
+    const native = cell('m-native', 'node', ['positive', 'positive']);
+    const wasm = cell('m-wasm', 'chrome', ['positive', 'positive'], 'm-native');
+    expect(computeParity([wasm, { ...native, dataset: { ...native.dataset, sha256: 'other' } }])).toEqual([]);
+
+    const nativeA = cell('m-native', 'node', ['positive', 'positive']);
+    const nativeB = cell('m-native', 'node', ['negative', 'negative']);
+    const wasmB = cell('m-wasm', 'chrome', ['negative', 'negative'], 'm-native');
+    const run = new Map<CellResult, string>([
+      [nativeA, 'A'],
+      [nativeB, 'B'],
+      [wasmB, 'B'],
+    ]);
+    const [p] = computeParity([nativeA, nativeB, wasmB], { runOf: (c) => run.get(c) });
+    expect(p).toMatchObject({ delta: 0, agreement: 1, flagged: false });
   });
 
   it('shows up in HTML and Markdown reports', () => {

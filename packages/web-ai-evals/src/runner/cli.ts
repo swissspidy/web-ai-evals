@@ -2,6 +2,7 @@
 import type { RunFile } from '../core/index.js';
 import { diffRuns, renderDiff, renderDiffMarkdown, renderMarkdown, renderReport } from '../report/index.js';
 import { readFile, writeFile } from 'node:fs/promises';
+import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { DEFAULT_PORT, loadConfig } from './config.js';
 import { builtInDiagnostics } from './diagnostics.js';
@@ -98,7 +99,9 @@ async function main(argv: string[]): Promise<number> {
   switch (command) {
     case 'init': {
       const file = await initProject(process.cwd(), values.out);
-      console.error(`wrote ${file}\n\nnext:\n  npx web-ai-evals doctor   # what can this machine run?\n  npx web-ai-evals run      # run the evals`);
+      // Discovery only finds evals.config.*; anything else needs --config in the next commands.
+      const flag = /^evals\.config\.(ts|mts|js|mjs)$/.test(path.basename(file)) && path.dirname(file) === process.cwd() ? '' : ` --config ${JSON.stringify(path.relative(process.cwd(), file))}`;
+      console.error(`wrote ${file}\n\nnext:\n  npx web-ai-evals doctor${flag}   # what can this machine run?\n  npx web-ai-evals run${flag}      # run the evals`);
       return 0;
     }
 

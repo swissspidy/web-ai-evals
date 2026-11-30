@@ -8,6 +8,8 @@ const cell = (v: unknown) => String(v ?? '').replace(/\|/g, '\\|').replace(/\r?\
 /** Compact Markdown summary, e.g. for $GITHUB_STEP_SUMMARY. */
 export function renderMarkdown(runs: RunFile[]): string {
   const cells = runs.flatMap((r) => r.cells);
+  const runOf = new Map(runs.flatMap((r, i) => r.cells.map((c) => [c, i] as const)));
+  const parityAll = computeParity(cells, { runOf: (c) => runOf.get(c) });
   const lines: string[] = [`# ${runs[0]?.name ?? 'web-ai-evals'}`, ''];
   for (const b of runs.flatMap((r) => r.browsers ?? [])) {
     if (b.freshness && b.freshness.status !== 'latest') lines.push(`> ⚠️ ${b.id} ${b.version ?? ''} is behind the channel's latest release (${b.freshness.latest})${b.skipped ? ' and was skipped' : ''}.`, '');
@@ -22,7 +24,7 @@ export function renderMarkdown(runs: RunFile[]): string {
       );
     }
     lines.push('');
-    const parity = computeParity(cells).filter((p) => p.dataset === id);
+    const parity = parityAll.filter((p) => p.dataset === id);
     if (parity.length) {
       lines.push(`**Browser vs reference** (${cell(parity[0].metric)})`, '', '| Run | Reference | Δ | Same output | Failed only here |', '|---|---|---:|---:|---:|');
       for (const p of parity) {

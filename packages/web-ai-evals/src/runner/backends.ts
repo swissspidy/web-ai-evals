@@ -122,6 +122,7 @@ export const backend = {
     kind: 'mock',
     ...(opts.options ? { options: opts.options } : {}),
     ...(opts.runtime === 'node' ? { runtime: 'node' as const } : {}),
+    ...(opts.browsers ? { browsers: opts.browsers } : {}),
     ...(opts.reference ? { reference: opts.reference } : {}),
   }),
 };
@@ -140,8 +141,12 @@ export function withNativeReference(spec: BackendSpec, native: { id?: string; de
   }
   const id = native.id ?? `${spec.id.replace(/-(webgpu|wasm|webnn)$/, '')}-native`;
   const { browsers: _browsers, reference: _reference, ...rest } = spec;
+  // A device override in pipelineOptions (e.g. 'wasm') is for the browser; the native twin uses its own device.
+  const { device: _device, ...pipelineOptions } = (spec.options?.pipelineOptions ?? {}) as Record<string, unknown>;
+  const options = spec.options?.pipelineOptions ? { ...spec.options, pipelineOptions } : spec.options;
   const reference: BackendSpec = {
     ...rest,
+    ...(options ? { options } : {}),
     id,
     runtime: 'node',
     ...(spec.kind === 'transformers' ? { device: native.device ?? 'cpu' } : {}),
