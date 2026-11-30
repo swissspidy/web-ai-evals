@@ -254,18 +254,74 @@ describe('parity', () => {
   });
 });
 
+const hasBun = spawnSync(process.env.WAE_BUN || 'bun', ['--version']).status === 0;
+
 describe('native session', () => {
-  it('does not start a load while one that timed out is still running', async () => {
+  const task = { type: 'classify' as const, labels: ['positive', 'negative'] };
+
+  it('kills a load that times out, so the next load starts at once', async () => {
     const session = new NativeSession();
-    const task = { type: 'classify' as const, labels: ['positive', 'negative'] };
-    const slow = await session.load({ id: 'slow', kind: 'mock', runtime: 'node', options: { loadDelayMs: 400, loadIgnoresAbort: true } }, task, { timeoutMs: 50 });
-    expect(slow.status).toBe('timeout');
-    const t0 = performance.now();
-    const fast = await session.load({ id: 'fast', kind: 'mock', runtime: 'node' }, task, { timeoutMs: 5000 });
-    expect(fast.status).toBe('ok');
-    // The fast load waited for the slow one (about 350 ms left) instead of overlapping it.
-    expect(performance.now() - t0).toBeGreaterThan(250);
-    await session.close();
+    try {
+      const slow = await session.load({ id: 'slow', kind: 'mock', runtime: 'node', options: { loadDelayMs: 5000, loadIgnoresAbort: true } }, task, { timeoutMs: 200 });
+      expect(slow.status).toBe('timeout');
+      const t0 = performance.now();
+      const fast = await session.load({ id: 'fast', kind: 'mock', runtime: 'node' }, task, { timeoutMs: 10_000 });
+      expect(fast.status).toBe('ok');
+      // A fresh worker: no waiting for the 5 s load that was killed.
+      expect(performance.now() - t0).toBeLessThan(3000);
+    } finally {
+      await session.close();
+    }
+  });
+
+  it('replaces a worker blocked by a request and keeps going', async () => {
+    const session = new NativeSession();
+    try {
+      const spec = { id: 'blocky', kind: 'mock' as const, runtime: 'node' as const, options: { delayMs: 1, blockOn: ['b'] } };
+      expect((await session.load(spec, task)).status).toBe('ok');
+      const request = (id: string, text: string) => ({ exampleId: id, task, input: { text, labels: task.labels } });
+      // The worker's own 100 ms timer can't fire while it is blocked; the session's grace period ends it.
+      const blocked = await session.run(request('b', 'positive'), { timeoutMs: 100 });
+      expect(blocked).toMatchObject({ status: 'timeout' });
+      expect(blocked.error).toMatch(/did not respond/);
+      const next = await session.run(request('c', 'negative'), { timeoutMs: 5000 });
+      expect(next).toMatchObject({ status: 'ok', output: 'negative' });
+    } finally {
+      await session.close();
+    }
+  }, 30_000);
+
+  it('recovers when the worker process dies mid-request', async () => {
+    const session = new NativeSession();
+    try {
+      const spec = { id: 'crashy', kind: 'mock' as const, runtime: 'node' as const, options: { delayMs: 1, exitOn: ['x'] } };
+      expect((await session.load(spec, task, { timeoutMs: 10_000 })).status).toBe('ok');
+      const request = (id: string, text: string) => ({ exampleId: id, task, input: { text, labels: task.labels } });
+      const crashed = await session.run(request('x', 'positive'), { timeoutMs: 5000 });
+      expect(crashed.status).toBe('error');
+      expect(crashed.error).toMatch(/worker exited/);
+      expect(await session.run(request('y', 'negative'), { timeoutMs: 5000 })).toMatchObject({ status: 'ok', output: 'negative' });
+    } finally {
+      await session.close();
+    }
+  });
+
+  it.skipIf(!hasBun)('runs native backends in Bun', async () => {
+    const dir = await mkdtemp(path.join(os.tmpdir(), 'wae-bun-'));
+    const { run } = await runEvals(
+      {
+        browsers: [],
+        backends: [backend.mock({ runtime: 'bun' }), backend.mock({ runtime: 'node' })],
+        suites: [{ ...sentiment, limit: 3 }],
+        run: { outDir: dir, port: 0 },
+      },
+      { log: () => {} },
+    );
+    expect(run.cells.map((c) => c.key)).toEqual(['sentiment/mock-native/node', 'sentiment/mock-bun/bun']);
+    const bun = run.cells[1];
+    expect(bun.environment.browser).toMatchObject({ id: 'bun', name: 'Bun' });
+    expect(bun.environment.browser.version).toMatch(/^\d+\./);
+    expect(bun.summary.ok).toBe(3);
   });
 });
 

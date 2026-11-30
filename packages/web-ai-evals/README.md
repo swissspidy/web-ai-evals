@@ -10,7 +10,7 @@ dataset through them, scores the answers, and tells you when a browser
 update changes them.
 
 It also runs open-weight models in the page (Transformers.js, WebLLM), and
-can run the same Transformers.js model natively in Node as a reference, so
+can run the same Transformers.js model natively in Node or Bun as a reference, so
 you can see whether the browser build keeps the model's quality. Time to
 first token, latency, tokens/s and cold starts are measured alongside.
 

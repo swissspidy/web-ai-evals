@@ -41,8 +41,8 @@ export interface TransformersOptions extends CommonBackendOptions {
   pipeline?: 'text-generation' | 'summarization' | 'translation' | 'text2text-generation' | 'zero-shot-classification';
   /** Extra options for `pipeline()`. */
   pipelineOptions?: Record<string, unknown>;
-  /** Run natively in Node (ONNX Runtime for Node) instead of in the browsers. */
-  runtime?: 'browser' | 'node';
+  /** Run natively in Node or Bun (ONNX Runtime for Node) instead of in the browsers. */
+  runtime?: 'browser' | 'node' | 'bun';
 }
 
 export interface WebLLMOptions extends CommonBackendOptions {
@@ -96,19 +96,19 @@ export const backend = {
 
   /** Transformers.js, e.g. `transformers('onnx-community/Qwen2.5-0.5B-Instruct', { device: 'wasm' })`. */
   transformers(model: string, opts: TransformersOptions = {}): BackendSpec {
-    const native = opts.runtime === 'node';
+    const native = opts.runtime === 'node' || opts.runtime === 'bun';
     const device = opts.device ?? (native ? 'cpu' : 'webgpu');
     const options = {
       ...(opts.pipeline ? { pipeline: opts.pipeline } : {}),
       ...(opts.pipelineOptions ? { pipelineOptions: opts.pipelineOptions } : {}),
     };
     return {
-      id: opts.id ?? `${shortModel(model)}-${native ? 'native' : device}`,
+      id: opts.id ?? `${shortModel(model)}-${opts.runtime === 'bun' ? 'bun' : native ? 'native' : device}`,
       kind: 'transformers',
       model,
       device,
       dtype: opts.dtype ?? 'q4',
-      ...(native ? { runtime: 'node' as const } : {}),
+      ...(native ? { runtime: opts.runtime } : {}),
       ...(Object.keys(options).length ? { options } : {}),
       ...(opts.generation ? { generation: opts.generation } : {}),
       ...(opts.browsers ? { browsers: opts.browsers } : {}),
@@ -117,11 +117,11 @@ export const backend = {
   },
 
   /** Deterministic fake backend for tests and dry runs. */
-  mock: (opts: CommonBackendOptions & { options?: Record<string, unknown>; runtime?: 'browser' | 'node' } = {}): BackendSpec => ({
-    id: opts.id ?? (opts.runtime === 'node' ? 'mock-native' : 'mock'),
+  mock: (opts: CommonBackendOptions & { options?: Record<string, unknown>; runtime?: 'browser' | 'node' | 'bun' } = {}): BackendSpec => ({
+    id: opts.id ?? (opts.runtime === 'node' ? 'mock-native' : opts.runtime === 'bun' ? 'mock-bun' : 'mock'),
     kind: 'mock',
     ...(opts.options ? { options: opts.options } : {}),
-    ...(opts.runtime === 'node' ? { runtime: 'node' as const } : {}),
+    ...(opts.runtime === 'node' || opts.runtime === 'bun' ? { runtime: opts.runtime } : {}),
     ...(opts.browsers ? { browsers: opts.browsers } : {}),
     ...(opts.reference ? { reference: opts.reference } : {}),
   }),
@@ -133,13 +133,18 @@ export const backend = {
  * the browser build is from the native one ("Browser vs reference").
  *
  * Works for Transformers.js (native: ONNX Runtime for Node on the CPU) and the
- * mock backend. Returns `[browserSpec, nativeSpec]`; spread it into `backends`.
+ * mock backend. The reference runs in Node by default; pass `runtime: 'bun'`
+ * to run it in Bun. Returns `[browserSpec, nativeSpec]`; spread it into `backends`.
  */
-export function withNativeReference(spec: BackendSpec, native: { id?: string; device?: Device } = {}): [BackendSpec, BackendSpec] {
+export function withNativeReference(
+  spec: BackendSpec,
+  native: { id?: string; device?: Device; runtime?: 'node' | 'bun' } = {},
+): [BackendSpec, BackendSpec] {
   if (spec.kind !== 'transformers' && spec.kind !== 'mock') {
     throw new Error(`withNativeReference: ${spec.kind} has no native runtime (supported: transformers, mock)`);
   }
-  const id = native.id ?? `${spec.id.replace(/-(webgpu|wasm|webnn)$/, '')}-native`;
+  const runtime = native.runtime ?? 'node';
+  const id = native.id ?? `${spec.id.replace(/-(webgpu|wasm|webnn)$/, '')}-${runtime === 'bun' ? 'bun' : 'native'}`;
   const { browsers: _browsers, reference: _reference, ...rest } = spec;
   // A device override in pipelineOptions (e.g. 'wasm') is for the browser; the native twin uses its own device.
   const { device: _device, ...pipelineOptions } = (spec.options?.pipelineOptions ?? {}) as Record<string, unknown>;
@@ -148,7 +153,7 @@ export function withNativeReference(spec: BackendSpec, native: { id?: string; de
     ...rest,
     ...(options ? { options } : {}),
     id,
-    runtime: 'node',
+    runtime,
     ...(spec.kind === 'transformers' ? { device: native.device ?? 'cpu' } : {}),
   };
   return [{ ...spec, reference: id }, reference];

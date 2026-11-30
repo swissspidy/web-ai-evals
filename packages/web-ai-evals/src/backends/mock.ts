@@ -33,6 +33,17 @@ export const mockAdapter: BackendAdapter = {
         if (spec.options?.failOn && (spec.options.failOn as string[]).includes(request.exampleId)) {
           throw new Error(`mock failure for ${request.exampleId}`);
         }
+        if (spec.options?.exitOn && (spec.options.exitOn as string[]).includes(request.exampleId)) {
+          // Like a native crash: the worker process dies mid-request (native runtimes only).
+          (globalThis as { process?: { exit(code: number): never } }).process?.exit(1);
+        }
+        if (spec.options?.blockOn && (spec.options.blockOn as string[]).includes(request.exampleId)) {
+          // Block the event loop, like inference that never yields: only killing the worker stops it.
+          const until = Date.now() + Number(spec.options?.blockMs ?? 600_000);
+          while (Date.now() < until) {
+            /* busy */
+          }
+        }
         if (spec.options?.hangOn && (spec.options.hangOn as string[]).includes(request.exampleId)) {
           await sleep(1e9, rctx.signal);
         }
