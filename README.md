@@ -174,17 +174,17 @@ answers like the original.
 
 | Backend | Adapter | Verified end to end |
 |---|---|---|
-| Prompt API (Gemini Nano, Chrome) | `prompt-api` | ✅ Chrome 158 Stable (latest, 2026-11-30) and 154, Linux, CPU backend; Chrome 155–156, macOS, Apple M4 Pro GPU |
-| Prompt API (Phi-4-mini, Edge) | `prompt-api` | ⚠️ needs Edge Dev/Canary on Windows/macOS with a GPU |
-| Prompt API (Gemma 4 2B, Chrome flag) | `prompt-api` + `gemma4` preset | ✅ Chrome 155–156, macOS, Apple M4 Pro GPU; crashes without a GPU ([details](docs/browser-automation.md#gemma-4-as-the-built-in-model)) |
+| Prompt API (Gemini Nano, Chrome) | `prompt-api` | ✅ Chrome 158 Stable (latest, 2026-11-30) and 154, Linux, CPU backend; Chrome 155–156 and 159, macOS, Apple M4 Pro GPU |
+| Prompt API (Phi-4-mini, Edge) | `prompt-api` | ⚠️ Edge Dev 160 on an Apple M4 Pro reported the Prompt API as available, then `create()` failed with "The device is unable to create a session"; not yet verified |
+| Prompt API (Gemma 4 2B, Chrome flag) | `prompt-api` + `gemma4` preset | ✅ Chrome 155–156 and 159, macOS, Apple M4 Pro GPU; crashes without a GPU ([details](docs/browser-automation.md#gemma-4-as-the-built-in-model)) |
 | Summarizer / Writer / Rewriter | `summarizer`, `writer`, `rewriter` | ✅ Summarizer on Chrome 158 and 154 (the `plain-text` issue from 154 is fixed in 158); Writer and Rewriter need the `writing-apis` flag preset |
-| Translator | `translator` | ✅ Chrome 154 (fails on first use until Chrome installs the translation runtime; the runner retries — [details](docs/browser-automation.md#known-api-issues-seen-during-runs-chrome-154-stable-linux-cpu-backend)); ⚠️ Chrome 158 on the CPU-only Linux VM: `create()` succeeds but every `translate()` fails with `UnknownError`, not yet reproduced elsewhere |
+| Translator | `translator` | ✅ Chrome 154 (fails on first use until Chrome installs the translation runtime; the runner retries — [details](docs/browser-automation.md#known-api-issues-seen-during-runs-chrome-154-stable-linux-cpu-backend)); ⚠️ Chrome 158 on the CPU-only Linux VM: `create()` succeeds but every `translate()` fails with `UnknownError`, ✅ Chrome 159 on an Apple M4 Pro (chrF 0.812) |
 | Classifier (WebAI Studio extension polyfill) | `classifier` | ⚠️ needs the extension installed in the profile |
-| Decisions API (`DecisionModel`) | `decision` + `decisions` preset | ✅ Chrome 158 Stable, Linux, CPU backend: `embedding-gemma-v1` and `language-model` (Gemini Nano) backends ([results](reports/2026-11-30-decisions-cpu/run.json)) |
-| Multi-Token Prediction (Gemma 4) | `mtp` preset | ⚠️ needs Gemma 4, so a GPU; `scripts/run-mac-benchmarks.sh` compares it with plain Gemma 4 |
-| WebLLM | `webllm` | ⚠️ runs on Chrome 156, macOS, Apple M4 Pro GPU, but Gemma 3 1B only loads with `chatOpts: { sliding_window_size: -1 }` on WebLLM 0.2.85 and then returns empty answers for most summaries, a fault in WebLLM's Gemma 3 build ([details](docs/browser-automation.md#webllm-gemma-3-1b-on-0285)); SwiftShader loses the device |
-| Transformers.js WebGPU | `transformers` + `device: webgpu` | ✅ Chrome 156, macOS, Apple M4 Pro GPU (Gemma 3 1B q4f16); needs a WebGPU adapter with `shader-f16` |
-| Transformers.js Wasm | `transformers` + `device: wasm` | ✅ Chrome 154 (Qwen2.5-0.5B q4) |
+| Decisions API (`DecisionModel`) | `decision` + `decisions` preset | ✅ Chrome 158 Stable, Linux, CPU backend: `embedding-gemma-v1` and `language-model` (Gemini Nano) backends ([results](reports/2026-11-30-decisions-cpu/run.json)); Chrome 159, Apple M4 Pro: `embedding-gemma-v1` (`language-model` reports unavailable there) |
+| Multi-Token Prediction (Gemma 4) | `mtp` preset | ✅ Chrome 159, Apple M4 Pro: 1.5–1.9× faster decoding at the same quality ([diff](reports/2026-11-30-m4-pro-2/mtp.md)); needs Gemma 4, so a GPU |
+| WebLLM | `webllm` | ✅ Chrome 159, macOS, Apple M4 Pro GPU: Gemma 4 E2B and Qwen3 1.7B (WebLLM 0.2.88) on every suite. ⚠️ Earlier, on Chrome 156, Gemma 3 1B only loaded with `chatOpts: { sliding_window_size: -1 }` on WebLLM 0.2.85 and then returned empty answers for most summaries, a fault in WebLLM's Gemma 3 build ([details](docs/browser-automation.md#webllm-gemma-3-1b-on-0285)); SwiftShader loses the device |
+| Transformers.js WebGPU | `transformers` + `device: webgpu` | ✅ Chrome 156, macOS, Apple M4 Pro GPU (Gemma 3 1B q4f16); needs a WebGPU adapter with `shader-f16`; no single model file can exceed 2 GB (Qwen3 1.7B q4 can't load; use q4f16) |
+| Transformers.js Wasm | `transformers` + `device: wasm` | ✅ Chrome 154 (Qwen2.5-0.5B q4); Chrome 159, Apple M4 Pro (Qwen3 0.6B q4: identical answers to the Node reference on every example of every suite) |
 | Transformers.js native reference (Bun) | `transformers` + `runtime: 'bun'` | ✅ Bun 1.4.4 (Qwen2.5-0.5B q4: identical answers to the Node reference on 30 of 30 examples) |
 | Transformers.js native reference (Node) | `transformers` + `runtime: 'node'` | ✅ Node 24, ONNX Runtime for Node, CPU (Qwen2.5-0.5B q4: identical answers to Chromium 158 on Wasm on 30 of 30 examples, 7–11× faster) |
 | Mock (deterministic, for tests) | `mock` | ✅ CI, in the page and natively |
@@ -466,6 +466,48 @@ Chrome installed.
   - On a single question (sentiment), the `language-model` backend matches
     the Prompt API; on several questions at once, the Prompt API with a JSON
     schema is better and faster.
+- **Apple M4 Pro (2026-11-30):** the whole showcase on Chrome
+  159.0.8154.34 (newer than the Stable release of the day, 158.0.8127.89; 159 was
+  rolling out) and Edge Dev 160.0.4416.0, run with `scripts/run-mac-benchmarks.sh`:
+  [report](https://swissspidy.github.io/web-ai-evals/2026-11-30-m4-pro-2/)
+  ([summary](reports/2026-11-30-m4-pro-2/summary.md),
+  [MTP diff](reports/2026-11-30-m4-pro-2/mtp.md),
+  [run file](reports/2026-11-30-m4-pro-2/run.json)).
+
+  | Backend | Sentiment | Summaries (ROUGE-L) | Extraction | Translation (chrF) | Triage | Decode tokens/s |
+  |---|---|---|---|---|---|---|
+  | Gemini Nano (GPU) | **0.933** | 0.320 | 0.970 | **0.820** | 0.683 | ~50 |
+  | Gemma 4, built in (`gemma4` preset) | 0.883 | 0.323 | 0.982 | 0.791 | 0.683 | ~95 |
+  | Gemma 4 + Multi-Token Prediction, greedy | 0.880 | 0.331 | 0.982 | 0.803 | 0.689 | 106–180 |
+  | Summarizer API (Nano / Gemma 4 / Gemma 4 + MTP) | | 0.349 / 0.331 / **0.354** | | | | |
+  | Translator API | | | | 0.812 (4 ms per sentence) | | |
+  | Decisions API, EmbeddingGemma | 0.763 | | | | 0.483 | 29 ms per answer |
+  | Gemma 4 E2B, WebLLM | 0.600 | 0.272 | **0.985** | 0.716 | **0.728** | ~30 |
+  | Qwen3 1.7B, WebLLM | 0.780 | 0.339 | 0.953 | 0.606 | 0.239 | ~82 |
+  | Qwen3 0.6B, Transformers.js Wasm | 0.353 | 0.305 | 0.923 | 0.467 | 0.000 | ~8 |
+
+  - **Multi-Token Prediction** speeds up Gemma 4's decoding 1.5–1.9× on longer
+    outputs (extraction 95 → 180 tokens/s, 529 → 349 ms per answer; triage
+    96 → 148) at the same quality: every score moved by 0.007 or less, except
+    the Summarizer (+0.022). It only applies to greedy sampling
+    (`samplingMode: 'most-predictable'`) and to the Summarizer.
+  - **Gemma 4 vs Gemini Nano:** about twice the decode speed, better extraction,
+    a little lower on sentiment and translation. The report labels the Gemma 4
+    rows "v3Nano": Chrome 159 stores Gemma 4 where the version check didn't
+    look. Fixed for later runs; the rows ran Gemma 4 (`gemma4_component`
+    2026.11.3.1140 ready, and the speed and scores differ from Nano's).
+  - **The Translator API works on the Mac** (chrF 0.812, the same as asking
+    Nano to translate) — it failed every example in the Linux container.
+  - **Browser vs native:** Qwen3 0.6B on Transformers.js Wasm gave the same
+    output as natively in Node on every example of every suite.
+  - Gemma 4 E2B on WebLLM answers "neutral" to most of the sentiment examples
+    (207 of 300). The small Qwen3 models struggle with the three-question
+    triage format: answers biased to "urgent", or wrong keys (0.6B).
+  - **Didn't run:** Qwen3 1.7B on Transformers.js WebGPU (its q4 file is
+    2.15 GB, over the browser's 2 GB buffer limit; the showcase now uses
+    q4f16); Phi-4-mini (Edge reported the Prompt API as available, then
+    couldn't create a session); the Decisions API's `language-model` backend
+    (unavailable on the Mac's GPU model; it ran on the CPU backend in Linux).
 - **Milestone 4:** promptfoo 0.123 → provider → Chrome → Gemini Nano,
   [`nano-smoke.yaml`](examples/promptfoo/nano-smoke.yaml)
   passes 3/3. The Harbor assessment is in [docs/harbor.md](docs/harbor.md).

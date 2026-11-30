@@ -292,7 +292,9 @@ export class BrowserSession implements EvalSession {
     const cfg = this.options.browser;
     const preferGemma4 = this.browser.flags.some((f) => f.includes('AIApiFoundationalModel:model_version/v4'));
     const builtIn = BUILT_IN_KINDS.has(spec.kind) ? await builtInModelVersions(this.browser.profileDir, { preferGemma4 }) : undefined;
-    const brand = env.fullVersionList?.find((b) => /Chrome|Edge|Chromium/.test(b.brand) && !/Not/.test(b.brand));
+    // The product's own brand (Edge reports its version next to the Chromium it's built on), then Chromium.
+    const brands = (env.fullVersionList ?? []).filter((b) => !/Not/.test(b.brand));
+    const brand = brands.find((b) => /Microsoft Edge|Google Chrome/.test(b.brand)) ?? brands.find((b) => /Chromium/.test(b.brand));
     return {
       browser: {
         id: cfg.id,

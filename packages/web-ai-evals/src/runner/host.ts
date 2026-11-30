@@ -75,15 +75,34 @@ export async function builtInModelVersions(
     const dir = path.join(profileDir, 'OptGuideManifestModel', hash);
     const version = entry.requested_version ?? (await latestVersionDir(dir));
     if (!version) continue;
-    const m = await readManifest(path.join(dir, version));
+    // The manifest sits in a version folder, or (in some Chrome versions) directly in the asset folder.
+    let m = await readManifest(path.join(dir, version));
+    if (!m.baseModel) m = await readManifest(dir);
+    if (!m.baseModel) {
+      const latest = await latestVersionDir(dir);
+      if (latest && latest !== version) m = await readManifest(path.join(dir, latest));
+    }
     // Only count models whose files are actually on disk.
     if (m.baseModel) installed.push({ component: version, asset: entry.asset_id, ...m });
+    else if (entry.asset_id && !entry.asset_id.startsWith('nano') && (await hasFiles(dir))) {
+      // Files are present but there is no readable manifest: name the model after its asset id.
+      installed.push({ component: version, asset: entry.asset_id, baseModel: entry.asset_id.replace(/_component$/, '') });
+    }
   }
   // The legacy directory holds Nano; tag it with its asset id when the ledger has one.
   const nanoAsset = Object.values(ledger).find((e) => e.asset_id?.startsWith('nano') && e.requested_version === legacy);
   if (legacy && installed[0] && !installed[0].asset && nanoAsset?.asset_id) installed[0].asset = nanoAsset.asset_id;
 
   const isGemma4 = (m: InstalledModel) => /gemma4/i.test(`${m.baseModel ?? ''} ${m.asset ?? ''}`);
+  if (options.preferGemma4 && !installed.some(isGemma4)) {
+    // The Gemma 4 files weren't found on disk (the layout changes between Chrome
+    // versions), but the ledger says which Gemma 4 asset the browser requested.
+    const requested = Object.values(ledger).find((e) => /^gemma4_component$/i.test(e.asset_id ?? '') && e.requested_version)
+      ?? Object.values(ledger).find((e) => /gemma4/i.test(e.asset_id ?? '') && e.requested_version);
+    if (requested?.asset_id && requested.requested_version) {
+      installed.push({ component: requested.requested_version, asset: requested.asset_id, baseModel: requested.asset_id.replace(/_component$/, '') });
+    }
+  }
   const active = installed.find((m) => (options.preferGemma4 ? isGemma4(m) : !isGemma4(m))) ?? installed[0];
   if (active) {
     out.onDeviceModel = active.component;
@@ -93,6 +112,10 @@ export async function builtInModelVersions(
   }
   if (installed.length > 1) out.installedModels = installed.map((m) => `${m.baseModel ?? '?'}@${m.component}`).join(', ');
   return Object.keys(out).length ? out : undefined;
+}
+
+async function hasFiles(dir: string): Promise<boolean> {
+  return (await dirBytes(dir)) > 0;
 }
 
 async function latestVersionDir(dir: string): Promise<string | undefined> {

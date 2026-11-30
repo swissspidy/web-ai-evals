@@ -67,13 +67,21 @@ const ENV_FIELDS: Array<[string, (c: CellResult) => unknown]> = [
   ['browser.headless', (c) => c.environment.browser.headless],
   ['backend.model', (c) => c.environment.backend.model],
   ['backend.modelVersion', (c) => c.environment.backend.modelVersion],
-  ['backend.builtInComponents', (c) => c.environment.backend.details?.builtInComponents],
+  ['backend.builtInComponents', (c) => modelComponents(c.environment.backend.details?.builtInComponents)],
   ['backend.dtype', (c) => c.environment.backend.dtype],
   ['gpu', (c) => [c.environment.gpu?.vendor, c.environment.gpu?.architecture, c.environment.gpu?.description].filter(Boolean).join(' ') || undefined],
   ['os', (c) => `${c.environment.os.platform} ${c.environment.os.release}`],
   ['dataset.sha256', (c) => c.dataset.sha256],
   ['flags', (c) => c.environment.flags.join(' ')],
 ];
+
+/** Device state Chrome records next to the model (not the model itself): never a model change. */
+const DEVICE_STATE_KEYS = new Set(['performanceClass', 'vramMb', 'modelCrashCount']);
+
+function modelComponents(components: unknown): unknown {
+  if (!components || typeof components !== 'object') return components;
+  return Object.fromEntries(Object.entries(components as Record<string, unknown>).filter(([k]) => !DEVICE_STATE_KEYS.has(k)));
+}
 
 const DEFAULT_FLAG_FIELDS = ['backend.modelVersion', 'backend.model', 'backend.builtInComponents', 'dataset.sha256'];
 
@@ -102,8 +110,9 @@ export function diffRuns(before: RunFile, after: RunFile, options: DiffOptions =
   const flags = [
     ...cells.flatMap((c) => c.flags.map((f) => `${c.key}: ${f}`)),
     // A cell that disappeared (e.g. a browser failed to launch) must not read as "no changes".
-    ...onlyBefore.map((k) => `${k}: missing from the after run`),
-    ...onlyAfter.map((k) => `${k}: new in the after run`),
+    // Comparing two browsers of one run, cells that only one of them runs are expected.
+    ...(cross ? [] : onlyBefore.map((k) => `${k}: missing from the after run`)),
+    ...(cross ? [] : onlyAfter.map((k) => `${k}: new in the after run`)),
   ];
   return {
     before: { runId: before.runId, startedAt: before.startedAt, name: before.name },

@@ -56,6 +56,25 @@ describe('diffRuns', () => {
     expect(d.cells).toHaveLength(1);
     expect(d.flags).toEqual(['sentiment/nano (chrome → chrome-canary): backend.modelVersion changed: v1 → v2']);
   });
+  it('does not flag device state or cells only one of two compared browsers runs', async () => {
+    const withComponents = (browser: string, performanceClass: string) => {
+      const c = cell(browser, '159', 'v1', 1, 100);
+      c.environment.backend.details = { builtInComponents: { performanceClass, onDeviceModel: '2026.11.3.1140' } };
+      return c;
+    };
+    const extra = cell('chrome-gemma4', '159', 'v1', 1, 100);
+    extra.backend = { id: 'gemma4-builtin', kind: 'prompt-api' };
+    const r = run('a', [withComponents('chrome-gemma4', '6'), withComponents('chrome-gemma4-mtp', '5'), extra]);
+    const d = diffRuns(r, r, { browsers: { before: 'chrome-gemma4', after: 'chrome-gemma4-mtp' } });
+    expect(d.flags).toEqual([]);
+    expect(d.onlyBefore).toEqual(['sentiment/gemma4-builtin']);
+    const { renderDiffMarkdown } = await import('web-ai-evals/report');
+    expect(renderDiffMarkdown(d)).toContain('only before: sentiment/gemma4-builtin');
+    // A different on-device model is still flagged.
+    const other = withComponents('chrome-gemma4-mtp', '6');
+    (other.environment.backend.details!.builtInComponents as Record<string, string>).onDeviceModel = '2026.12.1.1';
+    expect(diffRuns(r, run('b', [other]), { browsers: { before: 'chrome-gemma4', after: 'chrome-gemma4-mtp' } }).flags.join()).toContain('builtInComponents changed');
+  });
   it('reports no flags for identical runs', () => {
     const r = run('a', [cell('chrome', '154', 'v1', 1, 100)]);
     expect(diffRuns(r, r).flags).toEqual([]);
@@ -171,6 +190,31 @@ describe('builtInModelVersions', () => {
     expect(gemma).toMatchObject({ baseModel: 'gemma4-2b-it', baseModelVersion: '2026.06.10.0000', onDeviceModel: '2026.8.7.929', activeAsset: 'gemma4_component' });
     expect(gemma?.installedModels).toBe('v3Nano@2025.8.21.1028, gemma4-2b-it@2026.8.7.929');
     expect(await builtInModelVersions(await mkdtemp(path.join(os.tmpdir(), 'wae-empty-')))).toBeUndefined();
+  });
+
+  it('falls back to the ledger for Gemma 4 when its files are not where expected', async () => {
+    const { mkdtemp, mkdir, writeFile } = await import('node:fs/promises');
+    const os = await import('node:os');
+    const path = await import('node:path');
+    const { builtInModelVersions } = await import('web-ai-evals');
+    const dir = await mkdtemp(path.join(os.tmpdir(), 'wae-profile-'));
+    await mkdir(path.join(dir, 'OptGuideOnDeviceModel', '2025.8.8.1141'), { recursive: true });
+    await writeFile(path.join(dir, 'OptGuideOnDeviceModel', '2025.8.8.1141', 'manifest.json'), JSON.stringify({ BaseModelSpec: { name: 'v3Nano', version: '2025.06.30.1229' } }));
+    await writeFile(
+      path.join(dir, 'Local State'),
+      JSON.stringify({
+        optimization_guide: {
+          model_execution: {
+            manifest_asset_ledger: {
+              aaa: { asset_id: 'nano_v3_gpu_component', requested_version: '2025.8.8.1141' },
+              bbb: { asset_id: 'gemma4_component', requested_version: '2026.11.3.1140' },
+            },
+          },
+        },
+      }),
+    );
+    expect(await builtInModelVersions(dir)).toMatchObject({ baseModel: 'v3Nano' });
+    expect(await builtInModelVersions(dir, { preferGemma4: true })).toMatchObject({ baseModel: 'gemma4', onDeviceModel: '2026.11.3.1140', activeAsset: 'gemma4_component' });
   });
 });
 

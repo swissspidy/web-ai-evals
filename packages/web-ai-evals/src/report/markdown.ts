@@ -48,5 +48,8 @@ export function renderDiffMarkdown(diff: RunDiff): string {
     lines.push(`### ${c.key}`, '',
       `- browser: ${b.browser.version} → ${a.browser.version}; model: ${b.backend.model ?? '?'} ${b.backend.modelVersion ?? ''} → ${a.backend.model ?? '?'} ${a.backend.modelVersion ?? ''}`, ...c.scores.map((s) => `- ${s.metric}: ${score(s.before)} → ${score(s.after)} (${signed(s.delta)})`), `- outputs changed: ${c.changedOutputs.length}/${comparedOutputs(c)}`, '');
   }
+  if (diff.onlyBefore.length || diff.onlyAfter.length) {
+    lines.push('### Unmatched cells', '', `- only before: ${diff.onlyBefore.join(', ') || 'none'}`, `- only after: ${diff.onlyAfter.join(', ') || 'none'}`, '');
+  }
   return lines.join('\n');
 }
