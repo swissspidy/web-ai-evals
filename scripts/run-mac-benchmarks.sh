@@ -99,7 +99,10 @@ if [ -z "$BROWSERS" ]; then
   [ "$HAVE_EDGE" = 1 ] && BROWSERS="$BROWSERS,edge"
 elif [ "$HAVE_EDGE" = 0 ] && [[ ",$BROWSERS," == *",edge,"* ]]; then
   # An explicit --browsers list can't include an Edge that isn't installed.
-  BROWSERS=$(printf '%s\n' "$BROWSERS" | tr ',' '\n' | grep -vx 'edge' | paste -sd, - || true)
+  KEEP=""
+  IFS=',' read -ra ENTRIES <<< "$BROWSERS"
+  for b in "${ENTRIES[@]}"; do [ "$b" = edge ] || KEEP="${KEEP:+$KEEP,}$b"; done
+  BROWSERS="$KEEP"
   warn "Edge is not installed: running only $BROWSERS"
 fi
 [ -n "$BROWSERS" ] || die "no browsers left to run"
