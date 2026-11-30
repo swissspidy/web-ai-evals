@@ -1,27 +1,165 @@
 # web-ai-evals
 
-**Run and compare LLM evals inside real browsers.**
+**Evals for the AI that ships inside the browser.**
 
-Web AI runs in the browser:
+Chrome and Edge ship language models behind web APIs: the Prompt API (Gemini
+Nano, Gemma 4, Phi-4-mini), Summarizer, Writer, Rewriter and Translator. You
+can't download those models and test them somewhere else. The browser is the
+only place they run, and they change with every browser release.
 
-- built-in AI in Chrome and Edge (Prompt API, Summarizer, Writer, Rewriter,
-  Translator, Classifier)
-- WebLLM
-- Transformers.js on WebGPU and Wasm
+web-ai-evals runs your dataset through them in real Chrome and Edge, scores
+the answers, and tells you when a browser update changes them:
 
-Quality and speed depend on the browser, the backend, quantization and the
-hardware. Built-in models also change silently with browser updates.
-
-Existing eval tools don't run models in a browser. web-ai-evals is the
-browser execution environment for evals:
-- It runs the same dataset across backends and browsers on real hardware.
-- It measures quality and browser-only metrics side by side.
-- It records the full environment, so results are comparable and drift is
-  visible.
+- **Quality of built-in AI.** Accuracy, ROUGE-L, chrF, JSON validity, LLM
+  judge or your own scorer, on your data, per browser channel.
+- **Drift.** Each run records the browser, model and component versions.
+  `diff` and `nightly` flag when a new Chrome changes the model or its scores.
+  Runs check that each Chrome channel is the latest release, so the numbers
+  are current.
+- **Browser vs native.** Open-weight models (Transformers.js, WebLLM) can be
+  scored anywhere. What only the browser shows is whether *the browser build*
+  keeps that quality. Pair a browser backend with the same model run natively
+  in Node, and the report shows the gap.
+- **Speed in context.** Time to first token, latency, tokens/s and cold
+  starts are measured next to quality, so you can pick the model that is good
+  enough *and* fast enough on the devices you care about.
 
 ```
 suite (JSONL) × backends × browsers  ──►  results/<runId>.json  ──►  HTML report / diff
 ```
+
+## Getting started
+
+You need Node 24+ and Google Chrome. Gemini Nano needs a GPU with 4 GB+ of
+VRAM, or 16 GB of RAM and 4 CPU cores, and 22 GB of free disk space ([Chrome's
+requirements](https://developer.chrome.com/docs/ai/get-started#hardware)).
+
+**1. Install and create a config**
+
+```sh
+npm install --save-dev web-ai-evals
+npx web-ai-evals init
+```
+
+`init` writes an `evals.config.ts` that runs Gemini Nano and Chrome's
+Summarizer on two of the bundled example suites:
+
+```ts
+import { backend, defineConfig } from 'web-ai-evals';
+import { sentiment, summarization } from 'web-ai-evals/suites';
+
+export default defineConfig({
+  name: 'my-evals',
+  browsers: ['chrome'],
+  backends: [backend.promptApi(), backend.summarizer()],
+  suites: [
+    { ...sentiment, limit: 20 },
+    { ...summarization, limit: 6 },
+  ],
+});
+```
+
+**2. Check what this machine can run**
+
+```sh
+npx web-ai-evals doctor
+```
+
+`doctor` launches each browser and lists every backend as available,
+downloadable or unavailable, with the reason (no GPU, not enough disk,
+missing flag). It also says whether the browser is the latest release of
+its channel. On a machine without a GPU, add `presets: ['force-cpu']` to the
+browser to run Gemini Nano on the CPU.
+
+**3. Run**
+
+```sh
+npx web-ai-evals run
+```
+
+The first run downloads Gemini Nano into a persistent profile under
+`~/.cache/web-ai-evals/profiles/` (a few minutes); later runs reuse it. The
+run writes `results/<runId>.json` and an HTML report next to it.
+
+**4. Use your own data**
+
+Put one example per line in a JSONL file, or inline them while you try
+things out:
+
+```ts
+import { classification } from 'web-ai-evals/scorers';
+
+suites: [
+  {
+    id: 'support-tickets',
+    dataset: './data/tickets.jsonl', // {"id": "1", "input": "My card was charged twice", "expected": "billing"}
+    task: { type: 'classify', labels: ['billing', 'bug', 'feature-request'] },
+    scorers: [classification()],
+  },
+],
+```
+
+**5. Compare with an open-weight model, and check its browser build**
+
+```sh
+npm install --save-dev @huggingface/transformers
+```
+
+```ts
+import { backend, defineConfig, withNativeReference } from 'web-ai-evals';
+
+backends: [
+  backend.promptApi(),
+  // Qwen2.5-0.5B in the page on Wasm, plus the same weights run natively in Node.
+  ...withNativeReference(backend.transformers('onnx-community/Qwen2.5-0.5B-Instruct', { device: 'wasm', dtype: 'q4' })),
+],
+```
+
+The report gets a **Browser vs reference** table: the score difference, the
+share of identical answers, and examples that only fail in the browser.
+[`examples/parity.config.ts`](examples/parity.config.ts) runs this without a
+GPU or Chrome install.
+
+**6. Track Chrome releases**
+
+```ts
+browsers: ['chrome', 'chrome-beta', 'chrome-canary'],
+```
+
+```sh
+npx web-ai-evals run --require-latest           # skip and exit 3 if a channel is a major version behind
+npx web-ai-evals diff results/old.json results/new.json --fail-on-flags
+npx web-ai-evals diff results/run.json --browsers chrome:chrome-canary
+```
+
+`web-ai-evals nightly` does all three on a schedule; see
+[docs/self-hosted-runner.md](docs/self-hosted-runner.md).
+
+### From this repository
+
+```sh
+pnpm install && pnpm build
+pnpm wae doctor --config showcase.config.ts
+pnpm wae run --config evals.config.ts        # sentiment on Gemini Nano
+pnpm wae run --config showcase.config.ts     # built-in AI vs WebLLM vs Transformers.js on four suites
+```
+
+## How this compares
+
+There are good browser AI *benchmarks*. They measure speed, and none of them
+can call the built-in AI APIs:
+
+| | Measures | Built-in AI APIs | Answer quality |
+|---|---|---|---|
+| **web-ai-evals** | Quality of answers on your data, drift across browser releases, browser vs native parity; speed alongside | ✅ | ✅ |
+| [Web AI Compute Benchmark](https://github.com/GoogleChrome/webai-compute-benchmark) (Google Chrome) | Speedometer-style compute score for Transformers.js, LiteRT.js and Wasm workloads | — | — |
+| [WebAI Bench](https://github.com/Sallamhamza/webai-bench) | Crowdsourced speed and "does it run" data for WebLLM, Transformers.js and wllama on visitors' devices | — | — (explicitly out of scope) |
+| [Transformers.js Benchmarking](https://github.com/huggingface/transformers.js-benchmarking) (Hugging Face) | Speed of Transformers.js models in browsers, Node, Bun and Deno | — | — |
+
+Use those for raw speed across many devices. Use web-ai-evals when you need
+to know whether a built-in model is good enough for your feature, whether
+the next Chrome changes that, and whether an in-page model's browser build
+answers like the original.
 
 ## Status
 
@@ -36,7 +174,8 @@ suite (JSONL) × backends × browsers  ──►  results/<runId>.json  ──�
 | WebLLM | `webllm` | ⚠️ runs on Chrome 156, macOS, Apple M4 Pro GPU, but Gemma 3 1B only loads with `chatOpts: { sliding_window_size: -1 }` on WebLLM 0.2.85 and then returns empty answers for most summaries, a fault in WebLLM's Gemma 3 build ([details](docs/browser-automation.md#webllm-gemma-3-1b-on-0285)); SwiftShader loses the device |
 | Transformers.js WebGPU | `transformers` + `device: webgpu` | ✅ Chrome 156, macOS, Apple M4 Pro GPU (Gemma 3 1B q4f16); needs a WebGPU adapter with `shader-f16` |
 | Transformers.js Wasm | `transformers` + `device: wasm` | ✅ Chrome 154 (Qwen2.5-0.5B q4) |
-| Mock (deterministic, for tests) | `mock` | ✅ CI |
+| Transformers.js native reference (Node) | `transformers` + `runtime: 'node'` | ✅ Node 24, ONNX Runtime for Node, CPU (Qwen2.5-0.5B q4: identical answers to Chromium 158 on Wasm on 30 of 30 examples, 7–11× faster) |
+| Mock (deterministic, for tests) | `mock` | ✅ CI, in the page and natively |
 
 "✅" means a full run on the browser and machine named in the row: the
 repository's development environment, a 4-core Linux VM with 16 GB RAM and
@@ -45,74 +184,45 @@ the current APIs and report "unavailable" with a reason when the device can't
 run them. See [the first report](#first-report) and
 [docs/browser-automation.md](docs/browser-automation.md).
 
-## Quick start
-
-Requires Node 24+ (for native TypeScript configs) and Google Chrome.
-
-### In your own project
-
-```sh
-npm install --save-dev web-ai-evals
-npx web-ai-evals doctor --config evals.config.ts
-npx web-ai-evals run --config evals.config.ts
-```
-
-Write `evals.config.ts` as shown under [Configuration](#configuration). The
-JSONL datasets in [`suites/`](suites) are a good starting point; they aren't
-part of the npm package, so copy the ones you want.
-
-### From this repository
-
-Includes the example suites and the showcase config. Needs pnpm.
-
-```sh
-pnpm install
-pnpm build
-
-# What can this machine run?
-pnpm wae doctor --config showcase.config.ts
-
-# Milestone 1: sentiment on Gemini Nano (Prompt API) in Chrome
-pnpm wae run --config evals.config.ts
-
-# Everything: built-in AI vs WebLLM vs Transformers.js on four suites
-pnpm wae run --config showcase.config.ts
-```
-
-Each run writes `results/<runId>.json` and `results/<runId>.html`.
-
-The first run downloads the models into persistent profiles under
-`~/.cache/web-ai-evals/profiles/`; later runs reuse them. On a machine without
-a supported GPU, set `WAE_FORCE_CPU=1` to run Gemini Nano on Chrome's CPU
-backend. That needs 16 GB RAM and 4 cores.
-
 ## Configuration
 
 ```ts
 // evals.config.ts
-import { defineConfig } from 'web-ai-evals';
-import { classification } from 'web-ai-evals/scorers';
+import { backend, defineConfig, withNativeReference } from 'web-ai-evals';
+import { allSuites } from 'web-ai-evals/suites';
 
 export default defineConfig({
-  name: 'sentiment',
+  name: 'built-in vs in-page',
   browsers: ['chrome', 'chrome-canary', { id: 'edge', channel: 'msedge-dev' }],
   backends: [
-    { id: 'gemini-nano', kind: 'prompt-api', browsers: ['chrome', 'chrome-canary'] },
-    { id: 'phi-4-mini', kind: 'prompt-api', browsers: ['edge'] },
-    { id: 'gemma-webllm', kind: 'webllm', model: 'gemma3-1b-it-q4f16_1-MLC' },
-    { id: 'gemma-tjs', kind: 'transformers', model: 'onnx-community/gemma-3-1b-it-ONNX-GQA', device: 'webgpu', dtype: 'q4f16' },
+    backend.promptApi({ id: 'gemini-nano', browsers: ['chrome', 'chrome-canary'] }),
+    backend.promptApi({ id: 'phi-4-mini', browsers: ['edge'] }),
+    backend.summarizer({ create: { type: 'key-points' } }),
+    backend.translator(),
+    backend.webllm('gemma3-1b-it-q4f16_1-MLC'),
+    ...withNativeReference(backend.transformers('onnx-community/gemma-3-1b-it-ONNX-GQA', { device: 'webgpu', dtype: 'q4f16' })),
   ],
-  suites: [
-    {
-      id: 'sentiment',
-      dataset: './suites/sentiment/data.jsonl',
-      task: { type: 'classify', labels: ['positive', 'negative', 'neutral'] },
-      scorers: [classification()],
-    },
-  ],
+  suites: allSuites,
   run: { timeoutMs: 120_000, retries: 1, repeats: 1, coldStarts: 0 },
 });
 ```
+
+`browsers` defaults to `['chrome']`. `backend.*` helpers build plain
+`BackendSpec` objects (`{ id, kind, model?, device?, dtype?, options?,
+generation?, browsers?, runtime?, reference? }`); write those by hand when you
+need to. The config file is found automatically as
+`evals.config.{ts,mts,js,mjs}`; pass `--config` for any other name.
+`runEvals(config)` runs the same config from code.
+
+**Bundled suites** (`web-ai-evals/suites`): `sentiment` (300 examples),
+`summarization` (60), `extraction` (150) and `translation` (200), CC0-1.0.
+See [suites/README.md](suites/README.md).
+
+**Native backends** (`runtime: 'node'`) run once, in the runner process,
+under the browser id `node`: Transformers.js on ONNX Runtime for Node, and
+the mock backend. They share the pipeline code and the timing code with the
+in-page runtime, so differences come from the runtime and not the harness.
+A backend's `reference` names the backend it is compared with in reports.
 
 **Datasets** are JSONL files. Each line is
 `{"id", "input", "expected"?, "meta"?}`. `input` is either a string or an object
@@ -184,6 +294,15 @@ Recorded for each cell (suite × backend × browser):
   - built-in model version read from the profile (e.g. `v3Nano 2025.08.14.1358`)
   - flags
 
+Recorded for each run: every browser's version and how it compares with the
+latest release of its channel (`browsers[].freshness`: `latest`,
+`behind-patch` or `behind-major`). Reports show a banner for older versions.
+
+Computed in reports: **browser vs reference** for each backend with a
+`reference`: the difference in the primary metric, the share of identical
+outputs, the mean per-example score difference, and examples that failed only
+in the browser.
+
 Summaries count failed examples as 0, so a backend can't look better by
 failing the hard ones.
 
@@ -193,11 +312,12 @@ The full schema is in [ADR 0001](docs/adr/0001-architecture.md) and
 ## CLI
 
 ```
-web-ai-evals run      --config <file> [--browsers a,b] [--backends a,b] [--suites a,b] [--limit N]
-web-ai-evals doctor   --config <file>                     # environment + availability per backend
+web-ai-evals init                                          # write a starter evals.config.ts
+web-ai-evals run      [--config <file>] [--browsers a,b] [--backends a,b] [--suites a,b] [--limit N] [--require-latest]
+web-ai-evals doctor   [--config <file>]                   # environment + availability per backend + latest-release check
 web-ai-evals report   <run.json...> [--out r.html]        # merge runs from several machines into one report
 web-ai-evals diff     <before.json> [after.json] [--browsers chrome:chrome-canary] [--fail-on-flags]
-web-ai-evals nightly  --config nightly.config.ts --history <dir> [--fail-on-flags]
+web-ai-evals nightly  --config nightly.config.ts --history <dir> [--fail-on-flags] [--require-latest]
 web-ai-evals rescore  --config <file> <run.json>
 web-ai-evals serve                                         # serve the page runtime for manual debugging
 ```
@@ -270,8 +390,9 @@ Everything ships as one npm package, [`web-ai-evals`](packages/web-ai-evals):
 
 | Import | Contents |
 |---|---|
-| `web-ai-evals` | `defineConfig`, `runEvals`, `BrowserSession`, types, JSONL datasets, prompt templates, stats |
+| `web-ai-evals` | `defineConfig`, `backend.*`, `withNativeReference`, `runEvals`, `BrowserSession`, `computeParity`, types, JSONL datasets, prompt templates, stats |
 | `web-ai-evals/scorers` | Scorers |
+| `web-ai-evals/suites` | The example suites, with their data |
 | `web-ai-evals/report` | HTML report, run diffs, Markdown summaries |
 | `web-ai-evals/promptfoo` | Promptfoo provider |
 

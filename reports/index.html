@@ -3,39 +3,166 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>web-ai-evals reports</title>
+<title>web-ai-evals</title>
+<meta name="description" content="Evals for the AI that ships inside the browser: Chrome and Edge built-in AI, checked on your data, across browser releases.">
 <style>
-  :root { --paper: #f5f6f4; --ink: #15181b; --ink-2: #4f5559; --muted: #686e72; --rule: #dfe1dd; --accent: #1f5f8b; }
+  :root { --paper: #f5f6f4; --surface: #fcfcfb; --ink: #15181b; --ink-2: #4f5559; --muted: #686e72; --rule: #dfe1dd; --accent: #1f5f8b; --code-bg: #eceee9; }
   @media (prefers-color-scheme: dark) {
-    :root { --paper: #111315; --ink: #f1f2f0; --ink-2: #c1c5c3; --muted: #8b9195; --rule: #2d3033; --accent: #7fb6de; color-scheme: dark; }
+    :root:not([data-theme="light"]) { --paper: #111315; --surface: #181b1d; --ink: #f1f2f0; --ink-2: #c1c5c3; --muted: #8b9195; --rule: #2d3033; --accent: #7fb6de; --code-bg: #1d2124; color-scheme: dark; }
   }
-  body { margin: 0; background: var(--paper); color: var(--ink); font: 16px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; }
-  main { max-width: 720px; margin: 0 auto; padding: 48px 16px 72px; }
-  h1 { font-size: 2rem; margin: 0 0 8px; }
-  p { color: var(--ink-2); margin: 0 0 24px; }
-  ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 0; }
-  li { padding: 14px 0; border-bottom: 1px solid var(--rule); display: grid; gap: 4px; }
-  a { color: var(--accent); font-weight: 600; }
+  :root[data-theme="dark"] { --paper: #111315; --surface: #181b1d; --ink: #f1f2f0; --ink-2: #c1c5c3; --muted: #8b9195; --rule: #2d3033; --accent: #7fb6de; --code-bg: #1d2124; color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 16px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 48px 16px 72px; }
+  h1 { font-size: 2.1rem; line-height: 1.2; margin: 0 0 12px; }
+  h2 { font-size: 1.35rem; margin: 48px 0 12px; padding-top: 8px; border-top: 1px solid var(--rule); }
+  h3 { font-size: 1.05rem; margin: 28px 0 6px; }
+  p, li { color: var(--ink-2); }
+  .lede { font-size: 1.15rem; color: var(--ink); }
+  a { color: var(--accent); }
+  code { font: 0.88em/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; background: var(--code-bg); padding: 1px 5px; border-radius: 4px; }
+  pre { background: var(--code-bg); border-radius: 8px; padding: 12px 14px; overflow-x: auto; margin: 8px 0 16px; }
+  pre code { background: none; padding: 0; font-size: 0.85rem; }
+  ol.steps { padding-left: 1.3em; }
+  ol.steps > li { margin-bottom: 8px; }
+  .points { padding-left: 1.2em; }
+  .points li { margin-bottom: 6px; }
+  .points strong { color: var(--ink); }
+  .scroll { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; font-size: 0.9rem; }
+  th, td { text-align: left; padding: 8px 8px; border-bottom: 1px solid var(--rule); vertical-align: top; }
+  th { color: var(--ink); font-weight: 600; }
+  ul.reports { list-style: none; padding: 0; margin: 0; }
+  ul.reports li { padding: 14px 0; border-bottom: 1px solid var(--rule); display: grid; gap: 4px; }
+  ul.reports a.title { font-weight: 600; }
   small { color: var(--muted); }
-  small a { font-weight: 400; }
+  nav { display: flex; flex-wrap: wrap; gap: 8px 20px; margin: 20px 0 0; font-weight: 600; }
 </style>
 </head>
 <body>
 <main>
-  <h1>web-ai-evals reports</h1>
-  <p>LLM evals run inside real browsers: Chrome and Edge built-in AI, WebLLM and Transformers.js.
-    Source and methodology: <a href="https://github.com/swissspidy/web-ai-evals">github.com/swissspidy/web-ai-evals</a>.</p>
-  <ul>
+  <h1>web-ai-evals</h1>
+  <p class="lede">Evals for the AI that ships inside the browser.</p>
+  <p>Chrome and Edge ship language models behind web APIs: the Prompt API (Gemini Nano, Gemma 4, Phi-4-mini),
+    Summarizer, Writer, Rewriter and Translator. The browser is the only place those models run, and they change with
+    browser releases. web-ai-evals runs your dataset through them in real Chrome and Edge, scores the answers, and
+    tells you when a browser update changes them.</p>
+  <nav>
+    <a href="#getting-started">Getting started</a>
+    <a href="#reports">Reports</a>
+    <a href="#compared">How it compares</a>
+    <a href="https://github.com/swissspidy/web-ai-evals">GitHub</a>
+  </nav>
+
+  <h2>What it measures</h2>
+  <ul class="points">
+    <li><strong>Quality of built-in AI</strong> on your data: accuracy, ROUGE-L, chrF, JSON validity, an LLM judge or your own scorer.</li>
+    <li><strong>Drift across browser releases.</strong> Each run records browser, model and component versions, and checks that each Chrome channel is the latest release. <code>diff</code> and <code>nightly</code> flag when a new Chrome changes the model or its scores.</li>
+    <li><strong>Browser vs native.</strong> An open-weight model can be scored anywhere; what only the browser shows is whether its browser build keeps that quality. Pair a Transformers.js backend with the same weights run natively in Node and the report shows the gap.</li>
+    <li><strong>Speed in context:</strong> time to first token, latency, tokens/s and cold starts next to the quality scores.</li>
+  </ul>
+
+  <h2 id="getting-started">Getting started</h2>
+  <p>You need Node 24+ and Google Chrome. Gemini Nano needs a GPU with 4 GB+ of VRAM, or 16 GB of RAM and 4 CPU cores,
+    plus 22 GB of free disk space.</p>
+  <ol class="steps">
     <li>
-      <a href="2026-09-29-cpu/">Built-in AI vs in-page models</a>
+      <strong>Install and create a config</strong>
+<pre><code>npm install --save-dev web-ai-evals
+npx web-ai-evals init</code></pre>
+      This writes <code>evals.config.ts</code>:
+<pre><code>import { backend, defineConfig } from 'web-ai-evals';
+import { sentiment, summarization } from 'web-ai-evals/suites';
+
+export default defineConfig({
+  name: 'my-evals',
+  browsers: ['chrome'],
+  backends: [backend.promptApi(), backend.summarizer()],
+  suites: [
+    { ...sentiment, limit: 20 },
+    { ...summarization, limit: 6 },
+  ],
+});</code></pre>
+    </li>
+    <li>
+      <strong>Check what this machine can run</strong>
+<pre><code>npx web-ai-evals doctor</code></pre>
+      Lists each backend as available, downloadable or unavailable, with the reason, and whether Chrome is the latest
+      release of its channel. Without a GPU, add <code>presets: ['force-cpu']</code> to the browser.
+    </li>
+    <li>
+      <strong>Run</strong>
+<pre><code>npx web-ai-evals run</code></pre>
+      The first run downloads Gemini Nano into a persistent profile; later runs reuse it. Results go to
+      <code>results/&lt;runId&gt;.json</code> with an HTML report next to it.
+    </li>
+    <li>
+      <strong>Use your own data</strong>: a JSONL file with one <code>{"id", "input", "expected"}</code> per line, or examples inline:
+<pre><code>import { classification } from 'web-ai-evals/scorers';
+
+suites: [{
+  id: 'support-tickets',
+  dataset: './data/tickets.jsonl',
+  task: { type: 'classify', labels: ['billing', 'bug', 'feature-request'] },
+  scorers: [classification()],
+}],</code></pre>
+    </li>
+    <li>
+      <strong>Compare with an open-weight model and check its browser build</strong>
+<pre><code>npm install --save-dev @huggingface/transformers</code></pre>
+<pre><code>import { backend, withNativeReference } from 'web-ai-evals';
+
+backends: [
+  backend.promptApi(),
+  ...withNativeReference(
+    backend.transformers('onnx-community/Qwen2.5-0.5B-Instruct', { device: 'wasm', dtype: 'q4' }),
+  ),
+],</code></pre>
+      The report gets a <em>Browser vs reference</em> table: score difference, share of identical answers, and examples
+      that only fail in the browser.
+    </li>
+    <li>
+      <strong>Track Chrome releases</strong>
+<pre><code>browsers: ['chrome', 'chrome-beta', 'chrome-canary'],</code></pre>
+<pre><code>npx web-ai-evals run --require-latest
+npx web-ai-evals diff results/run.json --browsers chrome:chrome-canary</code></pre>
+      <code>--require-latest</code> skips a channel that is a major version behind and exits 3.
+      <code>web-ai-evals nightly</code> runs, diffs against the previous night and compares channels;
+      see <a href="https://github.com/swissspidy/web-ai-evals/blob/main/docs/self-hosted-runner.md">the self-hosted runner guide</a>.
+    </li>
+  </ol>
+  <p>Configuration, scorers, metrics and the CLI are documented in the
+    <a href="https://github.com/swissspidy/web-ai-evals#readme">README</a>.</p>
+
+  <h2 id="reports">Reports</h2>
+  <ul class="reports">
+    <li>
+      <a class="title" href="2026-09-29-cpu/">Built-in AI vs in-page models</a>
       <small>2026-09-29, updated 2026-10-09 · CPU-only Linux VM (Chrome 154) and Apple M4 Pro (Chrome 156) · Gemini Nano, Gemma 4, Summarizer and Translator APIs, Gemma 3 1B on Transformers.js WebGPU and WebLLM, Qwen2.5-0.5B on Transformers.js Wasm ·
         <a href="2026-09-29-cpu/full-report.html">full generated report</a> · run files: <a href="2026-09-29-cpu/run.json">CPU</a>, <a href="2026-09-29-cpu/run-m4pro-full.json">M4 Pro built-in</a>, <a href="2026-09-29-cpu/run-m4pro-gemma3.json">M4 Pro Transformers.js</a>, <a href="2026-09-29-cpu/run-m4pro-webllm.json">M4 Pro WebLLM</a>, WebLLM diagnostics (<a href="2026-09-29-cpu/run-m4pro-webllm-diag.json">window settings</a>, <a href="2026-09-29-cpu/run-m4pro-webllm-gemma2.json">Gemma 2 control</a>)</small>
     </li>
     <li>
-      <a href="nightly-example/report.html">Nightly drift check (example)</a>
+      <a class="title" href="nightly-example/report.html">Nightly drift check (example)</a>
       <small>Chrome Stable 154 vs Beta 155 · <a href="nightly-example/drift.html">diff against the previous night</a></small>
     </li>
   </ul>
+
+  <h2 id="compared">How it compares</h2>
+  <p>There are good browser AI <em>benchmarks</em>. They measure speed, and none of them call the built-in AI APIs.</p>
+  <div class="scroll">
+    <table>
+      <thead><tr><th>Project</th><th>Measures</th><th>Built-in AI</th><th>Answer quality</th></tr></thead>
+      <tbody>
+        <tr><td>web-ai-evals</td><td>Answer quality on your data, drift across browser releases, browser vs native; speed alongside</td><td>Yes</td><td>Yes</td></tr>
+        <tr><td><a href="https://github.com/GoogleChrome/webai-compute-benchmark">Web AI Compute Benchmark</a></td><td>Speedometer-style compute score for Transformers.js, LiteRT.js and Wasm workloads</td><td>No</td><td>No</td></tr>
+        <tr><td><a href="https://github.com/Sallamhamza/webai-bench">WebAI Bench</a></td><td>Crowdsourced speed and compatibility for WebLLM, Transformers.js and wllama</td><td>No</td><td>No</td></tr>
+        <tr><td><a href="https://github.com/huggingface/transformers.js-benchmarking">Transformers.js Benchmarking</a></td><td>Speed of Transformers.js models in browsers, Node, Bun and Deno</td><td>No</td><td>No</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>Use those for raw speed across many devices. Use web-ai-evals to find out whether a built-in model is good enough
+    for your feature, whether the next Chrome changes that, and whether an in-page model's browser build answers like
+    the original.</p>
 </main>
 </body>
 </html>

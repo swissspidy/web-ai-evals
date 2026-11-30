@@ -1,81 +1,82 @@
 # web-ai-evals
 
-**Run and compare LLM evals inside real browsers.**
+**Evals for the AI that ships inside the browser.**
 
-Web AI runs in the browser: built-in AI in Chrome and Edge (Prompt API,
-Summarizer, Writer, Rewriter, Translator, Classifier), WebLLM, and
-Transformers.js on WebGPU and Wasm. Quality and speed depend on the browser,
-the backend, quantization and the hardware, and built-in models change
-silently with browser updates.
+Chrome and Edge ship language models behind web APIs: the Prompt API (Gemini
+Nano, Gemma 4, Phi-4-mini), Summarizer, Writer, Rewriter and Translator. The
+browser is the only place those models run, and they change with browser
+releases. web-ai-evals launches Chrome or Edge with Playwright, runs your
+dataset through them, scores the answers, and tells you when a browser
+update changes them.
 
-web-ai-evals launches Chrome or Edge with Playwright, runs your JSONL dataset
-through each backend inside a page, and measures quality next to
-browser-only metrics: time to first token, tokens per second, cold start,
-model downloads. Each run records the full environment (browser version,
-built-in model version, GPU, flags), so results stay comparable and drift is
-visible.
+It also runs open-weight models in the page (Transformers.js, WebLLM), and
+can run the same Transformers.js model natively in Node as a reference, so
+you can see whether the browser build keeps the model's quality. Time to
+first token, latency, tokens/s and cold starts are measured alongside.
 
-## Install
+## Getting started
 
-Requires Node 24+ (for TypeScript config files) and Google Chrome or
-Microsoft Edge.
+Requires Node 24+ and Google Chrome (or Microsoft Edge).
 
 ```sh
 npm install --save-dev web-ai-evals
+npx web-ai-evals init     # writes evals.config.ts
+npx web-ai-evals doctor   # what can this machine run? is Chrome the latest release?
+npx web-ai-evals run      # writes results/<runId>.json and .html
 ```
-
-## Use
 
 ```ts
 // evals.config.ts
-import { defineConfig } from 'web-ai-evals';
+import { backend, defineConfig, withNativeReference } from 'web-ai-evals';
 import { classification } from 'web-ai-evals/scorers';
+import { sentiment } from 'web-ai-evals/suites';
 
 export default defineConfig({
-  name: 'sentiment',
-  browsers: ['chrome'],
+  name: 'my-evals',
+  browsers: ['chrome', 'chrome-canary'],
   backends: [
-    { id: 'gemini-nano', kind: 'prompt-api' },
-    { id: 'qwen-wasm', kind: 'transformers', model: 'onnx-community/Qwen2.5-0.5B-Instruct', device: 'wasm', dtype: 'q4' },
+    backend.promptApi(), // Gemini Nano
+    backend.summarizer(),
+    // Needs @huggingface/transformers: the model in the page, plus the same weights natively in Node.
+    ...withNativeReference(backend.transformers('onnx-community/Qwen2.5-0.5B-Instruct', { device: 'wasm', dtype: 'q4' })),
   ],
   suites: [
+    { ...sentiment, limit: 30 }, // a bundled example suite
     {
-      id: 'sentiment',
-      dataset: './sentiment.jsonl', // {"id", "input", "expected"} per line
-      task: { type: 'classify', labels: ['positive', 'negative', 'neutral'] },
+      id: 'tickets',
+      dataset: './tickets.jsonl', // {"id", "input", "expected"} per line, or an array of examples
+      task: { type: 'classify', labels: ['billing', 'bug', 'feature-request'] },
       scorers: [classification()],
     },
   ],
 });
 ```
 
-```sh
-npx web-ai-evals doctor --config evals.config.ts   # what can this machine run?
-npx web-ai-evals run --config evals.config.ts      # writes results/<runId>.json and .html
-```
-
 The CLI also has `report` (merge runs from several machines), `diff` (flag
-model, score and latency changes between runs or browser channels), `nightly`,
-`rescore` and `serve`.
+model, score and latency changes between runs or browser channels),
+`nightly`, `rescore` and `serve`. `--require-latest` skips any Chrome
+channel that is a major version behind its latest release.
 
 ## Entry points
 
 | Import | Contents |
 |---|---|
-| `web-ai-evals` | `defineConfig`, `runEvals`, `BrowserSession` (run requests in a browser from your own code), types |
+| `web-ai-evals` | `defineConfig`, `backend.*`, `withNativeReference`, `runEvals`, `BrowserSession` (run requests in a browser from your own code), `computeParity`, types |
 | `web-ai-evals/scorers` | `exactMatch`, `contains`, `regex`, `rougeL`, `chrF`, `jsonValid`, `jsonSchema`, `jsonFieldMatch`, `classification`, `embeddingSimilarity`, `llmJudge`, `custom` |
+| `web-ai-evals/suites` | Example suites with their data (CC0-1.0): `sentiment`, `summarization`, `extraction`, `translation`, `allSuites` |
 | `web-ai-evals/report` | HTML reports, run diffs, Markdown summaries |
 | `web-ai-evals/promptfoo` | A [promptfoo](https://www.promptfoo.dev) provider: `id: file://node_modules/web-ai-evals/dist/promptfoo/provider.js` |
 
-`embeddingSimilarity` uses `@huggingface/transformers` in Node by default;
-install it if you use that scorer, or pass your own `embed` function.
+`embeddingSimilarity` and native Transformers.js backends use
+`@huggingface/transformers` in Node; install it if you use them.
 
 ## Documentation
 
-Backends, browser presets, metrics, example datasets and reports:
+Getting started, backends, browser presets, metrics and reports:
+[swissspidy.github.io/web-ai-evals](https://swissspidy.github.io/web-ai-evals/) and
 [github.com/swissspidy/web-ai-evals](https://github.com/swissspidy/web-ai-evals#readme).
 
 ## License
 
-Apache-2.0. Models are downloaded from their publishers at run time and keep
-their own terms.
+Apache-2.0. The example suites' data is CC0-1.0. Models are downloaded from
+their publishers at run time and keep their own terms.
