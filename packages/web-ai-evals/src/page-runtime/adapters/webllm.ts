@@ -91,8 +91,6 @@ export const webllmAdapter: BackendAdapter = {
           const steps: { token: string; logprob: number; top: [string, number][] }[] = [];
           for await (const chunk of stream) {
             const choice = chunk.choices[0];
-            // WebLLM streams one chunk per decode step; the final usage chunk has no choices.
-            if (choice) rctx.onToken?.();
             const delta = choice?.delta?.content ?? '';
             if (delta) {
               output += delta;

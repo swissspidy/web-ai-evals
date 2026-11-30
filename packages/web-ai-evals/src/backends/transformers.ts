@@ -1,4 +1,5 @@
 import { matchLabel, renderPrompt, type BackendSpec } from '../core/index.js';
+import { stripReasoning } from './execute.js';
 import type { LoadContext, LoadedBackend } from './types.js';
 
 /**
@@ -126,6 +127,8 @@ export async function createTransformersBackend(
           const res = await pipe(renderPrompt(task, input), genOptions);
           output = res[0].generated_text;
         }
+        // Drop reasoning first, so a label mentioned while thinking isn't taken as the answer.
+        output = stripReasoning(output);
         if (task.type === 'classify' && input.labels) output = matchLabel(output, input.labels) ?? output;
         // The token callback counts every generated token, EOS included.
         return { output, outputTokens: tokens || undefined, tokenCountSource: tokens ? 'reported' : undefined };

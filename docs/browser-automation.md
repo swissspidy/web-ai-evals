@@ -190,9 +190,11 @@ stay separate in reports and diffs.
     translation process dies.
   - One fresh-browser call out of about ten succeeded. Not reproducible, so
     not a fix.
-  - Chrome 154 translated fine on the same kind of VM, so the likely cause is
-    the container (root, no sandbox) rather than Chrome 158; a run on a normal
-    desktop (`scripts/run-mac-benchmarks.sh`) settles it.
+  - The cause is unknown. Chrome 154 translated fine on the same kind of VM,
+    and the container runs Chrome as root without its sandbox, but neither
+    pins it down. A run on a desktop (`scripts/run-mac-benchmarks.sh`) adds
+    another data point; it changes the OS and hardware too, so it can't
+    isolate the cause on its own.
 
 ## WebLLM: Gemma 3 1B on 0.2.85
 

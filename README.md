@@ -296,7 +296,7 @@ Recorded for each example:
 - **total latency**
 - **tokens/second**: decode rate after the first output. The tokens and the
   interval come from the same events: per-token callbacks where the backend
-  has them (Transformers.js, WebLLM), otherwise text chunks with the tokens
+  has them (Transformers.js), otherwise text chunks with the tokens
   already in the first chunk left out, so a streamer that buffers tokens
   before its first text doesn't inflate the rate. `tokensPerSecondBasis` says
   whether tokens or only chunks were counted, and `tokenCountSource` whether

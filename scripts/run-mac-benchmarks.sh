@@ -6,7 +6,7 @@
 #   scripts/run-mac-benchmarks.sh               # everything, full suites
 #   scripts/run-mac-benchmarks.sh --limit 20    # quick pass: first 20 examples per suite
 #   scripts/run-mac-benchmarks.sh --browsers chrome,edge
-#   scripts/run-mac-benchmarks.sh --resume reports/<dir>/run.json   # continue an interrupted run
+#   scripts/run-mac-benchmarks.sh --resume reports/<dir>/<runId>.json   # continue an interrupted run (the script prints the command)
 #
 # What it does:
 #   1. Checks Node 24+, pnpm, Google Chrome, and Microsoft Edge (any channel,
@@ -97,18 +97,44 @@ fi
 if [ -z "$BROWSERS" ]; then
   BROWSERS="chrome,chrome-gemma4"
   [ "$HAVE_EDGE" = 1 ] && BROWSERS="$BROWSERS,edge"
+elif [ "$HAVE_EDGE" = 0 ] && [[ ",$BROWSERS," == *",edge,"* ]]; then
+  # An explicit --browsers list can't include an Edge that isn't installed.
+  BROWSERS=$(printf '%s' ",$BROWSERS," | sed 's/,edge,/,/g; s/^,//; s/,$//')
+  warn "Edge is not installed: running only $BROWSERS"
 fi
+[ -n "$BROWSERS" ] || die "no browsers left to run"
 
 CHIP=$(sysctl -n machdep.cpu.brand_string 2>/dev/null | sed 's/^Apple //; s/ /-/g' | tr '[:upper:]' '[:lower:]')
 CHIP=${CHIP:-mac}
 DATE=$(date +%Y-%m-%d)
-OUT="reports/${DATE}-${CHIP}"
-BRANCH="bench/${DATE}-${CHIP}"
 PROFILES="$HOME/.cache/web-ai-evals/profiles"
 
-if [ -n "$(git status --porcelain -- . ':!results')" ]; then
+# Tracked changes would end up mixed into the results commit; untracked files (e.g. the
+# report folder of an interrupted run) don't, so they don't block the run.
+if [ -n "$(git status --porcelain --untracked-files=no)" ]; then
   die "the working tree has uncommitted changes; commit or stash them first"
 fi
+
+branch_exists() {
+  git show-ref --verify --quiet "refs/heads/$1" || git ls-remote --exit-code --heads origin "$1" >/dev/null 2>&1
+}
+if [ -n "$RESUME" ]; then
+  # Resume into the run's own folder; its branch is created at the end if it doesn't exist yet.
+  OUT=$(dirname "$RESUME")
+  BRANCH="bench/$(basename "$OUT")"
+else
+  # A second run on the same day (e.g. a full run after --limit 20) gets its own folder and branch.
+  BASE="${DATE}-${CHIP}"
+  NAME="$BASE"
+  N=2
+  while [ -e "reports/$NAME" ] || branch_exists "bench/$NAME"; do
+    NAME="${BASE}-${N}"
+    N=$((N + 1))
+  done
+  OUT="reports/$NAME"
+  BRANCH="bench/$NAME"
+fi
+echo "Results go to $OUT, branch $BRANCH"
 git fetch --quiet origin main || warn "could not fetch origin/main"
 if [ "$(git rev-list --count HEAD..origin/main 2>/dev/null || echo 0)" != 0 ]; then
   warn "this checkout is behind origin/main; consider 'git pull' first"
@@ -140,6 +166,15 @@ pnpm build
 mkdir -p "$OUT"
 export WAE_BROWSERS="$BROWSERS"
 [ -n "$LIMIT" ] && export WAE_LIMIT="$LIMIT"
+# The run file is written straight into the report folder, so an interrupted run resumes from there.
+export WAE_OUT_DIR="$PWD/$OUT"
+resume_hint() {
+  local partial
+  partial=$(ls -t "$OUT"/*.json 2>/dev/null | grep -v '/run\.json$' | head -1 || true)
+  [ -n "$partial" ] && printf '\nInterrupted. Continue with:\n  scripts/run-mac-benchmarks.sh --resume %s\n' "$partial"
+  exit 130
+}
+trap resume_hint INT TERM
 
 say "doctor (also saved to $OUT/doctor.txt)"
 pnpm -s wae doctor --config showcase.config.ts 2>&1 | tee "$OUT/doctor.txt"
@@ -151,12 +186,16 @@ set +e
 pnpm -s wae run "${RUN_ARGS[@]}" 2>&1 | tee "$OUT/run.log"
 STATUS=${PIPESTATUS[0]}
 set -e
+PARTIAL=$(ls -t "$OUT"/*.json 2>/dev/null | grep -v '/run\.json$' | head -1 || true)
 if [ "$STATUS" = 3 ]; then
   die "a Chrome channel is a major version behind its latest release. Update it (chrome://settings/help) and run this again."
 fi
 RESULTS=$(grep -Eo 'results: .*\.json' "$OUT/run.log" | tail -1 | sed 's/^results: //')
-[ -n "$RESULTS" ] && [ -f "$RESULTS" ] || die "the run did not write a results file (exit $STATUS); see $OUT/run.log"
-[ "$RESULTS" = "$OUT/run.json" ] || cp "$RESULTS" "$OUT/run.json"
+if [ -z "$RESULTS" ] || [ ! -f "$RESULTS" ]; then
+  [ -n "$PARTIAL" ] && die "the run stopped early (exit $STATUS). Continue it with: scripts/run-mac-benchmarks.sh --resume $PARTIAL"
+  die "the run did not write a results file (exit $STATUS); see $OUT/run.log"
+fi
+[ "$RESULTS" -ef "$OUT/run.json" ] || mv "$RESULTS" "$OUT/run.json"
 
 # --- 4. Reports and commit --------------------------------------------------
 
@@ -165,7 +204,11 @@ TITLE="Built-in AI vs in-page models ($(sysctl -n machdep.cpu.brand_string 2>/de
 pnpm -s wae report "$OUT/run.json" --out "$OUT/index.html" --title "$TITLE"
 pnpm -s wae report "$OUT/run.json" --markdown --out "$OUT/summary.md"
 
-git checkout -b "$BRANCH"
+if git show-ref --verify --quiet "refs/heads/$BRANCH"; then
+  git checkout "$BRANCH"
+else
+  git checkout -b "$BRANCH"
+fi
 git add "$OUT"
 git commit -m "Add showcase results from ${CHIP} (${DATE})"
 

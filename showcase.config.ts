@@ -69,5 +69,6 @@ export default defineConfig({
     ),
   ],
   suites: allSuites.map((s) => ({ ...s, limit: process.env.WAE_LIMIT ? Number(process.env.WAE_LIMIT) : undefined })),
-  run: { timeoutMs: 180_000, retries: 1 },
+  // WAE_OUT_DIR: where run files go (scripts/run-mac-benchmarks.sh points it at the report folder).
+  run: { timeoutMs: 180_000, retries: 1, ...(process.env.WAE_OUT_DIR ? { outDir: process.env.WAE_OUT_DIR } : {}) },
 });
