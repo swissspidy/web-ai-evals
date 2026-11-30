@@ -165,11 +165,11 @@ answers like the original.
 
 | Backend | Adapter | Verified end to end |
 |---|---|---|
-| Prompt API (Gemini Nano, Chrome) | `prompt-api` | ✅ Chrome 154 Stable, Linux, CPU backend; Chrome 155–156, macOS, Apple M4 Pro GPU |
+| Prompt API (Gemini Nano, Chrome) | `prompt-api` | ✅ Chrome 158 Stable (latest, 2026-11-30) and 154, Linux, CPU backend; Chrome 155–156, macOS, Apple M4 Pro GPU |
 | Prompt API (Phi-4-mini, Edge) | `prompt-api` | ⚠️ needs Edge Dev/Canary on Windows/macOS with a GPU |
 | Prompt API (Gemma 4 2B, Chrome flag) | `prompt-api` + `gemma4` preset | ✅ Chrome 155–156, macOS, Apple M4 Pro GPU; crashes without a GPU ([details](docs/browser-automation.md#gemma-4-as-the-built-in-model)) |
-| Summarizer / Writer / Rewriter | `summarizer`, `writer`, `rewriter` | ✅ Summarizer on Chrome 154 (see the known issue with `plain-text`); Writer and Rewriter need the `writing-apis` flag preset |
-| Translator | `translator` | ✅ Chrome 154 (fails on first use until Chrome installs the translation runtime; the runner retries — [details](docs/browser-automation.md#known-api-issues-seen-during-runs-chrome-154-stable-linux-cpu-backend)) |
+| Summarizer / Writer / Rewriter | `summarizer`, `writer`, `rewriter` | ✅ Summarizer on Chrome 158 and 154 (the `plain-text` issue from 154 is fixed in 158); Writer and Rewriter need the `writing-apis` flag preset |
+| Translator | `translator` | ✅ Chrome 154 (fails on first use until Chrome installs the translation runtime; the runner retries — [details](docs/browser-automation.md#known-api-issues-seen-during-runs-chrome-154-stable-linux-cpu-backend)); ⚠️ Chrome 158 on the CPU-only Linux VM: `create()` succeeds but every `translate()` fails with `UnknownError`, not yet reproduced elsewhere |
 | Classifier (WebAI Studio extension polyfill) | `classifier` | ⚠️ needs the extension installed in the profile |
 | WebLLM | `webllm` | ⚠️ runs on Chrome 156, macOS, Apple M4 Pro GPU, but Gemma 3 1B only loads with `chatOpts: { sliding_window_size: -1 }` on WebLLM 0.2.85 and then returns empty answers for most summaries, a fault in WebLLM's Gemma 3 build ([details](docs/browser-automation.md#webllm-gemma-3-1b-on-0285)); SwiftShader loses the device |
 | Transformers.js WebGPU | `transformers` + `device: webgpu` | ✅ Chrome 156, macOS, Apple M4 Pro GPU (Gemma 3 1B q4f16); needs a WebGPU adapter with `shader-f16` |
@@ -367,6 +367,23 @@ Chrome installed.
   - Canary 156 couldn't install Nano here: Chrome requires 20 GB free, and
     `doctor` shows that reason. Example output:
     [`reports/nightly-example`](reports/nightly-example).
+- **Chrome 158 refresh (2026-11-30):** the full built-in suites on Chrome
+  158.0.8127.88 Stable, the latest release that day (`doctor` and the run
+  both confirmed it), CPU backend:
+  [report](https://swissspidy.github.io/web-ai-evals/2026-11-30-chrome158-cpu/)
+  ([run file](reports/2026-11-30-chrome158-cpu/run.json)). Same Gemini Nano
+  (v3Nano 2025.08.14.1358) as on Chrome 154. On the examples both runs
+  share:
+  - Gemini Nano: sentiment 0.917 vs 0.900 (59 of 60 answers identical),
+    extraction 1.000 both, translation chrF 0.876 vs 0.860, summaries
+    ROUGE-L 0.314 vs 0.319. Median latency 1.06 s vs 1.35 s on sentiment.
+  - The **Summarizer API** improved from ROUGE-L 0.143 to 0.317 and from 27 s
+    to 7 s per summary: Chrome 154 returned Markdown articles in
+    `plain-text` mode; Chrome 158 returns plain one-sentence summaries.
+  - The **Translator API** failed every example (see the status table).
+  - On the full suites: sentiment 0.900 (300), extraction field accuracy
+    0.973 (150), translation chrF 0.772 (200), summaries ROUGE-L 0.300 (60);
+    Summarizer 0.317.
 - **Milestone 4:** promptfoo 0.123 → provider → Chrome → Gemini Nano,
   [`nano-smoke.yaml`](examples/promptfoo/nano-smoke.yaml)
   passes 3/3. The Harbor assessment is in [docs/harbor.md](docs/harbor.md).
@@ -419,7 +436,8 @@ Headline results:
 - Gemini Nano is 2–9× faster on CPU.
 - Chrome's Translator API matches Gemini Nano on translation (chrF 0.854 vs
   0.860) at 20 ms per sentence instead of 1.8 s.
-- Chrome's Summarizer API misbehaves with `format: "plain-text"`.
+- Chrome's Summarizer API misbehaves with `format: "plain-text"` (fixed in
+  Chrome 158, see the [Chrome 158 refresh](#verification-log)).
 - On the M4 Pro, Gemma 4 is worse than Gemini Nano at sentiment (0.867 vs
   0.940), all of it on the hard sarcasm and negation items, and level on
   summaries, extraction and translation. Nano reaches the first token sooner
