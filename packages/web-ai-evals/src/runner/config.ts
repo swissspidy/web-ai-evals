@@ -140,6 +140,13 @@ export function resolveConfig(config: EvalConfig, baseDir: string): ResolvedConf
     if ((b.runtime === 'node' || b.runtime === 'bun') && b.kind !== 'transformers' && b.kind !== 'mock') {
       throw new Error(`backend "${b.id}": runtime "${b.runtime}" supports the transformers and mock kinds, not "${b.kind}"`);
     }
+    // Checked before anything runs: a spec is saved in the run file, unavailable cells included.
+    if (b.options && 'apiKey' in b.options) {
+      throw new Error(`backend "${b.id}": put the API key in an environment variable (options.apiKeyEnv names it), not in options: options are saved in the run file`);
+    }
+    if ((b.kind === 'cloud') !== (b.runtime === 'cloud')) {
+      throw new Error(`backend "${b.id}": the cloud kind runs in the "cloud" runtime, and only it does (use backend.claude(), backend.gemini() or backend.openai())`);
+    }
   }
   for (const s of config.suites) {
     for (const id of s.backends ?? []) if (!backendIds.has(id)) throw new Error(`suite "${s.id}" references unknown backend "${id}"`);

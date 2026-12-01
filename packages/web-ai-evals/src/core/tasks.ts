@@ -16,6 +16,7 @@ export const BACKEND_TASKS: Record<BackendKind, readonly TaskType[]> = {
   decision: ['decide', 'classify'],
   webllm: GENERAL,
   transformers: GENERAL,
+  cloud: GENERAL,
   mock: GENERAL,
 };
 

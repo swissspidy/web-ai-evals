@@ -229,7 +229,11 @@ async function main(argv: string[]): Promise<number> {
         for (const runtime of NATIVE_RUNTIMES.filter((rt) => config.backends.some((b) => b.runtime === rt) && (!only || only.includes(rt)))) {
           const native = new NativeSession(undefined, runtime);
           const exe = runtimeExecutable(runtime);
-          console.log(`\n${runtime} — ${exe ? `${runtime === 'bun' ? 'Bun' : 'Node.js'} (${exe})` : 'not installed'} (native reference backends)`);
+          console.log(
+            runtime === 'cloud'
+              ? `\ncloud — cloud APIs, called from Node.js (${exe})`
+              : `\n${runtime} — ${exe ? `${runtime === 'bun' ? 'Bun' : 'Node.js'} (${exe})` : 'not installed'} (native reference backends)`,
+          );
           for (const suite of config.suites) {
             for (const spec of config.backends.filter((b) => b.runtime === runtime && (!suite.backends || suite.backends.includes(b.id)))) {
               const a = await native.availability(spec, suite.task);

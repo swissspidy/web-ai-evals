@@ -7,7 +7,8 @@ import { transformersAdapter } from './transformers.js';
 import type { BackendAdapter } from './types.js';
 import { webllmAdapter } from './webllm.js';
 
-export const adapters: Record<BackendKind, BackendAdapter> = {
+/** In-page adapters. Cloud backends run outside the page (runtime "cloud"). */
+export const adapters: Partial<Record<BackendKind, BackendAdapter>> = {
   'prompt-api': promptApiAdapter,
   summarizer: summarizerAdapter,
   writer: writerAdapter,

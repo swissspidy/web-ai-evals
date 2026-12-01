@@ -140,6 +140,9 @@ tasks it serves is in the <a href="backends.html">backend reference</a>.</p>
 <tr><td><code>backend.classifier(opts?)</code></td><td><code>classifier</code></td><td>The Classifier API polyfill from the WebAI Studio extension</td></tr>
 <tr><td><code>backend.webllm(model, opts?)</code></td><td><code>webllm</code></td><td>WebLLM (MLC) on WebGPU, e.g. <code>webllm('gemma-2-2b-it-q4f16_1-MLC')</code></td></tr>
 <tr><td><code>backend.transformers(model, opts?)</code></td><td><code>transformers</code></td><td>Transformers.js, e.g. <code>transformers('onnx-community/Qwen3-0.6B-ONNX', { device: 'wasm' })</code></td></tr>
+<tr><td><code>backend.claude(model, opts?)</code></td><td><code>cloud</code></td><td>Claude through the Anthropic API, e.g. <code>claude('claude-opus-5-5', { effort: 'low' })</code>. See <a href="backends.html#cloud-models">Cloud models</a></td></tr>
+<tr><td><code>backend.gemini(model, opts?)</code></td><td><code>cloud</code></td><td>A Gemini model through the Gemini API</td></tr>
+<tr><td><code>backend.openai(model, opts?)</code></td><td><code>cloud</code></td><td>An OpenAI-compatible Chat Completions API (<code>baseUrl</code> for other providers and local servers)</td></tr>
 <tr><td><code>backend.mock(opts?)</code></td><td><code>mock</code></td><td>Deterministic fake backend for tests and dry runs</td></tr>
 </tbody>
 </table>
@@ -378,7 +381,8 @@ an existing run without launching a browser, run <code>web-ai-evals rescore</cod
 <tr><td><code>WAE_CHROMIUM_EXECUTABLE</code></td><td>Chromium binary for the <code>chromium</code> channel</td></tr>
 <tr><td><code>WAE_NO_VERSION_CHECK=1</code></td><td>Skip the latest-release check</td></tr>
 <tr><td><code>HTTPS_PROXY</code></td><td>Passed to the browser as its proxy unless <code>proxy: false</code></td></tr>
-<tr><td><code>ANTHROPIC_API_KEY</code>, <code>OPENAI_API_KEY</code></td><td>Keys for <a href="scorers.html#llmjudge"><code>llmJudge</code></a> (the variable name is configurable)</td></tr>
+<tr><td><code>ANTHROPIC_API_KEY</code>, <code>OPENAI_API_KEY</code></td><td>Keys for <a href="scorers.html#llmjudge"><code>llmJudge</code></a> and the <a href="backends.html#cloud-models">cloud backends</a> (the variable name is configurable)</td></tr>
+<tr><td><code>GEMINI_API_KEY</code> (or <code>GOOGLE_API_KEY</code>)</td><td>Key for <code>backend.gemini()</code></td></tr>
 <tr><td><code>GITHUB_STEP_SUMMARY</code>, <code>GITHUB_OUTPUT</code></td><td>In GitHub Actions, <code>run</code>, <code>diff</code> and <code>nightly</code> append a Markdown summary to the job summary, and <code>nightly</code> writes <code>run-file=&lt;path&gt;</code> to the step outputs</td></tr>
 <tr><td><code>DEBUG</code></td><td>Print stack traces for CLI errors; <code>DEBUG=pw:browser</code> shows Chrome's stderr</td></tr>
 </tbody>
