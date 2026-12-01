@@ -156,7 +156,27 @@ JSON schema; it answers &quot;urgent&quot; better and frustration worse).</li>
 2.15 GB, over the browser's 2 GB buffer limit; the showcase now uses
 q4f16); Phi-4-mini (Edge reported the Prompt API as available, then
 couldn't create a session); the Decisions API's <code>language-model</code> backend
-(unavailable on the Mac's GPU model; it ran on the CPU backend in Linux).</li>
+(unavailable on the Mac's GPU model; it runs with <code>force-cpu</code>, see below).</li>
+</ul></li>
+<li><p><strong>Decisions API on the M4 Pro's CPU backend (2026-12-01):</strong> the
+<code>language-model</code> backend, which reports <code>unavailable</code> while the on-device
+model runs on the GPU, runs with the <code>force-cpu</code> preset (Chrome
+159.0.8154.34):
+<a href="https://swissspidy.github.io/web-ai-evals/2026-12-01-m4-pro-decisions-cpu/">report</a>
+(<a href="../2026-12-01-m4-pro-decisions-cpu/run.json">run file</a>).</p>
+<div class="scroll">
+<table>
+<thead><tr><th><code>language-model</code> backend</th><th>Sentiment</th><th>Triage</th><th>Category</th><th>Urgent</th><th>Frustration (exact / MAE)</th><th>Median latency (triage / sentiment)</th></tr></thead>
+<tbody>
+<tr><td>Apple M4 Pro, CPU backend</td><td>0.897</td><td>0.617</td><td>0.717</td><td>0.900</td><td>0.233 / 1.00</td><td>2.0 s / 0.74 s</td></tr>
+<tr><td>Linux VM (4 cores), CPU backend</td><td>0.903</td><td>0.628</td><td>0.767</td><td>0.900</td><td>0.217 / 0.96</td><td>4.4 s / 1.7 s</td></tr>
+</tbody>
+</table>
+</div>
+<ul>
+<li>Same quality on both machines, about twice as fast on the M4 Pro.</li>
+<li>Still overconfident: mean confidence 0.91, expected calibration error
+0.30 (Linux: 0.90 and 0.27).</li>
 </ul></li>
 <li><p><strong>Milestone 4:</strong> promptfoo 0.123 → provider → Chrome → Gemini Nano,
 <a href="https://github.com/swissspidy/web-ai-evals/blob/main/examples/promptfoo/nano-smoke.yaml"><code>nano-smoke.yaml</code></a>

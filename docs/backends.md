@@ -132,7 +132,9 @@ confidence per question. In Chrome 158 it is behind
   descriptions).
 - `backend.decisionModel({ backend })` picks the DevTrial backend:
   `'embedding-gemma-v1'` (the default) or `'language-model'` (the options
-  scored by the Prompt API's model).
+  scored by the Prompt API's model). In Chrome 158–159 the `language-model`
+  backend only runs on Chrome's CPU backend: with the on-device model on the
+  GPU it reports `unavailable`, so add the `force-cpu` preset.
 - The structured result is kept in `extra.decision`, so the
   [`decisions` scorer](scorers.md#decisions) can measure calibration.
 
@@ -207,7 +209,7 @@ in headless Chromium.
 | Summarizer / Writer / Rewriter | `summarizer`, `writer`, `rewriter` | ✅ Summarizer on Chrome 158 and 154 (the `plain-text` issue from 154 is fixed in 158); Writer and Rewriter need the `writing-apis` flag preset |
 | Translator | `translator` | ✅ Chrome 154 (fails on first use until Chrome installs the translation runtime; the runner retries — [details](browser-automation.md#known-api-issues-seen-during-runs-chrome-154-stable-linux-cpu-backend)); ⚠️ Chrome 158 on the CPU-only Linux VM: `create()` succeeds but every `translate()` fails with `UnknownError`, ✅ Chrome 159 on an Apple M4 Pro (chrF 0.812) |
 | Classifier (WebAI Studio extension polyfill) | `classifier` | ⚠️ needs the extension installed in the profile |
-| Decisions API (`DecisionModel`) | `decision` + `decisions` preset | ✅ Chrome 158 Stable, Linux, CPU backend: `embedding-gemma-v1` and `language-model` (Gemini Nano) backends ([results](../reports/2026-11-30-decisions-cpu/run.json)); Chrome 159, Apple M4 Pro: `embedding-gemma-v1` (`language-model` reports unavailable there) |
+| Decisions API (`DecisionModel`) | `decision` + `decisions` preset | ✅ Chrome 158 Stable, Linux, CPU backend: `embedding-gemma-v1` and `language-model` (Gemini Nano) backends ([results](../reports/2026-11-30-decisions-cpu/run.json)); Chrome 159, Apple M4 Pro: `embedding-gemma-v1` on the GPU, and `language-model` with the `force-cpu` preset ([results](../reports/2026-12-01-m4-pro-decisions-cpu/run.json); it reports unavailable on the GPU) |
 | Multi-Token Prediction (Gemma 4) | `mtp` preset | ✅ Chrome 159, Apple M4 Pro: 1.5–1.9× faster decoding at the same quality ([diff](../reports/2026-11-30-m4-pro-2/mtp.md)); needs Gemma 4, so a GPU |
 | WebLLM | `webllm` | ✅ Chrome 159, macOS, Apple M4 Pro GPU: Gemma 4 E2B and Qwen3 1.7B (WebLLM 0.2.88) on every suite. ⚠️ Earlier, on Chrome 156, Gemma 3 1B only loaded with `chatOpts: { sliding_window_size: -1 }` on WebLLM 0.2.85 and then returned empty answers for most summaries, a fault in WebLLM's Gemma 3 build ([details](browser-automation.md#webllm-gemma-3-1b-on-0285)); SwiftShader loses the device |
 | Transformers.js WebGPU | `transformers` + `device: webgpu` | ✅ Chrome 156, macOS, Apple M4 Pro GPU (Gemma 3 1B q4f16); needs a WebGPU adapter with `shader-f16`; no single model file can exceed 2 GB (Qwen3 1.7B q4 can't load; use q4f16) |

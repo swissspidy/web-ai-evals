@@ -116,7 +116,22 @@ Chrome installed.
     2.15 GB, over the browser's 2 GB buffer limit; the showcase now uses
     q4f16); Phi-4-mini (Edge reported the Prompt API as available, then
     couldn't create a session); the Decisions API's `language-model` backend
-    (unavailable on the Mac's GPU model; it ran on the CPU backend in Linux).
+    (unavailable on the Mac's GPU model; it runs with `force-cpu`, see below).
+- **Decisions API on the M4 Pro's CPU backend (2026-12-01):** the
+  `language-model` backend, which reports `unavailable` while the on-device
+  model runs on the GPU, runs with the `force-cpu` preset (Chrome
+  159.0.8154.34):
+  [report](https://swissspidy.github.io/web-ai-evals/2026-12-01-m4-pro-decisions-cpu/)
+  ([run file](../reports/2026-12-01-m4-pro-decisions-cpu/run.json)).
+
+  | `language-model` backend | Sentiment | Triage | Category | Urgent | Frustration (exact / MAE) | Median latency (triage / sentiment) |
+  |---|---|---|---|---|---|---|
+  | Apple M4 Pro, CPU backend | 0.897 | 0.617 | 0.717 | 0.900 | 0.233 / 1.00 | 2.0 s / 0.74 s |
+  | Linux VM (4 cores), CPU backend | 0.903 | 0.628 | 0.767 | 0.900 | 0.217 / 0.96 | 4.4 s / 1.7 s |
+
+  - Same quality on both machines, about twice as fast on the M4 Pro.
+  - Still overconfident: mean confidence 0.91, expected calibration error
+    0.30 (Linux: 0.90 and 0.27).
 - **Milestone 4:** promptfoo 0.123 → provider → Chrome → Gemini Nano,
   [`nano-smoke.yaml`](../examples/promptfoo/nano-smoke.yaml)
   passes 3/3. The Harbor assessment is in [docs/harbor.md](harbor.md).

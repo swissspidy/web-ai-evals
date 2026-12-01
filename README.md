@@ -222,7 +222,10 @@ every run. The latest:
 - **[Decisions API](https://swissspidy.github.io/web-ai-evals/2026-11-30-decisions-cpu/)**
   (Chrome 158, CPU): EmbeddingGemma answers in ~90 ms but well below the
   Prompt API on multi-question triage (0.49 vs 0.72); on single-label
-  sentiment the `language-model` backend matches the Prompt API (0.903).
+  sentiment the `language-model` backend matches the Prompt API (0.903). That
+  backend needs Chrome's CPU backend (`force-cpu`): on an Apple M4 Pro it is
+  unavailable on the GPU and scores the same on the CPU
+  ([report](https://swissspidy.github.io/web-ai-evals/2026-12-01-m4-pro-decisions-cpu/)).
 - **[Chrome 158 Stable](https://swissspidy.github.io/web-ai-evals/2026-11-30-chrome158-cpu/)**
   (CPU): the same Gemini Nano as Chrome 154, and the Summarizer's
   `plain-text` problem fixed (ROUGE-L 0.143 → 0.317).

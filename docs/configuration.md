@@ -320,7 +320,7 @@ import { decisions } from 'web-ai-evals/scorers';
 `backend.decisionModel()` answers it with `DecisionModel` (in Chrome 158 behind
 the `decisions` preset). Its `backend` option picks `'embedding-gemma-v1'` (the
 default) or `'language-model'` (the options scored by the built-in language
-model). The Prompt API, WebLLM and Transformers.js answer the same questions
+model; in Chrome 158–159 it needs the `force-cpu` preset). The Prompt API, WebLLM and Transformers.js answer the same questions
 as JSON, constrained to the options where the runtime supports it, so one
 dataset compares single-pass decisions with generation. `DecisionModel` also
 serves `classify` tasks, as one choice question over the labels. The bundled
