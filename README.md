@@ -182,9 +182,10 @@ answers like the original.
 
 Gemini Nano, Gemma 4 and the Summarizer, Translator and Decisions APIs are
 verified end to end in Chrome 154 to 159, on a CPU-only Linux VM and on an
-Apple M4 Pro, along with WebLLM, Transformers.js (WebGPU, Wasm, and natively
-in Node and Bun) and the mock backend. Phi-4-mini in Edge and the Classifier
-polyfill are not verified yet. The [backend reference](docs/backends.md#status)
+Apple M4 Pro, along with Phi-4-mini in Edge Dev 160, WebLLM, Transformers.js
+(WebGPU, Wasm, and natively in Node and Bun) and the mock backend. The
+Classifier polyfill and the cloud backends are not verified against the real
+services yet. The [backend reference](docs/backends.md#status)
 has the full table, with the browser and machine behind each result and the
 known issues.
 
@@ -212,12 +213,16 @@ re-run, so everything in it compares on the same examples (on
 [`reports/`](reports); [docs/results.md](docs/results.md) logs every run):
 
 - **[Apple M4 Pro](https://swissspidy.github.io/web-ai-evals/m4-pro/)**
-  (Chrome 159, Edge Dev 160): Gemini Nano and Gemma 4 on the GPU,
-  Multi-Token Prediction, the Summarizer, Translator and Decisions APIs,
-  Gemma 4 E2B and Qwen3 in the page, with native references.
+  (Chrome 159, Edge Dev 160): Gemini Nano, Gemma 4 and Phi-4-mini, Multi-Token
+  Prediction, the Summarizer, Translator and Decisions APIs, Gemma 4 E2B and
+  Qwen3 in the page, with native references.
   - Gemini Nano leads on sentiment (0.933) and translation (chrF 0.820);
     Gemma 4 decodes about twice as fast (~95 vs ~50 tokens/s) and extracts
     better (0.982 vs 0.970).
+  - Phi-4-mini (Edge) writes the best summaries (ROUGE-L 0.376) and decodes
+    faster than Gemini Nano and Gemma 4 without Multi-Token Prediction (~110
+    tokens/s; Gemma 4 with MTP reaches 128–180), but trails Gemini Nano on sentiment (0.850),
+    translation (0.730) and triage (0.611).
   - Multi-Token Prediction makes Gemma 4 1.5–1.9× faster at the same quality
     (scores within 0.007, Summarizer +0.022), though many answers are worded
     differently, e.g. 51 of 60 summaries

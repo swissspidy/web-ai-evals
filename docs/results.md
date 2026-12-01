@@ -162,6 +162,20 @@ Chrome installed.
   measure on the M4 Pro: Phi-4-mini on Edge, and Qwen3 1.7B on Transformers.js
   WebGPU and natively with the q4f16 weights (its q4 cells no longer match the
   config, so the next `--retry` runs them).
+- **M4 Pro report amended (2026-12-01):** the first run of
+  `scripts/run-mac-benchmarks.sh` that amends a report (`--retry`) filled in
+  what the [M4 Pro report](https://swissspidy.github.io/web-ai-evals/m4-pro/)
+  was missing.
+  - **Phi-4-mini** (Edge Dev 160.0.4416.0) ran on every suite. It writes the
+    best summaries on this machine (ROUGE-L 0.376, against 0.320 for Gemini
+    Nano and 0.323 for Gemma 4) and decodes faster than both (~110 tokens/s,
+    against ~50 and ~95; Gemma 4 with Multi-Token Prediction reaches 128 on
+    summaries and 180 on extraction), but trails on sentiment (0.850 vs 0.933), translation (chrF
+    0.730 vs 0.820) and triage (0.611 vs 0.683); extraction 0.955.
+  - **Qwen3 1.7B** with the q4f16 weights: natively in Node, sentiment 0.757,
+    summaries 0.339, extraction 0.957, translation 0.630, triage 0.611. In the
+    page, Transformers.js WebGPU failed to create the ONNX Runtime session in
+    this run (`std::bad_alloc`), so there are no browser numbers for it yet.
 - **Milestone 4:** promptfoo 0.123 → provider → Chrome → Gemini Nano,
   [`nano-smoke.yaml`](../examples/promptfoo/nano-smoke.yaml)
   passes 3/3. The Harbor assessment is in [docs/harbor.md](harbor.md).
