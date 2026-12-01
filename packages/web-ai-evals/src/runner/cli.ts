@@ -46,8 +46,9 @@ rescore  Re-applies the config's scorers to a stored run without a browser.
 release and exits 3, so stale numbers are never published.
 
 Exit codes: 0 ok · 1 error or no results · 2 flagged changes (--fail-on-flags)
-· 3 a channel too far behind (--require-latest) · 4 a browser failed to launch
-(the other browsers ran; its cells are missing).
+· 3 a channel too far behind (--require-latest) · 4 a browser failed to launch or
+relaunch, so its cells are missing (the run has other cells: other browsers,
+native backends or resumed ones). When several apply, the first of 3, 1, 2, 4 wins.
 
 Without --config, commands use evals.config.{ts,mts,js,mjs} in the current directory.
 `;
