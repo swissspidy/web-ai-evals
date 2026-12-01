@@ -4,10 +4,11 @@ import { diffRuns, renderDiff, renderDiffMarkdown, renderMarkdown, renderReport 
 import { readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
+import { createInterface } from 'node:readline/promises';
 import { DEFAULT_PORT, findConfig, loadConfig } from './config.js';
 import { builtInDiagnostics } from './diagnostics.js';
 import { checkFreshness } from './freshness.js';
-import { initProject } from './init.js';
+import { initProject, promptInitChoices, type InitChoices } from './init.js';
 import { isNative, NATIVE_RUNTIMES, NativeSession, runtimeExecutable } from './native.js';
 import { runNightly } from './nightly.js';
 import { rescoreRun, runEvals } from './run.js';
@@ -18,7 +19,7 @@ import { TOOL } from './version.js';
 const HELP = `web-ai-evals — run and compare LLM evals inside real browsers
 
 Usage:
-  web-ai-evals init [--out evals.config.ts]   (.mts in CommonJS packages)
+  web-ai-evals init [--out evals.config.ts] [--yes]   (.mts in CommonJS packages)
   web-ai-evals run [--config evals.config.ts] [--browsers a,b] [--backends a,b] [--suites a,b] [--limit N] [--no-report]
                     [--resume results/<runId>.json] [--require-latest]
   web-ai-evals doctor [--config evals.config.ts] [--browsers a,b]
@@ -31,7 +32,8 @@ Usage:
   web-ai-evals serve [--port ${DEFAULT_PORT}]
   web-ai-evals --version
 
-init     Writes a starter evals.config.ts into the current directory.
+init     Writes a starter evals.config.ts into the current directory. In a terminal it asks
+         which APIs, models, suites and channels to evaluate; --yes takes the defaults.
 run      Runs every suite × backend × browser in the config and writes results/<runId>.json
          plus an HTML report next to it.
 doctor   Launches each browser and prints its environment and each backend's availability.
@@ -107,6 +109,7 @@ async function main(argv: string[]): Promise<number> {
       resume: { type: 'string' },
       'require-latest': { type: 'boolean' },
       help: { type: 'boolean', short: 'h' },
+      yes: { type: 'boolean', short: 'y' },
     },
   });
   if (!command || values.help || command === 'help') {
@@ -116,7 +119,17 @@ async function main(argv: string[]): Promise<number> {
 
   switch (command) {
     case 'init': {
-      const file = await initProject(process.cwd(), values.out);
+      // In a terminal, ask what to evaluate; --yes (or no terminal) writes the default starter.
+      let choices: InitChoices | undefined;
+      if (!values.yes && process.stdin.isTTY && process.stdout.isTTY) {
+        const rl = createInterface({ input: process.stdin, output: process.stdout });
+        try {
+          choices = await promptInitChoices({ ask: (q) => rl.question(`\n${q}`) });
+        } finally {
+          rl.close();
+        }
+      }
+      const file = await initProject(process.cwd(), values.out, choices);
       // Omit --config only when discovery would pick this very file (not an older evals.config.* next to it).
       const flag = findConfig() === file ? '' : ` --config ${shellQuote(path.relative(process.cwd(), file))}`;
       console.error(`wrote ${file}\n\nnext:\n  npx web-ai-evals doctor${flag}   # what can this machine run?\n  npx web-ai-evals run${flag}      # run the evals`);

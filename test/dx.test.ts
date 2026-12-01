@@ -124,6 +124,34 @@ describe('config', () => {
     expect(await readFile(file, 'utf8')).toBe(STARTER_CONFIG);
     await expect(initProject(dir)).rejects.toThrow(/already exists/);
   });
+
+  it('asks what to evaluate and writes a config that loads', async () => {
+    const { promptInitChoices, renderInitConfig, DEFAULT_INIT_CHOICES } = await import('web-ai-evals');
+    const answers = (list: string[]) => ({ ask: async () => list.shift() ?? '' });
+    // Enter everywhere: the default starter.
+    expect(await promptInitChoices(answers([]))).toEqual(DEFAULT_INIT_CHOICES);
+    expect(renderInitConfig(DEFAULT_INIT_CHOICES)).toBe(STARTER_CONFIG);
+    // Prompt API + Decisions API, Transformers.js with a native reference, sentiment + triage, Stable and Canary, no GPU.
+    const choices = await promptInitChoices(answers(['1,4', '2', '1 5', '1,3', 'n']));
+    expect(choices).toEqual({ builtIn: ['prompt-api', 'decisions'], openWeight: 'transformers-wasm', channels: ['chrome', 'chrome-canary'], forceCpu: true, suites: ['sentiment', 'triage'] });
+    const text = renderInitConfig(choices);
+    expect(text).toContain("{ id: 'chrome-canary', channel: 'chrome-canary', presets: ['force-cpu', 'decisions'] }");
+    expect(text).toContain('backend.decisionModel()');
+    expect(text).toContain("...withNativeReference(backend.transformers('onnx-community/Qwen3-0.6B-ONNX'");
+    expect(text).toContain('{ ...triage, limit: 20 }');
+    // Choosing the Translator API suggests the translation suite.
+    expect((await promptInitChoices(answers(['3', '', '', '', '']))).suites).toEqual(['sentiment', 'summarization', 'translation']);
+    // The written config resolves.
+    // Inside the repository (results/ is gitignored), so the config's `web-ai-evals` import resolves.
+    const { mkdir } = await import('node:fs/promises');
+    await mkdir(path.resolve('results'), { recursive: true });
+    const dir = await mkdtemp(path.resolve('results', 'init-'));
+    const file = await initProject(dir, 'evals.config.mts', choices);
+    const { loadConfig } = await import('web-ai-evals');
+    const config = await loadConfig(file);
+    expect(config.backends.map((b) => b.id)).toEqual(['prompt-api', 'decisions', 'Qwen3-0.6B-wasm', 'Qwen3-0.6B-native']);
+    expect(config.browsers.map((b) => b.id)).toEqual(['chrome', 'chrome-canary']);
+  });
 });
 
 describe('browser freshness', () => {
