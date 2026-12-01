@@ -13,11 +13,11 @@ import { sentiment, translation } from 'web-ai-evals/suites';
  * side download the model through it.)
  */
 export default defineConfig({
-  name: 'Browser vs native: Qwen2.5-0.5B',
+  name: 'Browser vs native: Qwen3 0.6B',
   browsers: [{ id: 'chromium', channel: 'chromium', headless: true }],
   backends: [
     ...withNativeReference(
-      backend.transformers('onnx-community/Qwen2.5-0.5B-Instruct', {
+      backend.transformers('onnx-community/Qwen3-0.6B-ONNX', {
         device: 'wasm',
         dtype: 'q4',
         generation: { maxTokens: 64, temperature: 0 },

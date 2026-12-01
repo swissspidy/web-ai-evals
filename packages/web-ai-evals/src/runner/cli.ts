@@ -45,6 +45,10 @@ rescore  Re-applies the config's scorers to a stored run without a browser.
 --require-latest skips any Chrome channel that is a major version behind its latest
 release and exits 3, so stale numbers are never published.
 
+Exit codes: 0 ok · 1 error or no results · 2 flagged changes (--fail-on-flags)
+· 3 a channel too far behind (--require-latest) · 4 a browser failed to launch
+(the other browsers ran; its cells are missing).
+
 Without --config, commands use evals.config.{ts,mts,js,mjs} in the current directory.
 `;
 
@@ -75,6 +79,10 @@ async function main(argv: string[]): Promise<number> {
   const [command, ...rest] = argv;
   if (command === '--version' || command === '-v') {
     process.stdout.write(`${TOOL.version}\n`);
+    return 0;
+  }
+  if (command === '--help' || command === '-h') {
+    process.stdout.write(HELP);
     return 0;
   }
   const { values, positionals } = parseArgs({
