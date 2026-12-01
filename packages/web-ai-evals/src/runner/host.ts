@@ -75,35 +75,90 @@ export async function builtInModelVersions(
     const dir = path.join(profileDir, 'OptGuideManifestModel', hash);
     const version = entry.requested_version ?? (await latestVersionDir(dir));
     if (!version) continue;
-    const m = await readManifest(path.join(dir, version));
+    // The manifest sits in a version folder, or (in some Chrome versions) directly in the asset folder.
+    // Record the version of the folder the manifest came from.
+    let found = version;
+    let m = await readManifest(path.join(dir, version));
+    if (!m.baseModel) m = await readManifest(dir);
+    if (!m.baseModel) {
+      const latest = await latestVersionDir(dir);
+      if (latest && latest !== version) {
+        m = await readManifest(path.join(dir, latest));
+        if (m.baseModel) found = latest;
+      }
+    }
     // Only count models whose files are actually on disk.
-    if (m.baseModel) installed.push({ component: version, asset: entry.asset_id, ...m });
+    if (m.baseModel) installed.push({ component: found, asset: entry.asset_id, ...m });
+    else if (entry.asset_id && !entry.asset_id.startsWith('nano')) {
+      // Files are present but there is no readable manifest: name the model after its asset id,
+      // with the version of the folder that holds the files.
+      const withFiles = (await hasFiles(path.join(dir, version))) ? version : await latestVersionWithFiles(dir);
+      if (withFiles) installed.push({ component: withFiles, asset: entry.asset_id, baseModel: entry.asset_id.replace(/_component$/, '') });
+    }
   }
   // The legacy directory holds Nano; tag it with its asset id when the ledger has one.
   const nanoAsset = Object.values(ledger).find((e) => e.asset_id?.startsWith('nano') && e.requested_version === legacy);
   if (legacy && installed[0] && !installed[0].asset && nanoAsset?.asset_id) installed[0].asset = nanoAsset.asset_id;
 
   const isGemma4 = (m: InstalledModel) => /gemma4/i.test(`${m.baseModel ?? ''} ${m.asset ?? ''}`);
-  const active = installed.find((m) => (options.preferGemma4 ? isGemma4(m) : !isGemma4(m))) ?? installed[0];
+  // The Gemma 4 files may not be found on disk (the layout changes between Chrome versions),
+  // but the ledger says which Gemma 4 asset the browser requested. Use it as the active model
+  // when the Gemma 4 flag is on, without listing it as installed.
+  let requestedGemma4: InstalledModel | undefined;
+  if (options.preferGemma4 && !installed.some(isGemma4)) {
+    const requested = Object.values(ledger).find((e) => /^gemma4_component$/i.test(e.asset_id ?? '') && e.requested_version)
+      ?? Object.values(ledger).find((e) => /gemma4/i.test(e.asset_id ?? '') && e.requested_version);
+    if (requested?.asset_id && requested.requested_version) {
+      requestedGemma4 = { component: requested.requested_version, asset: requested.asset_id, baseModel: requested.asset_id.replace(/_component$/, '') };
+    }
+  }
+  // Only language models can be the active model: not auxiliary assets such as the proofreader
+  // or summarizer expert models, which are listed in installedModels only.
+  const isAuxiliary = (m: InstalledModel) => /expert|proofreader|speech|laya|translat|embedding/i.test(`${m.baseModel ?? ''} ${m.asset ?? ''}`);
+  const candidates = installed.filter((m) => !isAuxiliary(m));
+  const active = requestedGemma4 ?? candidates.find((m) => (options.preferGemma4 ? isGemma4(m) : !isGemma4(m))) ?? candidates[0];
   if (active) {
     out.onDeviceModel = active.component;
     if (active.asset) out.activeAsset = active.asset;
     if (active.baseModel) out.baseModel = active.baseModel;
     if (active.baseModelVersion) out.baseModelVersion = active.baseModelVersion;
   }
-  if (installed.length > 1) out.installedModels = installed.map((m) => `${m.baseModel ?? '?'}@${m.component}`).join(', ');
+  // List what's on disk whenever it says more than the active model does.
+  if (installed.length > 1 || (installed.length === 1 && installed[0] !== active)) out.installedModels = installed.map((m) => `${m.baseModel ?? '?'}@${m.component}`).join(', ');
   return Object.keys(out).length ? out : undefined;
+}
+
+/** The newest version folder of an asset directory that holds files. */
+async function latestVersionWithFiles(dir: string): Promise<string | undefined> {
+  const entries = await readdir(dir, { withFileTypes: true }).catch(() => []);
+  const versions = entries.filter((e) => e.isDirectory() && /^\d+(\.\d+)*$/.test(e.name)).map((e) => e.name);
+  versions.sort((a, b) => compareVersions(b, a));
+  for (const v of versions) if (await hasFiles(path.join(dir, v))) return v;
+  return undefined;
+}
+
+function compareVersions(a: string, b: string): number {
+  const pa = a.split('.').map(Number);
+  const pb = b.split('.').map(Number);
+  for (let i = 0; i < Math.max(pa.length, pb.length); i++) if ((pa[i] ?? 0) !== (pb[i] ?? 0)) return (pa[i] ?? 0) - (pb[i] ?? 0);
+  return 0;
+}
+
+/** Whether a directory (searched a few levels deep) holds any non-empty file. */
+async function hasFiles(dir: string, depth = 0): Promise<boolean> {
+  const entries = await readdir(dir, { withFileTypes: true }).catch(() => []);
+  for (const e of entries) {
+    const p = path.join(dir, e.name);
+    if (e.isFile() && (await stat(p).catch(() => ({ size: 0 }))).size > 0) return true;
+    if (e.isDirectory() && depth < 3 && (await hasFiles(p, depth + 1))) return true;
+  }
+  return false;
 }
 
 async function latestVersionDir(dir: string): Promise<string | undefined> {
   const entries = await readdir(dir, { withFileTypes: true }).catch(() => []);
   const versions = entries.filter((e) => e.isDirectory() && /^\d+(\.\d+)*$/.test(e.name)).map((e) => e.name);
-  versions.sort((a, b) => {
-    const pa = a.split('.').map(Number);
-    const pb = b.split('.').map(Number);
-    for (let i = 0; i < Math.max(pa.length, pb.length); i++) if ((pa[i] ?? 0) !== (pb[i] ?? 0)) return (pa[i] ?? 0) - (pb[i] ?? 0);
-    return 0;
-  });
+  versions.sort(compareVersions);
   return versions.at(-1);
 }
 

@@ -14,6 +14,8 @@ export function renderMarkdown(runs: RunFile[]): string {
   for (const b of runs.flatMap((r) => r.browsers ?? [])) {
     if (b.freshness && b.freshness.status !== 'latest') lines.push(`> ⚠️ ${b.id} ${b.version ?? ''} is behind the channel's latest release (${b.freshness.latest})${b.skipped ? ' and was skipped' : ''}.`, '');
   }
+  // Run notes: skipped browsers, corrections and the like.
+  for (const n of runs.flatMap((r) => r.notes ?? [])) lines.push(`> ${n.replace(/\r?\n/g, ' ')}`, '');
   for (const id of [...new Set(cells.map((c) => c.dataset.id))]) {
     const dc = cells.filter((c) => c.dataset.id === id);
     const primary = dc[0].scorers[0];
@@ -47,6 +49,9 @@ export function renderDiffMarkdown(diff: RunDiff): string {
     const a = c.after.environment;
     lines.push(`### ${c.key}`, '',
       `- browser: ${b.browser.version} → ${a.browser.version}; model: ${b.backend.model ?? '?'} ${b.backend.modelVersion ?? ''} → ${a.backend.model ?? '?'} ${a.backend.modelVersion ?? ''}`, ...c.scores.map((s) => `- ${s.metric}: ${score(s.before)} → ${score(s.after)} (${signed(s.delta)})`), `- outputs changed: ${c.changedOutputs.length}/${comparedOutputs(c)}`, '');
+  }
+  if (diff.onlyBefore.length || diff.onlyAfter.length) {
+    lines.push('### Unmatched cells', '', `- only before: ${diff.onlyBefore.join(', ') || 'none'}`, `- only after: ${diff.onlyAfter.join(', ') || 'none'}`, '');
   }
   return lines.join('\n');
 }

@@ -457,6 +457,16 @@ describe('decisions', () => {
     expect(parseDecisions('not json', questions)).toEqual({});
   });
 
+  it('puts the text first in the default prompt and shows a valid JSON answer shape', async () => {
+    const { answerShape, renderPrompt } = await import('web-ai-evals');
+    const { triage } = await import('web-ai-evals/suites');
+    const prompt = renderPrompt(triage.task, { text: 'My card was charged twice.' });
+    expect(prompt.indexOf('My card was charged twice.')).toBeLessThan(prompt.indexOf('- category:'));
+    expect(prompt).toContain('{"category": "billing | technical | account | shipping | other", "urgent": "true | false", "frustration": "0 | 1 | 2 | 3 | 4"}');
+    const odd = answerShape([{ id: 'say "hi"', type: 'choice', prompt: 'p', options: [{ label: 'a\\b' }] }]);
+    expect(Object.keys(JSON.parse(odd))).toEqual(['say "hi"']);
+  });
+
   it('scores answers and computes per-question accuracy, MAE and calibration', async () => {
     const { decisions } = await import('web-ai-evals/scorers');
     const { triage } = await import('web-ai-evals/suites');

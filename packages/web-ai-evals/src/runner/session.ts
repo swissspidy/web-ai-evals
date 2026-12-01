@@ -159,6 +159,11 @@ export class BrowserSession implements EvalSession {
     return this.page.evaluate(([s, t]) => window.__wae.availability(s, t), [spec, task] as const);
   }
 
+  /** Whether each backend kind supports each task type, per the page's adapters. */
+  supports(pairs: Array<[BackendSpec['kind'], TaskDefinition['type']]>): Promise<boolean[]> {
+    return this.page.evaluate((p) => window.__wae.supports(p), pairs);
+  }
+
   /** Load a backend. Provides user activation via a trusted click, as built-in AI requires. */
   async load(spec: BackendSpec, task: TaskDefinition, options: LoadOptions = {}): Promise<LoadReport> {
     const availabilityBefore = await this.availability(spec, task);
@@ -292,7 +297,9 @@ export class BrowserSession implements EvalSession {
     const cfg = this.options.browser;
     const preferGemma4 = this.browser.flags.some((f) => f.includes('AIApiFoundationalModel:model_version/v4'));
     const builtIn = BUILT_IN_KINDS.has(spec.kind) ? await builtInModelVersions(this.browser.profileDir, { preferGemma4 }) : undefined;
-    const brand = env.fullVersionList?.find((b) => /Chrome|Edge|Chromium/.test(b.brand) && !/Not/.test(b.brand));
+    // The product's own brand (Edge reports its version next to the Chromium it's built on), then Chromium.
+    const brands = (env.fullVersionList ?? []).filter((b) => !/Not/.test(b.brand));
+    const brand = brands.find((b) => /Microsoft Edge|Google Chrome/.test(b.brand)) ?? brands.find((b) => /Chromium/.test(b.brand));
     return {
       browser: {
         id: cfg.id,
@@ -342,6 +349,7 @@ declare global {
     __wae: {
       environment(): Promise<PageEnvironment>;
       availability(spec: BackendSpec, task: TaskDefinition): Promise<AvailabilityReport>;
+      supports(pairs: Array<[BackendSpec['kind'], TaskDefinition['type']]>): boolean[];
       armLoad(spec: BackendSpec, task: TaskDefinition): void;
       awaitLoad(): Promise<PageLoadReport>;
       run(request: TaskRequest): Promise<TaskResponse>;

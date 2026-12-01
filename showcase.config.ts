@@ -72,8 +72,9 @@ export default defineConfig({
     backend.webllm('Qwen3-1.7B-q4f16_1-MLC', { id: 'qwen3-1.7b-webllm', generation, browsers: ['chrome'] }),
     // Transformers.js, each with the same weights and dtype run natively in Node as a reference,
     // so the report shows whether the browser build keeps the model's quality.
+    // q4f16, not q4: model_q4.onnx is a single 2.15 GB file, over the 2 GB a browser can load in one buffer.
     ...withNativeReference(
-      backend.transformers('onnx-community/Qwen3-1.7B-ONNX', { id: 'qwen3-1.7b-tjs-webgpu', device: 'webgpu', dtype: 'q4', generation, browsers: ['chrome'] }),
+      backend.transformers('onnx-community/Qwen3-1.7B-ONNX', { id: 'qwen3-1.7b-tjs-webgpu', device: 'webgpu', dtype: 'q4f16', generation, browsers: ['chrome'] }),
       { id: 'qwen3-1.7b-native' },
     ),
     ...withNativeReference(

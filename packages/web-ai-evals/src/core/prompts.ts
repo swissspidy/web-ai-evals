@@ -20,8 +20,9 @@ export const DEFAULT_PROMPTS: Record<TaskType, string> = {
     'Translate the following text from {{sourceLanguageName}} to {{targetLanguageName}}. Reply with the translation only.\n\n{{text}}',
   classify:
     'Classify the text into exactly one of these labels: {{labels}}.\nReply with the label only.\n\nText: {{text}}\nLabel:',
+  // The text comes first: small models answer more accurately when the questions follow it.
   decide:
-    'Answer each question about the text. Reply with JSON only: an object with one key per question id, whose value is exactly one of that question\'s options.\n\nQuestions:\n{{questions}}\n\nText: {{text}}',
+    'Text:\n\"\"\"\n{{text}}\n\"\"\"\n\nAnswer each question about the text above.\n{{questions}}\n\nReply with JSON only, in this shape, with exactly one of the options for each question:\n{{answerShape}}',
   extract:
     'Extract the requested information from the text as JSON matching this schema:\n{{schema}}\nReply with JSON only.\n\nText: {{text}}',
 };
@@ -39,6 +40,7 @@ export function renderPrompt(task: TaskDefinition, input: ExampleInput): string 
     targetLanguageName: languageName(input.targetLanguage),
     schema: input.schema ? JSON.stringify(input.schema) : '',
     questions: describeQuestions(task.questions ?? []),
+    answerShape: answerShape(task.questions ?? []),
   };
   return template.replace(/\{\{\s*(\w+)\s*\}\}/g, (match, name: string) => (name in vars ? vars[name] : match));
 }
@@ -86,6 +88,11 @@ export function describeQuestions(questions: DecisionQuestion[]): string {
       return `- ${q.id}: ${q.prompt} Options${kind}: ${opts.join(', ')}`;
     })
     .join('\n');
+}
+
+/** The JSON shape a generative answer should take, e.g. {"urgent": "true | false"}. */
+export function answerShape(questions: DecisionQuestion[]): string {
+  return `{${questions.map((q) => `${JSON.stringify(q.id)}: ${JSON.stringify(questionOptions(q).join(' | '))}`).join(', ')}}`;
 }
 
 /** JSON schema that constrains a generative answer to one option per question. */

@@ -56,6 +56,25 @@ describe('diffRuns', () => {
     expect(d.cells).toHaveLength(1);
     expect(d.flags).toEqual(['sentiment/nano (chrome → chrome-canary): backend.modelVersion changed: v1 → v2']);
   });
+  it('does not flag device state or cells only one of two compared browsers runs', async () => {
+    const withComponents = (browser: string, performanceClass: string) => {
+      const c = cell(browser, '159', 'v1', 1, 100);
+      c.environment.backend.details = { builtInComponents: { performanceClass, onDeviceModel: '2026.11.3.1140' } };
+      return c;
+    };
+    const extra = cell('chrome-gemma4', '159', 'v1', 1, 100);
+    extra.backend = { id: 'gemma4-builtin', kind: 'prompt-api' };
+    const r = run('a', [withComponents('chrome-gemma4', '6'), withComponents('chrome-gemma4-mtp', '5'), extra]);
+    const d = diffRuns(r, r, { browsers: { before: 'chrome-gemma4', after: 'chrome-gemma4-mtp' } });
+    expect(d.flags).toEqual([]);
+    expect(d.onlyBefore).toEqual(['sentiment/gemma4-builtin']);
+    const { renderDiffMarkdown } = await import('web-ai-evals/report');
+    expect(renderDiffMarkdown(d)).toContain('only before: sentiment/gemma4-builtin');
+    // A different on-device model is still flagged.
+    const other = withComponents('chrome-gemma4-mtp', '6');
+    (other.environment.backend.details!.builtInComponents as Record<string, string>).onDeviceModel = '2026.12.1.1';
+    expect(diffRuns(r, run('b', [other]), { browsers: { before: 'chrome-gemma4', after: 'chrome-gemma4-mtp' } }).flags.join()).toContain('builtInComponents changed');
+  });
   it('reports no flags for identical runs', () => {
     const r = run('a', [cell('chrome', '154', 'v1', 1, 100)]);
     expect(diffRuns(r, r).flags).toEqual([]);
@@ -139,6 +158,14 @@ describe('review fixes', () => {
   });
 });
 
+describe('renderMarkdown', () => {
+  it('shows the run notes', () => {
+    const r = run('a', [cell('chrome', '154', 'v1', 1, 100)]);
+    r.notes = ['browser edge failed to launch: boom'];
+    expect(renderMarkdown([r])).toContain('> browser edge failed to launch: boom');
+  });
+});
+
 describe('builtInModelVersions', () => {
   it('reads Nano from OptGuideOnDeviceModel and Gemma 4 from OptGuideManifestModel', async () => {
     const { mkdtemp, mkdir, writeFile } = await import('node:fs/promises');
@@ -171,6 +198,58 @@ describe('builtInModelVersions', () => {
     expect(gemma).toMatchObject({ baseModel: 'gemma4-2b-it', baseModelVersion: '2026.06.10.0000', onDeviceModel: '2026.8.7.929', activeAsset: 'gemma4_component' });
     expect(gemma?.installedModels).toBe('v3Nano@2025.8.21.1028, gemma4-2b-it@2026.8.7.929');
     expect(await builtInModelVersions(await mkdtemp(path.join(os.tmpdir(), 'wae-empty-')))).toBeUndefined();
+  });
+
+  it('falls back to the ledger for Gemma 4 when its files are not where expected', async () => {
+    const { mkdtemp, mkdir, writeFile } = await import('node:fs/promises');
+    const os = await import('node:os');
+    const path = await import('node:path');
+    const { builtInModelVersions } = await import('web-ai-evals');
+    const dir = await mkdtemp(path.join(os.tmpdir(), 'wae-profile-'));
+    await mkdir(path.join(dir, 'OptGuideOnDeviceModel', '2025.8.8.1141'), { recursive: true });
+    await writeFile(path.join(dir, 'OptGuideOnDeviceModel', '2025.8.8.1141', 'manifest.json'), JSON.stringify({ BaseModelSpec: { name: 'v3Nano', version: '2025.06.30.1229' } }));
+    await writeFile(
+      path.join(dir, 'Local State'),
+      JSON.stringify({
+        optimization_guide: {
+          model_execution: {
+            manifest_asset_ledger: {
+              aaa: { asset_id: 'nano_v3_gpu_component', requested_version: '2025.8.8.1141' },
+              bbb: { asset_id: 'gemma4_component', requested_version: '2026.11.3.1140' },
+            },
+          },
+        },
+      }),
+    );
+    expect(await builtInModelVersions(dir)).toMatchObject({ baseModel: 'v3Nano' });
+    const viaLedger = await builtInModelVersions(dir, { preferGemma4: true });
+    expect(viaLedger).toMatchObject({ baseModel: 'gemma4', onDeviceModel: '2026.11.3.1140', activeAsset: 'gemma4_component' });
+    // The requested (not confirmed installed) Gemma 4 isn't listed as installed; Nano, found on disk, is.
+    expect(viaLedger?.installedModels).toBe('v3Nano@2025.8.8.1141');
+    // An asset folder with model files but no readable manifest is named after its asset id.
+    await mkdir(path.join(dir, 'OptGuideManifestModel', 'ccc', '2026.6.3.1603'), { recursive: true });
+    await writeFile(path.join(dir, 'OptGuideManifestModel', 'ccc', '2026.6.3.1603', 'weights.bin'), 'x');
+    const ls = JSON.parse(await (await import('node:fs/promises')).readFile(path.join(dir, 'Local State'), 'utf8'));
+    ls.optimization_guide.model_execution.manifest_asset_ledger.ccc = { asset_id: 'proofreader_component', requested_version: '2026.6.3.1603' };
+    await writeFile(path.join(dir, 'Local State'), JSON.stringify(ls));
+    expect((await builtInModelVersions(dir))?.installedModels).toContain('proofreader@2026.6.3.1603');
+    // An auxiliary asset is never the active model, and the version is the folder that has the files.
+    const aux = await mkdtemp(path.join(os.tmpdir(), 'wae-aux-'));
+    await mkdir(path.join(aux, 'OptGuideManifestModel', 'ddd', '2026.6.3.1603'), { recursive: true });
+    await writeFile(path.join(aux, 'OptGuideManifestModel', 'ddd', '2026.6.3.1603', 'weights.bin'), 'x');
+    await writeFile(path.join(aux, 'Local State'), JSON.stringify({ optimization_guide: { model_execution: { manifest_asset_ledger: { ddd: { asset_id: 'proofreader_small_expert_model_component', requested_version: '2026.11.3.1140' } } } } }));
+    const auxOnly = await builtInModelVersions(aux);
+    expect(auxOnly?.baseModel).toBeUndefined();
+    expect(auxOnly?.onDeviceModel).toBeUndefined();
+    expect(auxOnly?.['asset:proofreader_small_expert_model_component']).toBe('2026.11.3.1140');
+    expect(auxOnly?.installedModels).toBe('proofreader_small_expert_model@2026.6.3.1603');
+    // A manifestless language model reports the version of the folder that has its files.
+    const lm = await mkdtemp(path.join(os.tmpdir(), 'wae-lm-'));
+    await mkdir(path.join(lm, 'OptGuideManifestModel', 'eee', '2026.6.3.1603'), { recursive: true });
+    await writeFile(path.join(lm, 'OptGuideManifestModel', 'eee', '2026.6.3.1603', 'weights.bin'), 'x');
+    await writeFile(path.join(lm, 'Local State'), JSON.stringify({ optimization_guide: { model_execution: { manifest_asset_ledger: { eee: { asset_id: 'gemma4_component', requested_version: '2026.11.3.1140' } } } } }));
+    const found = await builtInModelVersions(lm);
+    expect(found).toMatchObject({ onDeviceModel: '2026.6.3.1603', baseModel: 'gemma4', 'asset:gemma4_component': '2026.11.3.1140' });
   });
 });
 

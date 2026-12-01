@@ -45,6 +45,11 @@ async function availability(spec: BackendSpec, task: TaskDefinition): Promise<Av
   return adapter.availability(spec, task);
 }
 
+/** Whether each backend kind supports each task type (no model is touched). */
+function supports(pairs: Array<[BackendSpec['kind'], TaskDefinition['type']]>): boolean[] {
+  return pairs.map(([kind, type]) => adapters[kind]?.tasks.includes(type) ?? false);
+}
+
 async function load(spec: BackendSpec, task: TaskDefinition): Promise<PageLoadReport> {
   await unload();
   const adapter = adapters[spec.kind];
@@ -120,6 +125,7 @@ const api = {
   version: 1,
   environment: (): Promise<PageEnvironment> => captureEnvironment(),
   availability,
+  supports,
   load,
   armLoad,
   awaitLoad,

@@ -1,0 +1,146 @@
+$ web-ai-evals doctor --config showcase.config.ts
+
+chrome — 159.0.8154.34 (headful)
+  profile:  /Users/pascalb/.cache/web-ai-evals/profiles/chrome
+  WebGPU:   apple / metal-3
+  built-in: LanguageModel, Summarizer, Writer ✖, Rewriter ✖, Proofreader ✖, Translator, LanguageDetector, Classifier ✖, DecisionModel
+  isolated: true
+  latest:   ✔ up to date, 159.0.8154.33 rolling out
+  on-device model: performance class Very High, crash count 0/3
+    · gemma4_4b_component 2026.7.28.1044 Not Installed 0% None
+    · gemma4_12b_component 2026.9.23.1454 Not Installed 0% None
+    · laya_ml_wint8_component 2026.10.26.748 Not Installed 0% None
+    · nano_v3_gpu_component 2025.8.8.1141 Ready 100% None
+    · proofreader_small_expert_model_component 2026.6.3.1603 Not Installed 0% None
+    · gemma4_component 2026.11.3.1140 Not Installed 0% None
+    · summarizer_small_expert_model_component 2026.11.4.1801 Not Installed 0% None
+    · laya_en_wint8_component 2026.10.26.748 Not Installed 0% None
+    · speech_recognition_small_expert_model_component 2026.7.23.1621 Not Installed 0% None
+  ✔ sentiment/gemini-nano: available
+  ✔ sentiment/decisions-embedding-gemma-v1: available
+  ✖ sentiment/decisions-language-model: unavailable — DecisionModel.availability() returned "unavailable"
+  ✖ sentiment/chrome-summarizer: unavailable — summarizer does not support task "classify"
+  ✖ sentiment/chrome-translator: unavailable — translator does not support task "classify"
+  ✔ sentiment/gemma4-e2b-webllm: available
+  ✔ sentiment/qwen3-1.7b-webllm: available
+  ↓ sentiment/qwen3-1.7b-tjs-webgpu: downloadable
+  ✔ sentiment/qwen3-0.6b-tjs-wasm: available
+  ✔ summarization/gemini-nano: available
+  ✖ summarization/decisions-embedding-gemma-v1: unavailable — decision does not support task "summarize"
+  ✖ summarization/decisions-language-model: unavailable — decision does not support task "summarize"
+  ✔ summarization/chrome-summarizer: available
+  ✖ summarization/chrome-translator: unavailable — translator does not support task "summarize"
+  ✔ summarization/gemma4-e2b-webllm: available
+  ✔ summarization/qwen3-1.7b-webllm: available
+  ↓ summarization/qwen3-1.7b-tjs-webgpu: downloadable
+  ✔ summarization/qwen3-0.6b-tjs-wasm: available
+  ✔ extraction/gemini-nano: available
+  ✖ extraction/decisions-embedding-gemma-v1: unavailable — decision does not support task "extract"
+  ✖ extraction/decisions-language-model: unavailable — decision does not support task "extract"
+  ✖ extraction/chrome-summarizer: unavailable — summarizer does not support task "extract"
+  ✖ extraction/chrome-translator: unavailable — translator does not support task "extract"
+  ✔ extraction/gemma4-e2b-webllm: available
+  ✔ extraction/qwen3-1.7b-webllm: available
+  ↓ extraction/qwen3-1.7b-tjs-webgpu: downloadable
+  ✔ extraction/qwen3-0.6b-tjs-wasm: available
+  ✔ translation/gemini-nano: available
+  ✖ translation/decisions-embedding-gemma-v1: unavailable — decision does not support task "translate"
+  ✖ translation/decisions-language-model: unavailable — decision does not support task "translate"
+  ✖ translation/chrome-summarizer: unavailable — summarizer does not support task "translate"
+  ✔ translation/chrome-translator: available
+  ✔ translation/gemma4-e2b-webllm: available
+  ✔ translation/qwen3-1.7b-webllm: available
+  ↓ translation/qwen3-1.7b-tjs-webgpu: downloadable
+  ✔ translation/qwen3-0.6b-tjs-wasm: available
+  ✔ triage/gemini-nano: available
+  ✔ triage/decisions-embedding-gemma-v1: available
+  ✖ triage/decisions-language-model: unavailable — DecisionModel.availability() returned "unavailable"
+  ✖ triage/chrome-summarizer: unavailable — summarizer does not support task "decide"
+  ✖ triage/chrome-translator: unavailable — translator does not support task "decide"
+  ✔ triage/gemma4-e2b-webllm: available
+  ✔ triage/qwen3-1.7b-webllm: available
+  ↓ triage/qwen3-1.7b-tjs-webgpu: downloadable
+  ✔ triage/qwen3-0.6b-tjs-wasm: available
+
+chrome-gemma4 — 159.0.8154.34 (headful)
+  profile:  /Users/pascalb/.cache/web-ai-evals/profiles/chrome-gemma4
+  WebGPU:   apple / metal-3
+  built-in: LanguageModel, Summarizer, Writer ✖, Rewriter ✖, Proofreader ✖, Translator, LanguageDetector, Classifier ✖, DecisionModel ✖
+  isolated: true
+  latest:   ✔ up to date, 159.0.8154.33 rolling out
+  on-device model: performance class Very High, crash count 0/3
+    · gemma4_4b_component 2026.7.28.1044 Not Installed 0% None
+    · gemma4_12b_component 2026.9.23.1454 Not Installed 0% None
+    · laya_ml_wint8_component 2026.10.26.748 Not Installed 0% None
+    · nano_v3_gpu_component 2025.8.8.1141 Ready 100% None
+    · proofreader_small_expert_model_component 2026.6.3.1603 Not Installed 0% None
+    · gemma4_component 2026.11.3.1140 Ready 100% None
+    · summarizer_small_expert_model_component 2026.11.4.1801 Not Installed 0% None
+    · laya_en_wint8_component 2026.10.26.748 Not Installed 0% None
+    · speech_recognition_small_expert_model_component 2026.7.23.1621 Not Installed 0% None
+  ✔ sentiment/gemma4-builtin: available
+  ✔ sentiment/gemma4-greedy: available
+  ✖ sentiment/gemma4-summarizer: unavailable — summarizer does not support task "classify"
+  ✔ summarization/gemma4-builtin: available
+  ✔ summarization/gemma4-greedy: available
+  ✔ summarization/gemma4-summarizer: available
+  ✔ extraction/gemma4-builtin: available
+  ✔ extraction/gemma4-greedy: available
+  ✖ extraction/gemma4-summarizer: unavailable — summarizer does not support task "extract"
+  ✔ translation/gemma4-builtin: available
+  ✔ translation/gemma4-greedy: available
+  ✖ translation/gemma4-summarizer: unavailable — summarizer does not support task "translate"
+  ✔ triage/gemma4-builtin: available
+  ✔ triage/gemma4-greedy: available
+  ✖ triage/gemma4-summarizer: unavailable — summarizer does not support task "decide"
+
+chrome-gemma4-mtp — 159.0.8154.34 (headful)
+  profile:  /Users/pascalb/.cache/web-ai-evals/profiles/chrome-gemma4-mtp
+  WebGPU:   apple / metal-3
+  built-in: LanguageModel, Summarizer, Writer ✖, Rewriter ✖, Proofreader ✖, Translator, LanguageDetector, Classifier ✖, DecisionModel ✖
+  isolated: true
+  latest:   ✔ up to date, 159.0.8154.33 rolling out
+  on-device model: performance class Very High, crash count 0/3
+    · gemma4_4b_component 2026.7.28.1044 Not Installed 0% None
+    · gemma4_12b_component 2026.9.23.1454 Not Installed 0% None
+    · laya_ml_wint8_component 2026.10.26.748 Not Installed 0% None
+    · nano_v3_gpu_component 2025.8.8.1141 Ready 100% None
+    · proofreader_small_expert_model_component 2026.6.3.1603 Not Installed 0% None
+    · gemma4_component 2026.11.3.1140 Ready 100% None
+    · summarizer_small_expert_model_component 2026.11.4.1801 Not Installed 0% None
+    · laya_en_wint8_component 2026.10.26.748 Not Installed 0% None
+    · speech_recognition_small_expert_model_component 2026.7.23.1621 Not Installed 0% None
+  ✔ sentiment/gemma4-greedy: available
+  ✖ sentiment/gemma4-summarizer: unavailable — summarizer does not support task "classify"
+  ✔ summarization/gemma4-greedy: available
+  ✔ summarization/gemma4-summarizer: available
+  ✔ extraction/gemma4-greedy: available
+  ✖ extraction/gemma4-summarizer: unavailable — summarizer does not support task "extract"
+  ✔ translation/gemma4-greedy: available
+  ✖ translation/gemma4-summarizer: unavailable — summarizer does not support task "translate"
+  ✔ triage/gemma4-greedy: available
+  ✖ triage/gemma4-summarizer: unavailable — summarizer does not support task "decide"
+
+edge — 160.0.4416.0 (headful)
+  profile:  /Users/pascalb/.cache/web-ai-evals/profiles/edge
+  WebGPU:   apple / metal-3
+  built-in: LanguageModel, Summarizer, Writer, Rewriter, Proofreader, Translator, LanguageDetector, Classifier ✖, DecisionModel
+  isolated: true
+  on-device model: performance class Very High, crash count 0/3
+  ✔ sentiment/phi-4-mini: available
+  ✔ summarization/phi-4-mini: available
+  ✔ extraction/phi-4-mini: available
+  ✔ translation/phi-4-mini: available
+  ✔ triage/phi-4-mini: available
+
+node — Node.js (/Users/pascalb/.nvm/versions/node/v26.13.1/bin/node) (native reference backends)
+  ✔ sentiment/qwen3-1.7b-native: available
+  ✔ sentiment/qwen3-0.6b-native: available
+  ✔ summarization/qwen3-1.7b-native: available
+  ✔ summarization/qwen3-0.6b-native: available
+  ✔ extraction/qwen3-1.7b-native: available
+  ✔ extraction/qwen3-0.6b-native: available
+  ✔ translation/qwen3-1.7b-native: available
+  ✔ translation/qwen3-0.6b-native: available
+  ✔ triage/qwen3-1.7b-native: available
+  ✔ triage/qwen3-0.6b-native: available

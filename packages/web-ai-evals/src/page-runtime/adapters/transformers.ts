@@ -55,6 +55,14 @@ export const transformersAdapter: BackendAdapter = {
   },
 
   async load(spec, _task, ctx) {
-    return createTransformersBackend(await loadTransformers(), spec, ctx, { device: 'webgpu' });
+    try {
+      return await createTransformersBackend(await loadTransformers(), spec, ctx, { device: 'webgpu' });
+    } catch (err) {
+      // A single model file over 2 GB can't be held in one browser buffer (it works natively).
+      if (err instanceof RangeError && /ArrayBuffer/.test(err.message)) {
+        throw new RangeError(`${err.message} A model file is too large to load in the browser (2 GB limit); choose a smaller dtype, e.g. q4f16.`);
+      }
+      throw err;
+    }
   },
 };
