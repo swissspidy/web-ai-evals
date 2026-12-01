@@ -213,13 +213,14 @@ was missing.</p>
 <ul>
 <li><strong>Phi-4-mini</strong> (Edge Dev 160.0.4416.0) ran on every suite. It writes the
 best summaries on this machine (ROUGE-L 0.376, against 0.320 for Gemini
-Nano and 0.323 for Gemma 4) and decodes fastest (~110 tokens/s, against
-~50 and ~95), but trails on sentiment (0.850 vs 0.933), translation (chrF
+Nano and 0.323 for Gemma 4) and decodes faster than both (~110 tokens/s,
+against ~50 and ~95; Gemma 4 with Multi-Token Prediction reaches 128 on
+summaries and 180 on extraction), but trails on sentiment (0.850 vs 0.933), translation (chrF
 0.730 vs 0.820) and triage (0.611 vs 0.683); extraction 0.955.</li>
 <li><strong>Qwen3 1.7B</strong> with the q4f16 weights: natively in Node, sentiment 0.757,
 summaries 0.339, extraction 0.957, translation 0.630, triage 0.611. In the
-page, Transformers.js WebGPU could not create the ONNX Runtime session
-(<code>std::bad_alloc</code>): the browser build still can't run this model.</li>
+page, Transformers.js WebGPU failed to create the ONNX Runtime session in
+this run (<code>std::bad_alloc</code>), so there are no browser numbers for it yet.</li>
 </ul></li>
 <li><p><strong>Milestone 4:</strong> promptfoo 0.123 → provider → Chrome → Gemini Nano,
 <a href="https://github.com/swissspidy/web-ai-evals/blob/main/examples/promptfoo/nano-smoke.yaml"><code>nano-smoke.yaml</code></a>
