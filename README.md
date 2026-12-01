@@ -21,11 +21,10 @@ the answers, and tells you when a browser update changes them:
   scored anywhere. What only the browser shows is whether *the browser build*
   keeps that quality. Pair a browser backend with the same model run natively
   in Node, and the report shows the gap.
-- **Built-in vs in-page vs cloud.** Claude, Gemini and OpenAI-compatible
-  models run on the same suites, so one report shows how much a cloud model
-  adds on each task and what it costs, next to the on-device models: what a
-  site needs to know to decide when to escalate (see
-  [Belay](https://github.com/swissspidy/belay)).
+- **Compared with the cloud (optional).** Add Claude, Gemini or an
+  OpenAI-compatible model to a config and it runs on the same suites, so the
+  report shows how far the on-device models are from a cloud model and what
+  the cloud costs.
 - **Speed in context.** Time to first token, latency, tokens/s and cold
   starts are measured next to quality, so you can pick the model that is good
   enough *and* fast enough on the devices you care about.

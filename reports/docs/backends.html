@@ -209,10 +209,11 @@ should produce. <code>withNativeReference()</code> sets that up
 backend.gemini('gemini-3.8-flash', { effort: 'low' }),
 backend.openai('gpt-model-id'),                                         // OpenAI, key in OPENAI_API_KEY
 backend.openai('llama3', { baseUrl: 'http://localhost:11434/v1' }),     // any OpenAI-compatible server</code></pre>
-<p>The models a site sends a request to when the on-device answer isn't good
-enough. Running them on the same suites puts the built-in, in-page and cloud
-models in one report: how much quality the cloud adds on each task, and what
-it costs in time and money. They get the same prompts as the other chat
+<p>Optional, for comparison: a cloud model on the same suites puts the built-in,
+in-page and cloud models in one report, showing how much quality the cloud
+adds on each task and what it costs in time and money. Nothing calls a cloud
+API unless a config lists one of these backends; each call is billed by the
+provider. The showcase config only adds them with <code>WAE_CLOUD=1</code>. They get the same prompts as the other chat
 models, with the task's JSON schema as structured output, and run once per
 run as the browser id <code>cloud</code> (<code>--browsers cloud</code> selects them).</p>
 <div class="scroll">
