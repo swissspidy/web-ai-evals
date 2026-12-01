@@ -37,7 +37,10 @@ export interface CloudOptions {
    * same call (server-side fallbacks, on by default). The model that answered is recorded.
    */
   fallbacks?: boolean;
-  /** Output token limit (default 16000: reasoning models think before they answer). */
+  /**
+   * Output token limit, thinking included. Falls back to `generation.maxTokens`, then 16,000:
+   * reasoning models think before they answer, and a small limit can cut the answer off.
+   */
   maxTokens?: number;
   /** Constrain the answer to the task's JSON schema where the API supports it (default true). */
   structuredOutput?: boolean;
@@ -111,6 +114,9 @@ export function costOf(prices: CloudOptions['prices'], parts: CloudUsagePart[]):
   return total / 1e6;
 }
 
+/** The output token limit: the cloud option, then the backend's generation settings, then 16,000. */
+const maxTokensOf = (o: CloudOptions, gen: { maxTokens?: number }) => o.maxTokens ?? gen.maxTokens ?? 16000;
+
 const geminiThinking = (effort: CloudOptions['effort']) => (effort === 'low' || effort === 'medium' ? effort : effort ? 'high' : undefined);
 
 /** Server-sent events from a fetch response: the parsed JSON of each `data:` line. */
@@ -149,10 +155,12 @@ async function runAnthropic(spec: BackendSpec, o: CloudOptions, request: TaskReq
   const client = new Anthropic({ ...(o.baseUrl ? { baseURL: o.baseUrl } : {}), ...(o.apiKeyEnv ? { apiKey: apiKey(o) } : {}) });
   const schema = schemaOf(o, request);
   const fallbacks = o.fallbacks !== false;
+  // Sampling settings (temperature, topP, topK) are not sent: current Claude models reject them.
+  const gen = { ...spec.generation, ...request.generation };
   const stream = client.beta.messages.stream(
     {
       model: spec.model!,
-      max_tokens: o.maxTokens ?? 16000,
+      max_tokens: maxTokensOf(o, gen),
       ...(request.task.system ? { system: request.task.system } : {}),
       messages: [{ role: 'user', content: userPrompt(request) }],
       ...(o.effort || schema ? { output_config: { ...(o.effort ? { effort: o.effort } : {}), ...(schema ? { format: { type: 'json_schema' as const, schema } } : {}) } } : {}),
@@ -205,8 +213,10 @@ async function runGemini(spec: BackendSpec, o: CloudOptions, request: TaskReques
     contents: [{ role: 'user', parts: [{ text: userPrompt(request) }] }],
     ...(request.task.system ? { systemInstruction: { parts: [{ text: request.task.system }] } } : {}),
     generationConfig: {
-      maxOutputTokens: o.maxTokens ?? 16000,
+      maxOutputTokens: maxTokensOf(o, gen),
       ...(gen.temperature !== undefined ? { temperature: gen.temperature } : {}),
+      ...(gen.topP !== undefined ? { topP: gen.topP } : {}),
+      ...(gen.topK !== undefined ? { topK: gen.topK } : {}),
       ...(schema ? { responseMimeType: 'application/json', responseJsonSchema: schema } : {}),
       ...(o.effort ? { thinkingConfig: { thinkingLevel: geminiThinking(o.effort) } } : {}),
     },
@@ -262,8 +272,9 @@ async function runOpenAI(spec: BackendSpec, o: CloudOptions, request: TaskReques
     messages,
     stream: true,
     stream_options: { include_usage: true },
-    max_completion_tokens: o.maxTokens ?? 16000,
+    max_completion_tokens: maxTokensOf(o, gen),
     ...(gen.temperature !== undefined ? { temperature: gen.temperature } : {}),
+    ...(gen.topP !== undefined ? { top_p: gen.topP } : {}),
     ...(o.effort ? { reasoning_effort: o.effort } : {}),
     ...(schema ? { response_format: { type: 'json_schema', json_schema: { name: 'answer', schema } } } : {}),
     ...(o.body ?? {}),

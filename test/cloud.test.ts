@@ -69,6 +69,8 @@ describe('cloud backends', () => {
     });
     expect(backend.openai('gpt-x', { baseUrl: 'http://localhost:1234/v1' }).id).toBe('gpt-x-openai');
     expect(() => resolveConfig({ browsers: [], backends: [{ id: 'c', kind: 'cloud', model: 'm' }], suites: [sentiment] }, '.')).toThrow(/cloud/);
+    // A key in options would be saved in the run file, even for an unavailable cell.
+    expect(() => resolveConfig({ browsers: [], backends: [{ ...backend.gemini('g'), options: { provider: 'gemini', apiKey: 'secret' } }], suites: [sentiment] }, '.')).toThrow(/environment variable/);
   });
 
   it('price each model that ran, and give no cost rather than a wrong one', () => {
@@ -107,7 +109,7 @@ describe('cloud backends', () => {
         backends: [
           backend.claude('claude-test', { baseUrl: base, effort: 'low', prices }),
           backend.gemini('gemini-test', { baseUrl: base, apiKeyEnv: 'WAE_TEST_KEY', effort: 'xhigh', generation: { temperature: 0 } }),
-          backend.openai('gpt-test', { baseUrl: `${base}/v1`, apiKeyEnv: 'WAE_TEST_KEY' }),
+          backend.openai('gpt-test', { baseUrl: `${base}/v1`, apiKeyEnv: 'WAE_TEST_KEY', generation: { maxTokens: 300, topP: 0.9 } }),
         ],
         suites: [{ ...sentiment, limit: 2 }, { ...triage, limit: 1 }],
         run: { outDir: dir, port: 0, timeoutMs: 10_000, retries: 0 },
@@ -145,9 +147,12 @@ describe('cloud backends', () => {
     expect(claudeReq.headers['anthropic-beta']).toContain('server-side-fallback-2026-07-01');
     const geminiReq = seen.find((r) => r.path.includes('gemini-test'))!;
     expect(geminiReq.headers['x-goog-api-key']).toBe('test-key');
-    expect(geminiReq.body).toMatchObject({ generationConfig: { temperature: 0, thinkingConfig: { thinkingLevel: 'high' } } });
+    expect(geminiReq.body).toMatchObject({ generationConfig: { maxOutputTokens: 16000, temperature: 0, thinkingConfig: { thinkingLevel: 'high' } } });
+    expect(claudeReq.body).toMatchObject({ max_tokens: 16000 });
+    expect(claudeReq.body).not.toHaveProperty('temperature');
     const openaiReq = seen.filter((r) => r.path === '/v1/chat/completions');
     expect(openaiReq[0].headers.authorization).toBe('Bearer test-key');
+    expect(openaiReq[0].body).toMatchObject({ max_completion_tokens: 300, top_p: 0.9 });
     expect(openaiReq.at(-1)!.body).toMatchObject({ response_format: { type: 'json_schema' } });
     const triageClaude = seen.filter((r) => r.path.startsWith('/v1/messages')).at(-1)!;
     expect(triageClaude.body).toMatchObject({ output_config: { format: { type: 'json_schema' } } });

@@ -215,13 +215,17 @@ run as the browser id `cloud` (`--browsers cloud` selects them).
 | `prices` | USD per million tokens (`input`, `output`, `cacheRead`, `cacheWrite`), one price or a table keyed by model id; each answer then records `costUsd`. The same shape as [Belay](https://github.com/swissspidy/belay)'s `prices` |
 | `apiKeyEnv` | The environment variable holding the key. Defaults: `ANTHROPIC_API_KEY` (or `ANTHROPIC_AUTH_TOKEN`, or an `ant auth login` profile), `GEMINI_API_KEY` (or `GOOGLE_API_KEY`), `OPENAI_API_KEY` |
 | `baseUrl` | Another endpoint: an OpenAI-compatible provider or local server, a proxy |
-| `maxTokens` | Output token limit (default 16,000: reasoning models think before they answer) |
+| `maxTokens` | Output token limit, thinking included. Falls back to `generation.maxTokens`, then 16,000: reasoning models think before they answer, so a small limit can cut the answer off |
 | `structuredOutput` | `false` sends the prompt without the JSON schema |
 | `fallbacks` | Claude: `false` turns off server-side refusal fallbacks (on by default: a declined request is re-run on a fallback model in the same call, which is recorded in `servedBy` and priced at its own rates) |
 | `body` | Extra fields merged into the request body |
 
+`generation` applies too: `maxTokens` (see above), and `temperature`,
+`topP` and `topK` for Gemini and OpenAI-compatible APIs (`topK` only Gemini).
+Claude gets no sampling settings: current Claude models reject them.
+
 Keys are never part of a backend's options: options are saved in the run
-file, and a spec with an `apiKey` option is refused. Without a key, the
+file, and a config with an `apiKey` option on any backend is refused. Without a key, the
 backend is unavailable and its cells say which variable to set; add the key
 and amend the run with `--retry`. Claude needs the `@anthropic-ai/sdk`
 package in your project.
