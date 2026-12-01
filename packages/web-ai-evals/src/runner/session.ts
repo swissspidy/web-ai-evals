@@ -159,6 +159,11 @@ export class BrowserSession implements EvalSession {
     return this.page.evaluate(([s, t]) => window.__wae.availability(s, t), [spec, task] as const);
   }
 
+  /** Whether each backend kind supports each task type, per the page's adapters. */
+  supports(pairs: Array<[BackendSpec['kind'], TaskDefinition['type']]>): Promise<boolean[]> {
+    return this.page.evaluate((p) => window.__wae.supports(p), pairs);
+  }
+
   /** Load a backend. Provides user activation via a trusted click, as built-in AI requires. */
   async load(spec: BackendSpec, task: TaskDefinition, options: LoadOptions = {}): Promise<LoadReport> {
     const availabilityBefore = await this.availability(spec, task);
@@ -344,6 +349,7 @@ declare global {
     __wae: {
       environment(): Promise<PageEnvironment>;
       availability(spec: BackendSpec, task: TaskDefinition): Promise<AvailabilityReport>;
+      supports(pairs: Array<[BackendSpec['kind'], TaskDefinition['type']]>): boolean[];
       armLoad(spec: BackendSpec, task: TaskDefinition): void;
       awaitLoad(): Promise<PageLoadReport>;
       run(request: TaskRequest): Promise<TaskResponse>;

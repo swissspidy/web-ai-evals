@@ -85,6 +85,8 @@ describe('session load retries (mock backend)', () => {
       expect(installing.status).toBe('ok');
       const broken = await session.load({ id: 'broken', kind: 'mock', options: { failLoads: 5, loadError: 'something else' } }, task, { installRetryMs: 50 });
       expect(broken).toMatchObject({ status: 'error', error: 'Error: something else' });
+      // Task support comes from the page's adapters, without touching a model.
+      expect(await session.supports([['mock', 'translate'], ['translator', 'summarize'], ['decision', 'decide']])).toEqual([true, false, true]);
     } finally {
       await session.close();
     }

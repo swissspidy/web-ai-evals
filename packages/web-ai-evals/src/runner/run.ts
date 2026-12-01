@@ -168,14 +168,15 @@ export async function runEvals(input: EvalConfig | ResolvedConfig, options: RunE
       // A backend that failed to load (timeout or error) in this browser is not retried for
       // every suite: later cells reuse the failure instead of waiting out the load timeout again.
       const failedLoads = new Map<string, LoadReport>();
-      // The cells this browser has to run, to tell whether a failed relaunch left any out.
-      const todo = suites.flatMap((loaded) =>
+      // The cells this browser has to run (pairs its backends support), to tell whether a
+      // failed relaunch left any out. Unsupported pairs produce no cell on purpose.
+      const pairs = suites.flatMap((loaded) =>
         backendsFor(config, loaded.suite, filter)
           .filter((b) => !isNative(b) && (!b.browsers || b.browsers.includes(browser.id)))
-          .map((spec) => `${loaded.suite.id}/${spec.id}/${browser.id}`),
+          .map((spec) => ({ key: `${loaded.suite.id}/${spec.id}/${browser.id}`, kind: spec.kind, type: loaded.suite.task.type })),
       );
-      // Pairs the backend doesn't support produce no cell on purpose; they aren't missing work.
-      const unsupported = new Set<string>();
+      const supported = await session.supports(pairs.map((p) => [p.kind, p.type])).catch(() => pairs.map(() => true));
+      const todo = pairs.filter((_, i) => supported[i]).map((p) => p.key);
       try {
         browserCells: for (const loaded of suites) {
           for (const spec of backendsFor(config, loaded.suite, filter).filter((b) => !isNative(b) && (!b.browsers || b.browsers.includes(browser.id)))) {
@@ -184,8 +185,6 @@ export async function runEvals(input: EvalConfig | ResolvedConfig, options: RunE
             for (let attempt = 1; ; attempt++) {
               try {
                 cell = await runCell(session, config, loaded, spec, log, failedLoads.get(spec.id));
-                // No cell and no crash: runCell skipped a pair the backend doesn't support.
-                if (!cell && session.alive) unsupported.add(`${loaded.suite.id}/${spec.id}/${browser.id}`);
                 if (cell && (cell.load.status === 'timeout' || cell.load.status === 'error') && !failedLoads.has(spec.id)) {
                   failedLoads.set(spec.id, cell.load);
                 }
@@ -211,7 +210,7 @@ export async function runEvals(input: EvalConfig | ResolvedConfig, options: RunE
                 if (cell && reusable(cell)) run.cells.push(cell);
                 // If cells are now missing, report it like a failed launch (the CLI exits 4).
                 const have = new Set(run.cells.map((c) => c.key));
-                if (todo.some((k) => !have.has(k) && !unsupported.has(k))) record.skipped = `failed to launch after a crash: ${msg}`;
+                if (todo.some((k) => !have.has(k))) record.skipped = `failed to launch after a crash: ${msg}`;
                 await save();
                 break browserCells;
               }
