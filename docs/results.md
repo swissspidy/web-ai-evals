@@ -4,7 +4,8 @@ Every number in this repository comes from a run file under
 [`reports/`](../reports), and every report is published on
 [GitHub Pages](https://swissspidy.github.io/web-ai-evals/). This page is the
 log of those runs: what was measured, on which machine and browser, and what
-it showed. The README's *Status* table summarizes it per backend.
+it showed. The *Status* table in the [backend reference](backends.md#status)
+summarizes it per backend.
 
 ## Run log
 
