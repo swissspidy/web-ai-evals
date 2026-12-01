@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CLI · web-ai-evals</title>
+<meta name="description" content="The package installs a web-ai-evals command (pnpm wae in this repository). Without --config, commands use evals.config.{ts,mts,js,mjs} in the current directory. web-ai-evals --help prints the usage…">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="site">
+  <a class="home" href="../">web-ai-evals</a>
+  <a href="./">Docs</a>
+  <a href="https://github.com/swissspidy/web-ai-evals">GitHub</a>
+</header>
+<nav class="docs-nav" aria-label="Documentation">
+  <a href="configuration.html">Configuration</a>
+  <a href="backends.html">Backends</a>
+  <a href="scorers.html">Scorers and metrics</a>
+  <a href="cli.html" aria-current="page">CLI</a>
+  <a href="browser-automation.html">Browser automation</a>
+  <a href="self-hosted-runner.html">Self-hosted runner</a>
+  <a href="harbor.html">Harbor</a>
+  <a href="results.html">Results</a>
+</nav>
+<main class="doc">
+<h1 id="cli">CLI</h1>
+<p>The package installs a <code>web-ai-evals</code> command (<code>pnpm wae</code> in this
+repository). Without <code>--config</code>, commands use <code>evals.config.{ts,mts,js,mjs}</code>
+in the current directory. <code>web-ai-evals --help</code> prints the usage below, and
+<code>web-ai-evals --version</code> the version.</p>
+<pre><code>web-ai-evals init                                          # write a starter evals.config.ts
+web-ai-evals run      [--config &lt;file&gt;] [--browsers a,b] [--backends a,b] [--suites a,b] [--limit N] [--require-latest]
+web-ai-evals doctor   [--config &lt;file&gt;]                   # environment + availability per backend + latest-release check
+web-ai-evals report   &lt;run.json...&gt; [--out r.html]        # merge runs from several machines into one report
+web-ai-evals diff     &lt;before.json&gt; [after.json] [--browsers chrome:chrome-canary] [--fail-on-flags]
+web-ai-evals nightly  --config nightly.config.ts --history &lt;dir&gt; [--fail-on-flags] [--require-latest]
+web-ai-evals rescore  --config &lt;file&gt; &lt;run.json&gt;
+web-ai-evals serve                                         # serve the page runtime for manual debugging</code></pre>
+<p>Lists (<code>--browsers</code>, <code>--backends</code>, <code>--suites</code>) are comma-separated ids.
+<code>--config</code> has the short form <code>-c</code>, <code>--out</code> has <code>-o</code>.</p>
+<h2 id="init">init <a class="anchor" href="#init" aria-label="Link to this section">#</a></h2>
+<pre><code>web-ai-evals init [--out evals.config.ts]</code></pre>
+<p>Writes a starter <code>evals.config.ts</code> into the current directory: Gemini Nano
+and Chrome's Summarizer on two of the bundled suites. In a CommonJS package
+it writes <code>evals.config.mts</code> instead, so Node loads it as an ES module. It
+prints the <code>doctor</code> and <code>run</code> commands to try next.</p>
+<h2 id="run">run <a class="anchor" href="#run" aria-label="Link to this section">#</a></h2>
+<pre><code>web-ai-evals run [--config evals.config.ts] [--browsers a,b] [--backends a,b] [--suites a,b] [--limit N] [--no-report]
+                 [--resume results/&lt;runId&gt;.json] [--require-latest]</code></pre>
+<p>Runs every suite × backend × browser in the config and writes
+<code>results/&lt;runId&gt;.json</code> (after every cell, so a crash keeps what finished) plus
+an HTML report next to it.</p>
+<div class="scroll">
+<table>
+<thead><tr><th>Flag</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><code>--config &lt;file&gt;</code></td><td>The config file</td></tr>
+<tr><td><code>--browsers a,b</code></td><td>Only these browser ids (<code>node</code> and <code>bun</code> select the native runtimes)</td></tr>
+<tr><td><code>--backends a,b</code></td><td>Only these backend ids</td></tr>
+<tr><td><code>--suites a,b</code></td><td>Only these suite ids</td></tr>
+<tr><td><code>--limit N</code></td><td>Only the first N examples of each suite</td></tr>
+<tr><td><code>--no-report</code></td><td>Don't write the HTML report</td></tr>
+<tr><td><code>--resume &lt;run.json&gt;</code></td><td>Continue an interrupted run: keep its finished cells (except those the browser died under) and run the rest into the same file</td></tr>
+<tr><td><code>--require-latest</code></td><td>Skip any Chrome channel that is a major version behind its latest release and exit 3, so stale numbers are never published (same as <code>run.requireLatest</code>)</td></tr>
+</tbody>
+</table>
+</div>
+<p>In GitHub Actions, a Markdown summary is appended to the job summary.</p>
+<h2 id="doctor">doctor <a class="anchor" href="#doctor" aria-label="Link to this section">#</a></h2>
+<pre><code>web-ai-evals doctor [--config evals.config.ts] [--browsers a,b]</code></pre>
+<p>Launches each browser and prints its environment and each backend's
+availability:</p>
+<ul>
+<li>the browser version, headful or headless, and the profile directory;</li>
+<li>the WebGPU adapter, the built-in AI globals that exist, and whether the
+page is cross-origin isolated;</li>
+<li>whether the browser is the latest release of its channel (and what is
+rolling out);</li>
+<li>for Chrome with the Prompt API, the on-device model's performance class,
+crash count, install blockers (for example not enough disk) and assets;</li>
+<li>every suite × backend as available (✔), downloadable (↓) or unavailable
+(✖), with the reason (no GPU, not enough disk, missing flag).</li>
+</ul>
+<p>Native runtimes (<code>node</code>, <code>bun</code>) are checked too when the config has native
+backends.</p>
+<h2 id="report">report <a class="anchor" href="#report" aria-label="Link to this section">#</a></h2>
+<pre><code>web-ai-evals report &lt;run.json...&gt; [--out report.html] [--title T] [--markdown]</code></pre>
+<p>Merges one or more run files, for example from several machines, into one
+standalone HTML report. With more than one run file, every row is labelled
+with its machine. <code>--markdown</code> writes a Markdown summary instead. The
+output defaults to the first run file with <code>.html</code> (or <code>.md</code>).</p>
+<h2 id="diff">diff <a class="anchor" href="#diff" aria-label="Link to this section">#</a></h2>
+<pre><code>web-ai-evals diff &lt;before.json&gt; [after.json] [--browsers before:after] [--out diff.html]
+                  [--score-threshold 0.05] [--latency-ratio 1.5] [--markdown] [--fail-on-flags]</code></pre>
+<p><code>diff</code> flags changes to the built-in model version, scores that move by at
+least 0.05, and latency or throughput that changes by ×1.5 or more. It works
+between two runs (drift) or between two browsers in one run
+(Stable vs Canary):</p>
+<pre><code class="language-sh">web-ai-evals diff results/old.json results/new.json --fail-on-flags
+web-ai-evals diff results/run.json --browsers chrome:chrome-canary</code></pre>
+<div class="scroll">
+<table>
+<thead><tr><th>Flag</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><code>--browsers before:after</code></td><td>Compare these two browser ids; required with a single run file</td></tr>
+<tr><td><code>--score-threshold N</code></td><td>Smallest score change that is flagged (default 0.05)</td></tr>
+<tr><td><code>--latency-ratio N</code></td><td>Smallest factor of change in TTFT, latency or throughput that is flagged (default 1.5)</td></tr>
+<tr><td><code>--out &lt;file&gt;</code></td><td>Also write the diff as HTML (or Markdown with <code>--markdown</code>)</td></tr>
+<tr><td><code>--title T</code></td><td>Title of the HTML diff</td></tr>
+<tr><td><code>--fail-on-flags</code></td><td>Exit 2 when anything is flagged</td></tr>
+</tbody>
+</table>
+</div>
+<p>The Markdown diff is always printed to stdout (and appended to the GitHub
+Actions job summary).</p>
+<h2 id="nightly">nightly <a class="anchor" href="#nightly" aria-label="Link to this section">#</a></h2>
+<pre><code>web-ai-evals nightly --config nightly.config.ts [--history dir] [--score-threshold 0.05] [--latency-ratio 1.5]
+                     [--fail-on-flags] [--require-latest]</code></pre>
+<p>Runs the config, diffs it against the previous run with the same name in the
+history directory (drift) and across browser channels. It writes
+<code>&lt;runId&gt;.json</code>, <code>.html</code>, <code>.diff.html</code> and <code>.md</code> into the history directory
+(default: the config's <code>run.outDir</code>) and prints the Markdown summary.
+<code>--config</code> defaults to <code>nightly.config.ts</code>. <code>--fail-on-flags</code> exits 2 when
+drift is flagged; <code>--require-latest</code> works as for <code>run</code>. In GitHub Actions it
+also writes <code>run-file=&lt;path&gt;</code> to the step outputs. Running it on a schedule
+is described in <a href="self-hosted-runner.html">Self-hosted GPU runner</a>.</p>
+<h2 id="rescore">rescore <a class="anchor" href="#rescore" aria-label="Link to this section">#</a></h2>
+<pre><code>web-ai-evals rescore --config evals.config.ts &lt;run.json&gt; [--out run.json]</code></pre>
+<p>Re-applies the config's scorers to a stored run without a browser, and
+writes the run (in place unless <code>--out</code> is given) and its HTML report. Use it
+to add a scorer, or an LLM judge, to a run you already have.</p>
+<h2 id="serve">serve <a class="anchor" href="#serve" aria-label="Link to this section">#</a></h2>
+<pre><code>web-ai-evals serve [--port 47831]</code></pre>
+<p>Serves the page runtime for manual debugging (Ctrl+C to stop).</p>
+<h2 id="exit-codes">Exit codes <a class="anchor" href="#exit-codes" aria-label="Link to this section">#</a></h2>
+<div class="scroll">
+<table>
+<thead><tr><th>Code</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td>0</td><td>OK</td></tr>
+<tr><td>1</td><td>An error, or the run produced no results at all</td></tr>
+<tr><td>2</td><td>Flagged changes, with <code>--fail-on-flags</code> (<code>diff</code>, <code>nightly</code>)</td></tr>
+<tr><td>3</td><td>A Chrome channel is a major version behind its latest release, with <code>--require-latest</code> (<code>run</code>, <code>nightly</code>); that browser was skipped</td></tr>
+<tr><td>4</td><td>A browser failed to launch, or to relaunch after a crash: the other browsers ran, and its cells are missing (<code>run</code>, <code>nightly</code>)</td></tr>
+</tbody>
+</table>
+</div>
+<p>When several apply, the first wins: 3, 1, 2, then 4. A browser that didn't
+launch also shows up in a diff as missing cells, so with <code>--fail-on-flags</code>
+it can exit 2.</p>
+<footer>
+  <small>Source: <a href="https://github.com/swissspidy/web-ai-evals/blob/main/docs/cli.md">docs/cli.md</a>. Generated by <code>node reports/build-docs.mjs</code>.</small>
+</footer>
+</main>
+</body>
+</html>

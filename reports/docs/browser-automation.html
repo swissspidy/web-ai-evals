@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Automating built-in AI with Playwright · web-ai-evals</title>
+<meta name="description" content="What it takes to run Chrome's built-in AI (Prompt API, Summarizer, Translator, …) from Playwright, and what the runner does for you. Verified with Google Chrome 154.0.8037.57 on Linux (Ubuntu 24.04)…">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="site">
+  <a class="home" href="../">web-ai-evals</a>
+  <a href="./">Docs</a>
+  <a href="https://github.com/swissspidy/web-ai-evals">GitHub</a>
+</header>
+<nav class="docs-nav" aria-label="Documentation">
+  <a href="configuration.html">Configuration</a>
+  <a href="backends.html">Backends</a>
+  <a href="scorers.html">Scorers and metrics</a>
+  <a href="cli.html">CLI</a>
+  <a href="browser-automation.html" aria-current="page">Browser automation</a>
+  <a href="self-hosted-runner.html">Self-hosted runner</a>
+  <a href="harbor.html">Harbor</a>
+  <a href="results.html">Results</a>
+</nav>
+<main class="doc">
+<h1 id="automating-built-in-ai-with-playwright">Automating built-in AI with Playwright</h1>
+<p>What it takes to run Chrome's built-in AI (Prompt API, Summarizer, Translator,
+…) from Playwright, and what the runner does for you. Verified with
+Google Chrome 154.0.8037.57 on Linux (Ubuntu 24.04) and Playwright 1.63,
+September 2026.</p>
+<h2 id="use-branded-chrome-with-a-persistent-profile">Use branded Chrome, with a persistent profile <a class="anchor" href="#use-branded-chrome-with-a-persistent-profile" aria-label="Link to this section">#</a></h2>
+<ul>
+<li>Gemini Nano is delivered by Chrome's <strong>component updater</strong>. Playwright's
+bundled Chromium (and Chrome for Testing) doesn't have it, so launch Google
+Chrome with <code>channel: 'chrome' | 'chrome-beta' | 'chrome-dev' | 'chrome-canary'</code>.
+Edge uses <code>msedge*</code> channels.</li>
+<li>The model (about 4 GB) lives in the profile directory under
+<code>OptGuideOnDeviceModel/&lt;version&gt;/</code>. The runner keeps one persistent profile
+per browser id, by default in <code>~/.cache/web-ai-evals/profiles/&lt;id&gt;</code>, so the
+download happens once.</li>
+<li>In-page runtimes cache per origin (Cache API, IndexedDB, OPFS). The runner
+therefore serves the page runtime from a <strong>fixed origin</strong>,
+<code>http://127.0.0.1:47831</code>. Changing the port throws away the WebLLM and
+Transformers.js caches.</li>
+</ul>
+<h2 id="playwrights-default-switches-break-built-in-ai">Playwright's default switches break built-in AI <a class="anchor" href="#playwrights-default-switches-break-built-in-ai" aria-label="Link to this section">#</a></h2>
+<p>Playwright launches Chromium with switches that are sensible for web testing but
+fatal here. <code>packages/web-ai-evals/src/runner/browsers.ts</code> removes them with
+<code>ignoreDefaultArgs</code> and re-adds the harmless part:</p>
+<div class="scroll">
+<table>
+<thead><tr><th>Default switch</th><th>Effect on built-in AI</th></tr></thead>
+<tbody>
+<tr><td><code>--disable-features=…,OptimizationHints,Translate,…</code></td><td>Disables the on-device model service. <code>LanguageModel.create()</code> fails with <em>&quot;Unable to create a text session because the service is not running&quot;</em> and <code>chrome://on-device-internals</code> stays at <em>&quot;Device performance class: Loading…&quot;</em>.</td></tr>
+<tr><td><code>--disable-component-update</code></td><td>The model component is never downloaded.</td></tr>
+<tr><td><code>--disable-background-networking</code></td><td>The model manifest isn't fetched.</td></tr>
+<tr><td><code>--disable-field-trial-config</code></td><td>Removed so the browser behaves like a user's install.</td></tr>
+<tr><td><code>--disable-extensions</code></td><td>Blocks extension polyfills, such as WebAI Studio's <code>Classifier</code>.</td></tr>
+</tbody>
+</table>
+</div>
+<p>Chrome uses the last occurrence of a switch. The runner's own
+<code>--disable-features=</code> and <code>--enable-features=</code> are appended after Playwright's
+defaults, so they win.</p>
+<h2 id="user-activation">User activation <a class="anchor" href="#user-activation" aria-label="Link to this section">#</a></h2>
+<p><code>LanguageModel.create()</code> (and <code>Summarizer.create()</code> and the others) needs
+transient user activation while the model is <code>downloadable</code> or <code>downloading</code>.
+The page runtime has a <code>#wae-activate</code> button. The runner arms a load, then
+clicks the button with a trusted Playwright click, so downloads start without
+a human.</p>
+<h2 id="model-version">Model version <a class="anchor" href="#model-version" aria-label="Link to this section">#</a></h2>
+<p>JavaScript can't read the built-in model version. The runner reads it from
+the profile:</p>
+<ul>
+<li><code>OptGuideOnDeviceModel/&lt;component version&gt;/manifest.json</code>: the
+<code>BaseModelSpec</code> field holds the base model name and version, for example
+<code>v3Nano</code> and <code>2025.08.14.1358</code>.</li>
+<li><code>Local State</code> → <code>optimization_guide.on_device</code>: the performance class, VRAM
+and the requested asset, for example
+<code>nano_v3_cpu_component 2025.8.21.1028</code>.</li>
+</ul>
+<p>All of this is recorded in <code>environment.backend</code> for every cell. Run diffs
+flag changes to it.</p>
+<h2 id="cpu-only-machines">CPU-only machines <a class="anchor" href="#cpu-only-machines" aria-label="Link to this section">#</a></h2>
+<p>Chrome can run Gemini Nano on the CPU when the device has <strong>at least 16 GB RAM
+and at least 4 cores</strong>. On a machine without a usable GPU, Chrome may still
+pick the GPU asset. The model process then crashes, and after a few crashes
+Chrome blocks the version: <em>&quot;The model process crashed too many times for this
+version&quot;</em>.</p>
+<p>Enable the <code>force-cpu</code> preset (<code>--enable-features=OnDeviceModelForceCpuBackend</code>)
+on such machines. Chrome then downloads the CPU asset (<code>nano_v3_cpu_component</code>)
+and runs on the CPU. The crash counter is stored in <code>Local State</code> at
+<code>optimization_guide.on_device.model_crash_count</code>. Reset it with the button in
+<code>chrome://on-device-internals</code> → Broker State, or delete the profile.</p>
+<p>Measured on a 4-core Xeon VM with 16 GB RAM and no GPU (Chrome 154, CPU
+backend):</p>
+<ul>
+<li>Loading from the profile takes about 1.5 to 3 s.</li>
+<li>The first download took about 2 minutes.</li>
+<li>Sentiment classification takes about 1.4 s TTFT per example.</li>
+</ul>
+<h2 id="gemma-4-as-the-built-in-model">Gemma 4 as the built-in model <a class="anchor" href="#gemma-4-as-the-built-in-model" aria-label="Link to this section">#</a></h2>
+<p>Chrome 154 has a flag, <code>chrome://flags/#gemma4-for-built-in-ai</code> (&quot;Gemma 4 for
+Built-in AI&quot;), that switches every built-in API (Prompt, Summarizer, Writer, …)
+from Gemini Nano to Gemma 4. Behind the flag are two features:
+<code>AIApiFoundationalModel:model_version/v4</code> and <code>OptimizationGuideManifestBroker</code>.
+The <code>gemma4</code> preset turns both on.</p>
+<p>Use it with a separate browser id, for example <code>chrome-gemma4</code> as in
+<code>showcase.config.ts</code>. Each browser id gets its own profile, so Gemini Nano and
+Gemma 4 can be compared in one run.</p>
+<p>What we saw on Chrome 154 (Linux, 4-core VM, no GPU):</p>
+<ul>
+<li><strong>Download works.</strong> The model is <code>gemma4-2b-it</code>, base version
+2026.06.10.0000, component 2026.8.7.929, about 2.4 GB. The manifest broker
+stores it under <code>OptGuideManifestModel/&lt;asset hash&gt;/&lt;version&gt;/</code>, not
+<code>OptGuideOnDeviceModel/</code>. The runner reads both layouts, so Gemma 4 cells
+record the right model and version.</li>
+<li><strong>Chrome is willing to run it.</strong> <code>chrome://on-device-internals</code> shows
+<code>prompt_api_gemma4</code> as Available and a <code>gemma4_cpu_model</code> on the CPU backend.</li>
+<li><strong>It doesn't run without a GPU.</strong> Every <code>create()</code> fails with &quot;The device is
+unable to create a session to run the model&quot;. The model service aborts while
+it initializes: SIGILL on a deliberate <code>ud1</code> trap, just after
+<code>litert::ml_drift::CreateDelegate</code> in <code>libLiteRtWebGpuAccelerator.so</code>. So
+LiteRT always sets up its WebGPU accelerator, even for the CPU model, and
+aborts when there is no GPU adapter. A software adapter (the <code>unsafe-webgpu</code>
+preset, SwiftShader) aborts the same way.</li>
+<li><strong><code>availability()</code> misleads here too.</strong> It returns <code>available</code> for every
+task, so the failure only shows up when <code>create()</code> is called.</li>
+<li><strong>Chrome stops retrying.</strong> After three crashes Chrome refuses to load the
+version. <code>web-ai-evals doctor</code> prints the crash count and flags this.</li>
+</ul>
+<p>On a GPU it works. Measured on an Apple M4 Pro (macOS, Metal, 48 GB) with
+Chrome 155 and 156, same model and component versions as above:</p>
+<ul>
+<li><code>create()</code> succeeds and loads from the profile in about 1.4 s. Chrome reports
+performance class 5 and 0 crashes.</li>
+<li>On the full suites (710 examples, Chrome 156.0.8078.12), Gemma 4 is worse
+than Gemini Nano at sentiment: accuracy 0.867 vs 0.940, 95% CI of the
+difference −0.107 to −0.040. The gap is in the hard examples (0.743 vs 0.879
+on 140 items with sarcasm, negation or understatement; 0.975 vs 0.994 on the
+rest). Gemma 4 answers in the right format; it misreads the sarcasm.</li>
+<li>Summaries, extraction and translation are level: ROUGE-L 0.318 vs 0.319,
+field accuracy 0.977 vs 0.970, chrF 0.804 vs 0.823 (every interval includes
+zero).</li>
+<li>Gemini Nano reaches the first token sooner (136 ms vs 866 ms on sentiment).
+Gemma 4 streams faster once it starts (106 vs 55 tokens/s on summaries).</li>
+</ul>
+<p>The numbers are in the <a href="https://swissspidy.github.io/web-ai-evals/2026-09-29-cpu/">first report</a>.</p>
+<h2 id="headless">Headless <a class="anchor" href="#headless" aria-label="Link to this section">#</a></h2>
+<p>Checked with Chrome 154 on Linux. Once the model is in the profile, the Prompt
+API and Summarizer work in Chrome's new headless mode (<code>headless: true</code>, no X
+server). Timings matched headful: sentiment TTFT p50 was 1.28 s headless and
+1.30 s headful on the same machine.</p>
+<p>The first download was done headful (under Xvfb) and is not re-verified in
+headless mode. Headful stays the default because that's how users run the
+APIs. Headless results are recorded with <code>browser.headless: true</code>, so they
+stay separate in reports and diffs.</p>
+<h2 id="known-api-issues-seen-during-runs-chrome-154-stable-linux-cpu-backend">Known API issues seen during runs (Chrome 154 Stable, Linux, CPU backend) <a class="anchor" href="#known-api-issues-seen-during-runs-chrome-154-stable-linux-cpu-backend" aria-label="Link to this section">#</a></h2>
+<ul>
+<li><strong>Summarizer ignores <code>format: &quot;plain-text&quot;</code>.</strong>
+<ul>
+<li>With <code>type: &quot;tldr&quot;</code> it returned Markdown news articles (12 of 12), 2–3×
+longer than the input, with invented placeholders (&quot;[Region Name]&quot;).</li>
+<li>With <code>type: &quot;key-points&quot;</code>, 7 of 12 outputs were lists of questions about
+the article.</li>
+<li><code>key-points</code> with the default Markdown format behaved correctly.</li>
+</ul></li>
+<li><strong>Translator fails on first use, with misleading errors.</strong> In a profile
+that has never translated, <code>Translator.create()</code> starts installing the
+TranslateKit runtime and the language pack, then fails immediately instead
+of waiting for them.
+<ul>
+<li>The error is either &quot;Unable to create translator for the given source
+and target language&quot; or &quot;The translation service count exceeded the
+limitation&quot;.</li>
+<li>The second message is misleading. In Chromium it means either that more
+than 10 origins are using the translation service
+(<code>TranslationAPIMaxServiceCount</code>), or that the translation installer
+isn't ready yet. Here it was the second.</li>
+<li>This is not a cloud rate limit: the Translator runs on-device, so cooling
+down or clearing the cache doesn't apply.</li>
+<li>Once both components are installed, <code>create()</code> succeeds. The runner
+retries a Translator load every 15 s, with a fresh user activation, while
+it sees these errors. Verified on a fresh profile: one failed attempt, then
+success.</li>
+<li><code>availability()</code> keeps returning <code>downloadable</code> even after both
+components are installed and translation works.</li>
+</ul></li>
+</ul>
+<h2 id="chrome-158-stable-in-a-linux-container-2026-11-30">Chrome 158 Stable in a Linux container (2026-11-30) <a class="anchor" href="#chrome-158-stable-in-a-linux-container-2026-11-30" aria-label="Link to this section">#</a></h2>
+<ul>
+<li><strong>The Summarizer's <code>plain-text</code> problem is fixed.</strong> The same <code>tldr</code> /
+<code>plain-text</code> options now return one-sentence plain summaries (ROUGE-L 0.317
+vs 0.143 on Chrome 154).</li>
+<li><strong>Translator: <code>create()</code> succeeds, every <code>translate()</code> fails</strong> with
+&quot;UnknownError: Other generic failures occurred.&quot;, in a sandboxed CPU-only
+Linux container (Chrome running as root with <code>--no-sandbox</code>).
+<ul>
+<li>TranslateKit 2025.11.24.0 and the <code>de</code>–<code>en</code> pack 2024.10.8.1 are
+installed (<code>chrome://on-device-translation-internals</code> shows it), and the
+library's dependencies resolve. Reinstalling the pack fetched the same
+version and changed nothing.</li>
+<li><code>translate()</code> and <code>translateStreaming()</code> fail alike, with or without an
+abort signal. <code>chrome://crashes</code> lists crashes from the runs: the
+translation process dies.</li>
+<li>One fresh-browser call out of about ten succeeded. Not reproducible, so
+not a fix.</li>
+<li>The cause is unknown. Chrome 154 translated fine on the same kind of VM,
+and the container runs Chrome as root without its sandbox, but neither
+pins it down. A run on a desktop (<code>scripts/run-mac-benchmarks.sh</code>) adds
+another data point; it changes the OS and hardware too, so it can't
+isolate the cause on its own.</li>
+</ul></li>
+</ul>
+<h2 id="webllm-gemma-3-1b-on-0285">WebLLM: Gemma 3 1B on 0.2.85 <a class="anchor" href="#webllm-gemma-3-1b-on-0285" aria-label="Link to this section">#</a></h2>
+<p>WebLLM 0.2.85 can't load its own prebuilt <code>gemma3-1b-it-q4f16_1-MLC</code>. The
+model record sets <code>context_window_size: 4096</code>, the model's
+<code>mlc-chat-config.json</code> sets <code>sliding_window_size: 512</code>, and WebLLM refuses a
+config where both are positive (<code>WindowSizeConfigurationError</code>, seen on an
+Apple M4 Pro with Chrome 156). The showcase config passes
+<code>options: { chatOpts: { sliding_window_size: -1 } }</code>; the WebLLM adapter hands
+<code>chatOpts</code> to <code>CreateMLCEngine</code>, which applies it after the model record.
+Prompts in these suites are well under 1,000 tokens.</p>
+<p>With that setting the model loads (1.5 s from the cache on an M4 Pro) and runs
+every example, but the answers are worse than the same model on Transformers.js:
+WebLLM ends its answer at the first token (<code>&lt;end_of_turn&gt;</code>) for 46 of 60
+summaries and 5 of 200 translations, and 6 of 150 extraction answers run to the
+token limit on whitespace. Eleven of the 14 summaries it does write begin
+&quot;Please provide a summary of the article&quot;, as if the article weren't there.
+Sentiment and translation scores are lower too.</p>
+<p>What's been ruled out:</p>
+<ul>
+<li><strong>The prompt.</strong> WebLLM's reported prompt token counts match Gemma 3's chat
+template token for token, and Transformers.js, given the same template,
+summarizes all 60 articles.</li>
+<li><strong>The window setting.</strong> A diagnostic run
+(<a href="../2026-09-29-cpu/run-m4pro-webllm-diag.json"><code>run-m4pro-webllm-diag.json</code></a>,
+summaries only) tried two other settings. Keeping the 512-token sliding window
+(<code>context_window_size: -1, attention_sink_size: 0</code>) and matching the <code>cs1k</code>
+model library's 1k prefill chunks (<code>prefill_chunk_size: 1024</code>; the model
+config says 8192) both give the same 46 empty answers.</li>
+<li><strong>WebLLM in general.</strong> Gemma 2 2B on WebLLM uses the same chat format
+and needs no window override. Through the same harness it summarizes all 60
+articles (ROUGE-L 0.303, level with Gemma 3 on Transformers.js at 0.304)
+(<a href="../2026-09-29-cpu/run-m4pro-webllm-gemma2.json"><code>run-m4pro-webllm-gemma2.json</code></a>).</li>
+</ul>
+<p>The same run recorded Gemma 3's real first-token probabilities. Where it ends
+its answer at once, <code>&lt;end_of_turn&gt;</code> gets a median probability of 0.93 (0.50 to
+1.00); &quot;Please&quot; and &quot;Okay&quot; share most of the rest, and &quot;The&quot;, which starts
+Transformers.js's summaries, gets almost nothing. The model behaves as if the
+article weren't in the prompt. So the fault is in WebLLM 0.2.85's Gemma 3
+build (its model library or converted weights), not in this project's setup
+or in WebLLM as a whole. The report shows the scores with that caveat.</p>
+<p>To reproduce, <code>WAE_WEBLLM_DIAG=1</code> adds the Gemma 2 control and records the
+first eight tokens of each answer with their top-5 alternatives
+(<code>extra.logprobs</code>, next to <code>extra.finishReason</code>). WebLLM computes logprobs
+after temperature, so they are one-hot at temperature 0; diagnostics decode at
+temperature 1 with <code>top_p</code> at WebLLM's 1e-5 minimum, which still picks the
+most likely token (the Gemma 3 answers come out identical).</p>
+<pre><code class="language-sh">WAE_WEBLLM_DIAG=1 pnpm wae run --config showcase.config.ts --browsers chrome \
+  --backends gemma3-1b-webllm,gemma2-2b-webllm --suites summarization</code></pre>
+<h2 id="networks-with-tls-intercepting-proxies">Networks with TLS-intercepting proxies <a class="anchor" href="#networks-with-tls-intercepting-proxies" aria-label="Link to this section">#</a></h2>
+<p>The runner passes <code>$HTTPS_PROXY</code> to the browser; set <code>proxy: false</code> to disable
+that. Chrome on Linux trusts only its NSS store (<code>~/.pki/nssdb</code>), not the
+system CA bundle, so a proxy CA has to be added there with
+<code>certutil -A -d sql:$HOME/.pki/nssdb -n &lt;name&gt; -t C,, -i ca.crt</code>. The
+component updater only works through proxies that allow HTTPS <code>CONNECT</code>.</p>
+<h2 id="debugging">Debugging <a class="anchor" href="#debugging" aria-label="Link to this section">#</a></h2>
+<ul>
+<li><code>web-ai-evals doctor --config &lt;file&gt;</code> prints the WebGPU adapter, the built-in
+AI globals and each backend's availability for every browser in a config.</li>
+<li><code>chrome://on-device-internals</code> shows the device performance class, the
+manifest criteria (VRAM, disk, RAM), asset download progress and the reason
+a use case is unavailable. On Chrome 154 it has to be enabled first from
+<code>chrome://chrome-urls</code>.</li>
+<li><code>DEBUG=pw:browser</code> shows Chrome's stderr. Add
+<code>--enable-logging=stderr --v=1</code> to the browser <code>args</code> for more detail.</li>
+</ul>
+<footer>
+  <small>Source: <a href="https://github.com/swissspidy/web-ai-evals/blob/main/docs/browser-automation.md">docs/browser-automation.md</a>. Generated by <code>node reports/build-docs.mjs</code>.</small>
+</footer>
+</main>
+</body>
+</html>

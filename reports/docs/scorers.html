@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scorers and metrics · web-ai-evals</title>
+<meta name="description" content="Every example's output is scored in Node by the suite's scorers, next to the timings the page measured. Scoring never runs in the page, so API keys (for an LLM judge) never reach the browser. To…">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="site">
+  <a class="home" href="../">web-ai-evals</a>
+  <a href="./">Docs</a>
+  <a href="https://github.com/swissspidy/web-ai-evals">GitHub</a>
+</header>
+<nav class="docs-nav" aria-label="Documentation">
+  <a href="configuration.html">Configuration</a>
+  <a href="backends.html">Backends</a>
+  <a href="scorers.html" aria-current="page">Scorers and metrics</a>
+  <a href="cli.html">CLI</a>
+  <a href="browser-automation.html">Browser automation</a>
+  <a href="self-hosted-runner.html">Self-hosted runner</a>
+  <a href="harbor.html">Harbor</a>
+  <a href="results.html">Results</a>
+</nav>
+<main class="doc">
+<h1 id="scorers-and-metrics">Scorers and metrics</h1>
+<p>Every example's output is scored in Node by the suite's scorers, next to the
+timings the page measured. Scoring never runs in the page, so API keys (for
+an LLM judge) never reach the browser. To apply new scorers to an existing
+run without launching a browser, run <code>web-ai-evals rescore</code>.</p>
+<h2 id="scorers">Scorers <a class="anchor" href="#scorers" aria-label="Link to this section">#</a></h2>
+<p><strong>Scorers</strong> come from <code>web-ai-evals/scorers</code>:</p>
+<div class="scroll">
+<table>
+<thead><tr><th>Scorer</th><th>Result key</th><th>What it measures</th></tr></thead>
+<tbody>
+<tr><td><code>exactMatch</code></td><td><code>exact</code></td><td>Exact match</td></tr>
+<tr><td><code>contains</code></td><td><code>contains</code></td><td>Output contains the expected text</td></tr>
+<tr><td><code>regex</code></td><td><code>regex</code></td><td>Output matches a pattern</td></tr>
+<tr><td><code>rougeL</code></td><td><code>rougeL</code></td><td>Summarization overlap</td></tr>
+<tr><td><code>chrF</code></td><td><code>chrF</code></td><td>Translation overlap</td></tr>
+<tr><td><code>wordCount</code></td><td><code>words</code></td><td>Output length in words</td></tr>
+<tr><td><code>jsonValid</code></td><td><code>jsonValid</code></td><td>Output is valid JSON</td></tr>
+<tr><td><code>jsonSchema</code></td><td><code>jsonSchema</code></td><td>Output matches a JSON schema</td></tr>
+<tr><td><code>jsonFieldMatch</code></td><td><code>fields</code></td><td>Share of expected fields that match</td></tr>
+<tr><td><code>classification</code></td><td><code>accuracy</code></td><td>Accuracy, macro-F1 and invalid-label rate</td></tr>
+<tr><td><code>decisions</code></td><td><code>decisions</code></td><td><code>decide</code> tasks: share of questions answered right; per-question accuracy, MAE on score questions, and calibration of the Decisions API's probabilities (Brier score, expected calibration error, mean confidence)</td></tr>
+<tr><td><code>embeddingSimilarity</code></td><td><code>similarity</code></td><td>Similarity via a Transformers.js embedder in Node</td></tr>
+<tr><td><code>llmJudge</code></td><td><code>judge</code></td><td>LLM-as-judge (Anthropic or an OpenAI-compatible API); the key is read from the environment</td></tr>
+<tr><td><code>custom(name, fn)</code></td><td><code>name</code></td><td>Your own scoring function</td></tr>
+</tbody>
+</table>
+</div>
+<p>The first scorer of a suite is its primary quality metric: reports lead
+with it, and <em>Browser vs reference</em> and parity flags use it. Every scorer takes a
+<code>name</code> option to change its result key (keys must be unique within a suite).</p>
+<p>Expected values can be a single reference or an array of acceptable
+references; the text scorers compare against the best one.</p>
+<h3 id="text">Text <a class="anchor" href="#text" aria-label="Link to this section">#</a></h3>
+<ul>
+<li><strong><code>exactMatch({ normalize? })</code></strong>: 1 when the output equals any reference.
+Both sides are normalized first (Unicode NFKC, lower case, punctuation and
+symbols removed, whitespace collapsed); <code>normalize: false</code> only trims.</li>
+<li><strong><code>contains()</code></strong>: 1 when the normalized output contains any normalized
+reference.</li>
+<li><strong><code>regex(pattern?)</code></strong>: 1 when the output matches the pattern. A string
+pattern is case-insensitive. Without a pattern, each example's
+<code>meta.pattern</code> is used.</li>
+<li><strong><code>rougeL()</code></strong>: ROUGE-L F1 (longest common subsequence of normalized
+words) against the best matching reference, 0 to 1.</li>
+<li><strong><code>chrF({ maxN?, beta? })</code></strong>: chrF, the character n-gram F-score (n = 1 to
+6, beta = 2 by default), a standard translation metric that works without
+tokenization, 0 to 1.</li>
+<li><strong><code>wordCount()</code></strong>: output length in words, not normalized to 0 to 1;
+useful to spot verbosity.</li>
+</ul>
+<h3 id="json">JSON <a class="anchor" href="#json" aria-label="Link to this section">#</a></h3>
+<ul>
+<li><strong><code>jsonValid({ strict? })</code></strong>: 1 when the output parses as JSON. By default
+(<code>strict: false</code>) code fences and text around the JSON are stripped first.</li>
+<li><strong><code>jsonSchema(schema?, { strict? })</code></strong>: 1 when the output parses and
+validates against the schema: the one given, or the example's
+<code>input.schema</code>, or the task's <code>responseSchema</code>.</li>
+<li><strong><code>jsonFieldMatch()</code></strong>: field-level accuracy against <code>example.expected</code> (an
+object): the share of expected leaf fields whose values match (strings
+compared case-insensitively, arrays as sets).</li>
+</ul>
+<h3 id="classification">Classification <a class="anchor" href="#classification" aria-label="Link to this section">#</a></h3>
+<p><strong><code>classification({ labels? })</code></strong> scores <code>classify</code> tasks. The output is
+mapped onto the candidate labels (exact match first, then the earliest
+mention), so &quot;Positive.&quot; counts as &quot;positive&quot;. Per example it is 1 or 0
+(<code>accuracy</code>). Across the dataset it adds:</p>
+<ul>
+<li><code>macroF1</code>: the mean F1 over all labels;</li>
+<li><code>f1:&lt;label&gt;</code>: F1 for each label;</li>
+<li><code>invalidLabelRate</code>: the share of outputs that match none of the labels.</li>
+</ul>
+<p>Labels compare case-insensitively. The labels come from the scorer's
+<code>labels</code>, or the example's <code>input.labels</code>, or the task's <code>labels</code>.</p>
+<h3 id="decisions">Decisions <a class="anchor" href="#decisions" aria-label="Link to this section">#</a></h3>
+<p><strong><code>decisions()</code></strong> scores <code>decide</code> tasks: the share of an example's questions
+answered with the expected label (missing or invalid answers count as
+wrong). It works for the Decisions API's structured result and for the JSON
+written by generative models. Across the dataset it adds:</p>
+<ul>
+<li><code>&lt;question id&gt;.accuracy</code> for each question;</li>
+<li><code>&lt;question id&gt;.mae</code> for <code>score</code> questions: the mean distance on the scale,
+using the Decisions API's expected score where available;</li>
+<li>with the Decisions API's probabilities:
+<ul>
+<li><code>brier</code>: the mean multi-class Brier score (lower is better);</li>
+<li><code>ece</code>: the expected calibration error of the confidence in the chosen
+label, over 10 bins (lower is better);</li>
+<li><code>confidence</code>: the mean confidence.</li>
+</ul></li>
+</ul>
+<p>Calibration only applies to the Decisions API; generative models give no
+probabilities. <code>aggregateDecisions(items, questions)</code> is exported for custom
+scorers.</p>
+<h3 id="embedding-similarity">Embedding similarity <a class="anchor" href="#embedding-similarity" aria-label="Link to this section">#</a></h3>
+<p><strong><code>embeddingSimilarity({ embed? })</code></strong>: the highest cosine similarity between
+the output and any reference, clamped to 0 to 1. The default embedder is
+Transformers.js feature extraction in Node with <code>Xenova/all-MiniLM-L6-v2</code>
+(<code>@huggingface/transformers</code> must be installed; it is an optional peer).
+<code>transformersEmbedder(model)</code> picks another model, or pass any
+<code>(texts) =&gt; Promise&lt;number[][]&gt;</code>.</p>
+<h3 id="llmjudge">llmJudge <a class="anchor" href="#llmjudge" aria-label="Link to this section">#</a></h3>
+<p><strong><code>llmJudge(options?)</code></strong> asks an LLM to grade each output on a 1 to 5 scale,
+normalized to 0 to 1 (1 → 0, 5 → 1). The judge sees the task type, the
+input, the references (as a guide, not as the only acceptable answer) and the
+response. Calls are sequential per example; rescore a stored run to grade it
+again without re-running the browser.</p>
+<div class="scroll">
+<table>
+<thead><tr><th>Option</th><th>Default</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><code>provider</code></td><td><code>'anthropic'</code></td><td><code>'anthropic'</code> or <code>'openai'</code> (any OpenAI-compatible chat completions endpoint)</td></tr>
+<tr><td><code>model</code></td><td><code>'claude-sonnet-5-5'</code> (Anthropic), <code>'gpt-4.1-mini'</code> (OpenAI)</td><td>Judge model</td></tr>
+<tr><td><code>apiKeyEnv</code></td><td><code>ANTHROPIC_API_KEY</code> or <code>OPENAI_API_KEY</code></td><td>Environment variable holding the key. Keys are never read from configs</td></tr>
+<tr><td><code>baseUrl</code></td><td>the provider's</td><td>API base URL, e.g. for a local OpenAI-compatible server</td></tr>
+<tr><td><code>rubric</code></td><td>a 1 to 5 correctness rubric</td><td>Grading rubric</td></tr>
+<tr><td><code>maxTokens</code></td><td>4096 (Anthropic), 200 (otherwise)</td><td>Output token limit. On Claude models that think before answering, thinking counts toward it</td></tr>
+<tr><td><code>effort</code></td><td><code>'low'</code> with the default model</td><td>Anthropic only: <code>output_config.effort</code>. Unset for other models, since older ones reject the parameter</td></tr>
+</tbody>
+</table>
+</div>
+<h3 id="custom-scorers">Custom scorers <a class="anchor" href="#custom-scorers" aria-label="Link to this section">#</a></h3>
+<p><code>custom(name, fn, aggregate?)</code> wraps a function. <code>fn</code> receives
+<code>{ example, input, task, output, extra }</code> (<code>extra</code> holds backend extras, such
+as the Decisions API's probabilities in <code>extra.decision</code>) and returns a
+number, <code>{ score, detail }</code>, or a promise of either. <code>aggregate(items)</code>
+optionally returns dataset-level metrics keyed by name. A <code>Scorer</code> is just
+<code>{ name, score, aggregate? }</code>, so you can also write one by hand.</p>
+<pre><code class="language-ts">import { custom } from 'web-ai-evals/scorers';
+
+const short = custom('short', ({ output }) =&gt; (output.split(/\s+/).length &lt;= 30 ? 1 : 0));</code></pre>
+<h2 id="metrics">Metrics <a class="anchor" href="#metrics" aria-label="Link to this section">#</a></h2>
+<p>Recorded for each example:</p>
+<ul>
+<li>output</li>
+<li>per-scorer score</li>
+<li><strong>time to first token</strong>: the first streamed non-empty chunk</li>
+<li><strong>total latency</strong></li>
+<li><strong>tokens/second</strong>: decode rate after the first output. The tokens and the
+interval come from the same events: per-token callbacks where the backend
+has them (Transformers.js), otherwise text chunks with the tokens
+already in the first chunk left out, so a streamer that buffers tokens
+before its first text doesn't inflate the rate. <code>tokensPerSecondBasis</code> says
+whether tokens or only chunks were counted, and <code>tokenCountSource</code> whether
+the token count was reported by the backend, re-tokenized, or taken from
+chunk counts</li>
+<li>status (<code>ok</code>, <code>error</code>, <code>timeout</code> or <code>unavailable</code>) and attempts</li>
+<li>JS heap</li>
+</ul>
+<p>Recorded for each cell (suite × backend × browser):</p>
+<ul>
+<li>availability before loading and whether a download happened</li>
+<li><strong>cold start</strong> (load time); <code>run.coldStarts</code> adds repeated cold starts, each
+in a fresh page</li>
+<li>the first example is tagged <code>cold</code>, later ones <code>warm</code></li>
+<li>the <strong>environment</strong>:
+<ul>
+<li>browser name, channel and version (full version list), headless or not</li>
+<li>OS, CPU, cores, RAM</li>
+<li>WebGPU adapter info and features</li>
+<li>backend, model id, dtype and device</li>
+<li>built-in model version read from the profile (e.g. <code>v3Nano 2025.08.14.1358</code>)</li>
+<li>flags</li>
+</ul></li>
+</ul>
+<p>Recorded for each run: every browser's version and how it compares with the
+latest release of its channel (<code>browsers[].freshness</code>: <code>latest</code>,
+<code>behind-patch</code> or <code>behind-major</code>). Reports show a banner for older versions.</p>
+<h3 id="summaries">Summaries <a class="anchor" href="#summaries" aria-label="Link to this section">#</a></h3>
+<p>Each cell's summary has the counts (<code>ok</code>, <code>errors</code>, <code>timeouts</code>,
+<code>unavailable</code>), the mean of each score, the scorers' dataset-level metrics,
+and distributions (n, mean, p50, p90, p95, min, max) of time to first token,
+total latency and tokens/second, both over all examples and over warm
+examples only, so a cold first example doesn't skew the medians.</p>
+<p>Summaries count failed examples as 0, so a backend can't look better by
+failing the hard ones.</p>
+<h3 id="browser-vs-reference">Browser vs reference <a class="anchor" href="#browser-vs-reference" aria-label="Link to this section">#</a></h3>
+<p>Computed in reports: <strong>browser vs reference</strong> for each backend with a
+<code>reference</code>: the difference in the primary metric, the share of identical
+outputs, the mean per-example score difference, and examples that failed only
+in the browser. A difference of 0.05 or more in the primary metric is
+flagged. <code>computeParity(cells)</code> computes the same from code.</p>
+<h3 id="diffs">Diffs <a class="anchor" href="#diffs" aria-label="Link to this section">#</a></h3>
+<p><code>web-ai-evals diff</code> and <code>nightly</code> flag changes to the built-in model version,
+scores that move by at least 0.05 (<code>--score-threshold</code>), and latency or
+throughput that changes by ×1.5 or more (<code>--latency-ratio</code>); see the
+<a href="cli.html#diff">CLI reference</a>.</p>
+<p>The full schema is in <a href="https://github.com/swissspidy/web-ai-evals/blob/main/docs/adr/0001-architecture.md">ADR 0001</a> and
+<a href="https://github.com/swissspidy/web-ai-evals/blob/main/packages/web-ai-evals/src/core/types.ts">packages/web-ai-evals/src/core/types.ts</a>.</p>
+<footer>
+  <small>Source: <a href="https://github.com/swissspidy/web-ai-evals/blob/main/docs/scorers.md">docs/scorers.md</a>. Generated by <code>node reports/build-docs.mjs</code>.</small>
+</footer>
+</main>
+</body>
+</html>

@@ -1,11 +1,13 @@
 name: Pages
 
-# Publishes the committed reports in reports/ to GitHub Pages.
+# Publishes the committed reports in reports/ to GitHub Pages, with the docs
+# pages rebuilt from docs/*.md.
 on:
   push:
     branches: [main]
     paths:
       - 'reports/**'
+      - 'docs/**'
       - '.github/workflows/pages.yml'
   workflow_dispatch:
 
@@ -24,6 +26,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Build docs pages
+        # Rebuilt from the Markdown so the site never lags behind docs/. The
+        # script has no dependencies, so the runner's own Node is enough.
+        run: node reports/build-docs.mjs
       - name: Assemble site
         # Only the published pages and their data, not the build script or README.
         run: |

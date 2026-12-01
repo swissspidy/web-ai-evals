@@ -49,6 +49,7 @@
     tells you when a browser update changes them.</p>
   <nav>
     <a href="#getting-started">Getting started</a>
+    <a href="#docs">Documentation</a>
     <a href="#reports">Reports</a>
     <a href="#compared">How it compares</a>
     <a href="https://github.com/swissspidy/web-ai-evals">GitHub</a>
@@ -131,11 +132,23 @@ npx web-ai-evals diff results/run.json --browsers chrome:chrome-canary</code></p
       see <a href="https://github.com/swissspidy/web-ai-evals/blob/main/docs/self-hosted-runner.md">the self-hosted runner guide</a>.
     </li>
   </ol>
-  <p>Configuration, scorers, metrics and the CLI are documented in the
-    <a href="https://github.com/swissspidy/web-ai-evals#readme">README</a>.</p>
+
+  <h2 id="docs">Documentation</h2>
+  <ul class="reports">
+    <li><a class="title" href="docs/configuration.html">Configuration</a>
+      <small>The config file: browsers and flag presets, backends and the <code>backend.*</code> helpers, native references, generation options, suites, tasks and run options.</small></li>
+    <li><a class="title" href="docs/backends.html">Backends</a>
+      <small>Every adapter (built-in AI APIs, WebLLM, Transformers.js in the page and natively, mock), what it needs, which tasks it serves, and what has been verified.</small></li>
+    <li><a class="title" href="docs/scorers.html">Scorers and metrics</a>
+      <small>Accuracy, ROUGE-L, chrF, JSON, decisions and calibration, LLM judge, custom scorers; time to first token, latency, tokens/s and cold starts.</small></li>
+    <li><a class="title" href="docs/cli.html">CLI</a>
+      <small><code>init</code>, <code>run</code>, <code>doctor</code>, <code>report</code>, <code>diff</code>, <code>nightly</code>, <code>rescore</code> and <code>serve</code>, their flags, and the exit codes.</small></li>
+    <li><a class="title" href="docs/">Guides</a>
+      <small><a href="docs/browser-automation.html">Automating built-in AI with Playwright</a> · <a href="docs/self-hosted-runner.html">Self-hosted GPU runner</a> · <a href="docs/harbor.html">Harbor assessment</a> · <a href="docs/results.html">Results log</a></small></li>
+  </ul>
 
   <h2 id="reports">Reports</h2>
-  <p>Newest first. <a href="https://github.com/swissspidy/web-ai-evals/blob/main/docs/results.md">The results log</a>
+  <p>Newest first. <a href="docs/results.html">The results log</a>
     says what each run measured and found.</p>
   <ul class="reports">
     <li>

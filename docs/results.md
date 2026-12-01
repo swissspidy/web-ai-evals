@@ -31,7 +31,7 @@ Chrome installed.
   - A simulated model-version change flags every affected cell and exits 2.
   - Canary 156 couldn't install Nano here: Chrome requires 20 GB free, and
     `doctor` shows that reason. Example output:
-    [`reports/nightly-example`](../reports/nightly-example).
+    [`reports/nightly-example`](../reports/nightly-example/report.html).
 - **Chrome 158 refresh (2026-11-30):** the full built-in suites on Chrome
   158.0.8127.88 Stable, the latest release that day (`doctor` and the run
   both confirmed it), CPU backend:

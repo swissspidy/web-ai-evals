@@ -1,8 +1,29 @@
 # Reports
 
 Published at **https://swissspidy.github.io/web-ai-evals/**. The `Pages`
-workflow deploys this directory (minus the build script and this README) on
-every push to `main` that touches it.
+workflow deploys this directory (minus the build scripts and this README) on
+every push to `main` that touches it or `docs/`.
+
+## Docs pages
+
+`docs/` holds the HTML version of the Markdown in [`../docs`](../docs), at
+https://swissspidy.github.io/web-ai-evals/docs/. It is generated; edit the
+Markdown, then rebuild and commit both:
+
+```sh
+node reports/build-docs.mjs
+```
+
+The script has no dependencies. It writes one page per `docs/*.md`, an index,
+and `docs/style.css`, which reuses the `<style>` of `index.html` so the docs
+look like the landing page. Links between docs pages become `.html` links,
+links into `reports/` stay on the site, and links to other repository files
+go to GitHub. The `Pages` workflow rebuilds the pages before deploying, and CI
+fails when the committed pages don't match the Markdown. Add a page to the
+nav order in `ORDER` at the top of the script; any other page is listed after
+those.
+
+## Reports
 
 | Report | Machine | Backends |
 |---|---|---|

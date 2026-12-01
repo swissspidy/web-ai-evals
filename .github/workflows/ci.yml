@@ -29,6 +29,12 @@ jobs:
       - run: pnpm build
       - run: pnpm typecheck
       - run: pnpm lint:publish
+      - name: Docs pages match docs/*.md
+        # reports/docs/ is generated; rebuild it and fail if the committed pages differ.
+        run: |
+          node reports/build-docs.mjs
+          git add --intent-to-add reports/docs
+          git diff --exit-code reports/docs || { echo "::error::reports/docs is out of date: run node reports/build-docs.mjs and commit the result"; exit 1; }
       - run: pnpm exec playwright install --with-deps chromium
       # Bun for the native-runtime tests (they are skipped without it).
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0

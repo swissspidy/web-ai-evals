@@ -29,7 +29,7 @@ providers:
 
 | Option | Meaning |
 |---|---|
-| `browser` | A channel (`chrome`, `chrome-canary`, `msedge-dev`, `chromium`, …) or a full browser config (see the [main README](../../README.md#configuration)) |
+| `browser` | A channel (`chrome`, `chrome-canary`, `msedge-dev`, `chromium`, …) or a full browser config (see [Browsers](../../docs/configuration.md#browsers)) |
 | `backend` | A backend spec: `{ kind, model?, device?, dtype?, options?, generation? }` |
 | `task` | Wraps the prompt. The default is `{ type: 'generate', prompt: '{{text}}' }`. |
 | `timeoutMs`, `loadTimeoutMs`, `retries` | Per-call timeout, model load timeout, retries |
