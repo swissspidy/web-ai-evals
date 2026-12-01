@@ -123,7 +123,8 @@ export async function builtInModelVersions(
     if (active.baseModel) out.baseModel = active.baseModel;
     if (active.baseModelVersion) out.baseModelVersion = active.baseModelVersion;
   }
-  if (installed.length > 1 || (installed.length === 1 && !active)) out.installedModels = installed.map((m) => `${m.baseModel ?? '?'}@${m.component}`).join(', ');
+  // List what's on disk whenever it says more than the active model does.
+  if (installed.length > 1 || (installed.length === 1 && installed[0] !== active)) out.installedModels = installed.map((m) => `${m.baseModel ?? '?'}@${m.component}`).join(', ');
   return Object.keys(out).length ? out : undefined;
 }
 
