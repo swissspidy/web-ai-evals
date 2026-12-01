@@ -91,6 +91,9 @@ export default defineConfig({
     // Transformers.js, each with the same weights and dtype run natively in Node as a reference,
     // so the report shows whether the browser build keeps the model's quality.
     // q4f16, not q4: model_q4.onnx is a single 2.15 GB file, over the 2 GB a browser can load in one buffer.
+    // Even q4f16 (one 1.43 GB file) fails in the page: ONNX Runtime Web's 32-bit Wasm heap (4 GB) can't
+    // hold the file and its parsed weights while creating the session (std::bad_alloc, Chrome 159). It
+    // stays here as a recorded result; Qwen3 1.7B runs in the page on WebLLM, and natively.
     ...withNativeReference(
       backend.transformers('onnx-community/Qwen3-1.7B-ONNX', { id: 'qwen3-1.7b-tjs-webgpu', device: 'webgpu', dtype: 'q4f16', generation, browsers: ['chrome'] }),
       { id: 'qwen3-1.7b-native' },
@@ -100,10 +103,20 @@ export default defineConfig({
     ...(process.env.WAE_CLOUD
       ? [backend.claude('claude-opus-5-5', { effort: 'low', prices: claudePrices }), backend.gemini('gemini-3.8-flash', { effort: 'low', prices: geminiPrices })]
       : []),
+    // Qwen3 0.6B with the same q4 weights three ways: WebGPU and Wasm in the page, and natively in Node,
+    // so the report shows what the GPU buys and whether either browser build changes the answers.
     ...withNativeReference(
       backend.transformers('onnx-community/Qwen3-0.6B-ONNX', { id: 'qwen3-0.6b-tjs-wasm', device: 'wasm', dtype: 'q4', generation, browsers: ['chrome'] }),
       { id: 'qwen3-0.6b-native' },
     ),
+    backend.transformers('onnx-community/Qwen3-0.6B-ONNX', {
+      id: 'qwen3-0.6b-tjs-webgpu',
+      device: 'webgpu',
+      dtype: 'q4',
+      generation,
+      browsers: ['chrome'],
+      reference: 'qwen3-0.6b-native',
+    }),
   ],
   suites: [...allSuites, triage].map((s) => ({ ...s, limit: process.env.WAE_LIMIT ? Number(process.env.WAE_LIMIT) : undefined })),
   // WAE_OUT_DIR: where run files go (scripts/run-mac-benchmarks.sh points it at the report folder).

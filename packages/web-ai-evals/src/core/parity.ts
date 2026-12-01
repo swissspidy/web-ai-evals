@@ -29,6 +29,8 @@ export interface ParityResult {
   meanAbsDiff?: number;
   /** Examples that succeeded in the reference but failed in the compared cell. */
   failedOnlyHere: number;
+  /** Shared examples the compared cell answered (status ok), whatever the reference did. */
+  okHere?: number;
   flagged: boolean;
 }
 
@@ -77,10 +79,12 @@ export function computeParity(cells: CellResult[], options: ParityOptions = {}):
     let mineSum = 0;
     let theirsSum = 0;
     let shared = 0;
+    let okHere = 0;
     for (const [id, r] of theirs) {
       const m = mine.get(id);
       if (!m || m.status === 'unavailable' || r.status === 'unavailable') continue;
       shared++;
+      if (m.status === 'ok') okHere++;
       mineSum += m.scores[metric] ?? 0;
       theirsSum += r.scores[metric] ?? 0;
     }
@@ -117,6 +121,7 @@ export function computeParity(cells: CellResult[], options: ParityOptions = {}):
       agreement: compared ? same / compared : undefined,
       meanAbsDiff: diffN ? diffSum / diffN : undefined,
       failedOnlyHere,
+      okHere,
       flagged: (delta !== undefined && Math.abs(delta) >= threshold) || failedOnlyHere > 0,
     });
   }

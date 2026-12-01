@@ -271,6 +271,25 @@ describe('changed outputs', () => {
 });
 
 describe('report charts', () => {
+  it('numbers the scatter by score, colors it by family and zooms the score axis to the data', () => {
+    const a = cell('chrome', '154', 'v1', 0.9, 100);
+    a.key = 'sentiment/nano/chrome';
+    a.backend = { id: 'nano', kind: 'prompt-api' };
+    a.summary.scores.accuracy = 0.91;
+    const b = cell('chrome', '154', 'v1', 0.9, 300);
+    b.key = 'sentiment/qwen/chrome';
+    b.backend = { id: 'qwen', kind: 'webllm' };
+    b.summary.scores.accuracy = 0.88;
+    const html = renderReport([run('a', [b, a])]);
+    // 1 is the best score, whatever the cell order.
+    expect(html).toMatch(/<ol class="ranked"><li><span class="n" style="background:var\(--s1\)[^>]*>1<\/span>nano/);
+    expect(html).toContain('built-in AI (browser API)');
+    expect(html).toContain('in-page model (WebLLM, Transformers.js)');
+    expect(html).toContain('axis is zoomed to');
+    expect(html).not.toMatch(/>1\.00<\/text>/);
+  });
+
+
   it('draws the browser vs reference chart only when there are parity pairs', () => {
     const native = cell('node', '24', 'v1', 1, 100);
     native.key = 'sentiment/qwen-native/node';
@@ -287,7 +306,17 @@ describe('report charts', () => {
     broken.results[0] = { ...broken.results[0], status: 'error', output: undefined, scores: { accuracy: 0 } };
     const flagged = renderReport([run('a', [broken, native])]);
     expect(flagged).toContain('>flagged</text>');
-    expect(flagged).toContain('none compared');
+    // It has no score to place: the reference ring stands alone, with no line to a 0.
+    expect(flagged).toContain('browser run failed');
+    expect(flagged).not.toMatch(/<line class="link/);
+    // A browser run whose only success is on an example the reference failed still has a score.
+    const swapped = structuredClone(broken);
+    const ref = structuredClone(native);
+    swapped.results.push({ ...wasm.results[0], exampleId: 'e2' });
+    ref.results.push({ ...native.results[0], exampleId: 'e2', status: 'error', output: undefined, scores: { accuracy: 0 } });
+    const partial = renderReport([run('a', [swapped, ref])]);
+    expect(partial).not.toContain('browser run failed');
+    expect(partial).toMatch(/<line class="link/);
     expect(renderReport([run('a', [cell('chrome', '154', 'v1', 1, 100)])])).not.toContain('next to its reference run');
   });
 
