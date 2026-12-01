@@ -18,6 +18,7 @@ import {
   STARTER_CONFIG,
   withNativeReference,
   type CellResult,
+  type EvalConfig,
 } from 'web-ai-evals';
 import { renderMarkdown, renderReport } from 'web-ai-evals/report';
 import { classification } from 'web-ai-evals/scorers';
@@ -447,9 +448,32 @@ describe('amending a run', () => {
     expect(retried.run.cells[0].backend.generation).toEqual({ maxTokens: 8 });
     expect(retried.run.cells[1]).toEqual(first.run.cells[1]);
 
+    // So do changed task settings.
+    const relabeled = { ...changed, suites: [{ ...sentiment, limit: 2, task: { ...sentiment.task, system: 'Answer in one word.' } }] };
+    const logs2: string[] = [];
+    await runEvals(relabeled, { log: (m) => logs2.push(m), resume: { run: structuredClone(retried.run), file: first.file } });
+    expect(logs2.join('\n')).toMatch(/2 cells no longer match the config[\s\S]*the task settings changed/);
+
     // A different number of examples (e.g. --limit) also makes a cell stale.
     const limited = await runEvals(changed, { log: () => {}, filter: { limit: 1 }, resume: { run: structuredClone(retried.run), file: first.file, retry: 'failed' } });
     expect(limited.run.cells.map((c) => c.dataset.examples)).toEqual([1, 1]);
+  });
+
+  it('does not launch a browser whose cells are all there', async () => {
+    const dir = await mkdtemp(path.join(os.tmpdir(), 'wae-skip-'));
+    const cfg: EvalConfig = {
+      browsers: [{ id: 'chromium', channel: 'chromium', headless: true, proxy: false }],
+      // The Translator can't classify: that pair never produces a cell, and must not force a launch.
+      backends: [backend.mock({ options: { delayMs: 1 } }), backend.translator({ id: 'tr' })],
+      suites: [{ ...sentiment, limit: 2 }],
+      run: { outDir: dir, profilesDir: path.join(dir, 'profiles'), port: 0, timeoutMs: 5000, retries: 0 },
+    };
+    const first = await runEvals(cfg, { log: () => {} });
+    expect(first.run.cells.map((c) => c.key)).toEqual(['sentiment/mock/chromium']);
+    const logs: string[] = [];
+    await runEvals(cfg, { log: (m) => logs.push(m), resume: { run: structuredClone(first.run), file: first.file } });
+    expect(logs).toContain('chromium: nothing to run');
+    expect(logs.some((m) => m.startsWith('launching'))).toBe(false);
   });
 
   it('merges runs: later cells replace earlier ones, new ones are added', async () => {

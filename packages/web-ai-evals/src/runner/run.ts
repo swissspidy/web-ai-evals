@@ -2,6 +2,7 @@ import {
   parseJsonl,
   resolveInput,
   SCHEMA_VERSION,
+  supportsTask,
   type BackendSpec,
   type CellResult,
   type DatasetRef,
@@ -107,7 +108,7 @@ export interface RunEvalsOptions {
     /**
      * Also run again, in place, cells the run already has that match the filter: 'failed'
      * (the model did not load, no example ran, or the cell no longer matches the config's
-     * dataset or backend settings) or 'all'. Without it only missing cells run.
+     * dataset, task or backend settings) or 'all'. Without it only missing cells run.
      */
     retry?: 'failed' | 'all';
   };
@@ -145,11 +146,12 @@ const specSettings = (b: BackendSpec) =>
 
 /**
  * Why a stored cell no longer matches what the config would run now (a different dataset,
- * number of examples or backend settings), or undefined if it still does.
+ * number of examples, task settings or backend settings), or undefined if it still does.
  */
 export function cellStale(cell: CellResult, loaded: LoadedSuite | undefined, spec: BackendSpec | undefined): string | undefined {
   if (loaded && loaded.ref.sha256 !== cell.dataset.sha256) return 'the dataset changed';
   if (loaded && loaded.ref.examples !== cell.dataset.examples) return `${cell.dataset.examples} examples, the config has ${loaded.ref.examples}`;
+  if (loaded && canonical(loaded.suite.task) !== canonical(cell.task)) return 'the task settings changed';
   if (spec && specSettings(spec) !== specSettings(cell.backend)) return 'the backend settings changed';
   return undefined;
 }
@@ -230,9 +232,10 @@ export async function runEvals(input: EvalConfig | ResolvedConfig, options: RunE
     // One browser at a time, one backend at a time: no GPU contention between measurements.
     for (const browser of browsers) {
       // When resuming, a browser whose cells are all kept is not launched at all.
+      // Pairs a backend can't run at all (e.g. the Translator on summaries) produce no cell on purpose.
       const wanted = suites.flatMap((loaded) =>
         backendsFor(config, loaded.suite, filter)
-          .filter((b) => !isNative(b) && (!b.browsers || b.browsers.includes(browser.id)))
+          .filter((b) => !isNative(b) && (!b.browsers || b.browsers.includes(browser.id)) && supportsTask(b.kind, loaded.suite.task.type))
           .map((spec) => `${loaded.suite.id}/${spec.id}/${browser.id}`),
       );
       if (options.resume && wanted.every((k) => done.has(k))) {
@@ -282,15 +285,8 @@ export async function runEvals(input: EvalConfig | ResolvedConfig, options: RunE
       // A backend that failed to load (timeout or error) in this browser is not retried for
       // every suite: later cells reuse the failure instead of waiting out the load timeout again.
       const failedLoads = new Map<string, LoadReport>();
-      // The cells this browser has to run (pairs its backends support), to tell whether a
-      // failed relaunch left any out. Unsupported pairs produce no cell on purpose.
-      const pairs = suites.flatMap((loaded) =>
-        backendsFor(config, loaded.suite, filter)
-          .filter((b) => !isNative(b) && (!b.browsers || b.browsers.includes(browser.id)))
-          .map((spec) => ({ key: `${loaded.suite.id}/${spec.id}/${browser.id}`, kind: spec.kind, type: loaded.suite.task.type })),
-      );
-      const supported = await session.supports(pairs.map((p) => [p.kind, p.type])).catch(() => pairs.map(() => true));
-      const todo = pairs.filter((_, i) => supported[i]).map((p) => p.key);
+      // The cells this browser has to run, to tell whether a failed relaunch left any out.
+      const todo = wanted;
       try {
         browserCells: for (const loaded of suites) {
           for (const spec of backendsFor(config, loaded.suite, filter).filter((b) => !isNative(b) && (!b.browsers || b.browsers.includes(browser.id)))) {

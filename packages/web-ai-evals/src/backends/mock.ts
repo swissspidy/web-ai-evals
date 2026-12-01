@@ -1,4 +1,4 @@
-import { matchLabel, questionOptions } from '../core/index.js';
+import { BACKEND_TASKS, matchLabel, questionOptions } from '../core/index.js';
 import type { BackendAdapter } from './types.js';
 
 /**
@@ -8,7 +8,7 @@ import type { BackendAdapter } from './types.js';
  */
 export const mockAdapter: BackendAdapter = {
   kind: 'mock',
-  tasks: ['generate', 'summarize', 'write', 'rewrite', 'translate', 'classify', 'extract', 'decide'],
+  tasks: BACKEND_TASKS.mock,
   async availability(spec) {
     if (spec.options?.unavailable) return { availability: 'unavailable', reason: 'mock configured as unavailable' };
     return { availability: 'available' };

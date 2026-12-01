@@ -1,4 +1,4 @@
-import type { AvailabilityReport, BackendKind, BackendSpec, TaskDefinition, TaskType } from '../../core/index.js';
+import { BACKEND_TASKS, type AvailabilityReport, type BackendKind, type BackendSpec, type TaskDefinition, type TaskType } from '../../core/index.js';
 import { errorMessage, g, pipeStream, type BackendAdapter, type LoadedBackend } from './types.js';
 
 /**
@@ -31,7 +31,7 @@ function writingOptions(spec: BackendSpec, task: TaskDefinition): Record<string,
 function makeWritingAdapter(api: WritingApi): BackendAdapter {
   return {
     kind: api.kind,
-    tasks: [api.task],
+    tasks: BACKEND_TASKS[api.kind],
     async availability(spec, task): Promise<AvailabilityReport> {
       const ctor = g[api.global];
       if (typeof ctor === 'undefined') return { availability: 'unavailable', reason: `${api.global} global is not defined` };
@@ -82,7 +82,7 @@ export const rewriterAdapter = makeWritingAdapter(WRITING_APIS[2]);
  */
 export const translatorAdapter: BackendAdapter = {
   kind: 'translator',
-  tasks: ['translate'],
+  tasks: BACKEND_TASKS.translator,
   async availability(_spec, task) {
     if (typeof g.Translator === 'undefined') return { availability: 'unavailable', reason: 'Translator global is not defined' };
     if (!task.sourceLanguage || !task.targetLanguage) {
@@ -136,7 +136,7 @@ export const translatorAdapter: BackendAdapter = {
  */
 export const classifierAdapter: BackendAdapter = {
   kind: 'classifier',
-  tasks: ['classify'],
+  tasks: BACKEND_TASKS.classifier,
   async availability(spec, task) {
     if (typeof g.Classifier === 'undefined') {
       return { availability: 'unavailable', reason: 'Classifier global is not defined (install the WebAI Studio extension in the profile)' };

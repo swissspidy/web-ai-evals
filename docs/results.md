@@ -22,7 +22,7 @@ compared on the same examples:
 When a model or browser fails, or the config changes, the report is amended
 rather than replaced: `wae run --resume run.json --retry` runs the missing
 cells, the failed ones and the ones that no longer match the config (a changed
-dataset, example count or backend setting) into the same run file, and keeps
+dataset, example count, task or backend setting) into the same run file, and keeps
 the rest. `wae merge` folds a run made separately on the same machine into it.
 On a Mac, `scripts/run-mac-benchmarks.sh` does all of it: run it again and it
 amends `reports/<chip>/`. The entries below say when each part of a report was

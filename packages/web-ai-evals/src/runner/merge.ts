@@ -5,7 +5,8 @@ export interface MergeOptions {
   warn?: (msg: string) => void;
 }
 
-const machine = (run: RunFile) => [run.host.platform, run.host.arch, run.host.cpuModel ?? '?', run.host.cores].join(' / ');
+const machine = (run: RunFile) =>
+  [run.host.platform, run.host.arch, run.host.cpuModel ?? '?', `${run.host.cores} cores`, `${Math.round(run.host.memoryBytes / 2 ** 30)} GB`].join(' / ');
 
 /**
  * Fold later runs into the first: a cell with the same key (`suite/backend/browser`) replaces

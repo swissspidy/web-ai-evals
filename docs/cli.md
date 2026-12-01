@@ -71,7 +71,8 @@ web-ai-evals run --resume reports/m4-pro/run.json --rerun --backends gemini-nano
 ```
 
 A cell no longer matches the config when its dataset changed, it ran a
-different number of examples (`--limit`), or its backend's settings (model,
+different number of examples (`--limit`), its task settings changed (prompt,
+labels, questions), or its backend's settings (model,
 device, dtype, options, generation) differ. A plain `--resume` keeps such
 cells and lists them; `--retry` runs them again. A browser with nothing left
 to run is not launched. If a browser was updated since the cells it kept were

@@ -1,4 +1,4 @@
-import { renderPrompt } from '../../core/index.js';
+import { BACKEND_TASKS, renderPrompt } from '../../core/index.js';
 import type { BackendAdapter, LoadedBackend } from './types.js';
 import { errorMessage } from './types.js';
 
@@ -13,7 +13,7 @@ const round = (x: number) => Math.round(x * 1000) / 1000;
 
 export const webllmAdapter: BackendAdapter = {
   kind: 'webllm',
-  tasks: ['generate', 'summarize', 'write', 'rewrite', 'translate', 'classify', 'extract', 'decide'],
+  tasks: BACKEND_TASKS.webllm,
 
   async availability(spec) {
     if (!spec.model) return { availability: 'unavailable', reason: 'webllm backend needs a model id' };

@@ -29,6 +29,7 @@ cd "$(dirname "$0")/.."
 
 LIMIT=""
 BROWSERS=""
+BROWSERS_GIVEN=0
 BACKENDS=""
 SUITES=""
 OUT=""
@@ -37,7 +38,7 @@ RERUN=0
 while [ $# -gt 0 ]; do
   case "$1" in
     --limit) LIMIT="$2"; shift 2 ;;
-    --browsers) BROWSERS="$2"; shift 2 ;;
+    --browsers) BROWSERS="$2"; BROWSERS_GIVEN=1; shift 2 ;;
     --backends) BACKENDS="$2"; shift 2 ;;
     --suites) SUITES="$2"; shift 2 ;;
     --out) OUT="${2%/}"; shift 2 ;;
@@ -126,7 +127,12 @@ CHIP=${CHIP:-mac}
 DATE=$(date +%Y-%m-%d)
 PROFILES="$HOME/.cache/web-ai-evals/profiles"
 OUT=${OUT:-reports/$CHIP}
+case "$OUT" in
+  /*|../*) die "--out takes a folder inside the repository, relative to it (the results are committed)" ;;
+esac
 RUN_FILE="$OUT/run.json"
+# Where a --fresh run keeps the report it replaces until it finishes.
+PREVIOUS="$OUT/run.json.previous"
 
 # Tracked changes would end up mixed into the results commit. Changes in the report
 # folder itself (left by an interrupted run) are expected: the run continues from them.
@@ -135,13 +141,20 @@ if [ -n "$(git status --porcelain --untracked-files=no -- . ":(exclude)$OUT")" ]
 fi
 
 AMEND=0
-if [ -f "$RUN_FILE" ] && [ "$FRESH" = 0 ]; then
+if [ "$FRESH" = 1 ]; then
+  # Moved aside, not deleted, until the new run has finished (git keeps it after that).
+  [ -f "$RUN_FILE" ] && mv "$RUN_FILE" "$PREVIOUS"
+elif [ -f "$RUN_FILE" ]; then
   AMEND=1
-elif [ "$FRESH" = 0 ]; then
+else
   # A fresh run that was interrupted left <runId>.json behind: continue it.
   PARTIAL=$(ls -t "$OUT"/*.json 2>/dev/null | grep -v '/run\.json$' | head -1 || true)
   if [ -n "$PARTIAL" ]; then
     mv "$PARTIAL" "$RUN_FILE"
+    AMEND=1
+  elif [ -f "$PREVIOUS" ]; then
+    # A --fresh run stopped before it wrote anything: go back to the report it replaced.
+    mv "$PREVIOUS" "$RUN_FILE"
     AMEND=1
   fi
 fi
@@ -195,14 +208,18 @@ export WAE_BROWSERS="$BROWSERS"
 [ -n "$LIMIT" ] && export WAE_LIMIT="$LIMIT"
 # Run files go straight into the report folder, so an interrupted run continues from there.
 export WAE_OUT_DIR="$PWD/$OUT"
+# The browsers in WAE_BROWSERS are the configured ones; an explicit --browsers also leaves
+# out the native references (browser ids node and bun) unless it names them.
 # Rerunning the script continues: the cells already in the folder are kept.
 again() {
   local cmd="scripts/run-mac-benchmarks.sh"
   [ "$OUT" != "reports/$CHIP" ] && cmd+=" --out $(printf '%q' "$OUT")"
-  cmd+=" --browsers $BROWSERS"
+  [ "$BROWSERS_GIVEN" = 1 ] && cmd+=" --browsers $BROWSERS"
   [ -n "$BACKENDS" ] && cmd+=" --backends $BACKENDS"
   [ -n "$SUITES" ] && cmd+=" --suites $SUITES"
   [ -n "$LIMIT" ] && cmd+=" --limit $(printf '%q' "$LIMIT")"
+  # An interrupted --rerun still has old results in the cells it didn't reach.
+  [ "$RERUN" = 1 ] && cmd+=" --rerun"
   printf '%s' "$cmd"
 }
 interrupted() {
@@ -216,6 +233,7 @@ pnpm -s wae doctor --config showcase.config.ts 2>&1 | tee "$OUT/doctor.txt"
 
 say "Running the showcase (log: $OUT/run.log). The first run downloads several GB of models."
 RUN_ARGS=(--config showcase.config.ts --require-latest --no-report)
+[ "$BROWSERS_GIVEN" = 1 ] && RUN_ARGS+=(--browsers "$BROWSERS")
 [ -n "$BACKENDS" ] && RUN_ARGS+=(--backends "$BACKENDS")
 [ -n "$SUITES" ] && RUN_ARGS+=(--suites "$SUITES")
 if [ "$AMEND" = 1 ]; then
@@ -234,6 +252,7 @@ if [ -z "$RESULTS" ] || [ ! -f "$RESULTS" ]; then
   die "the run stopped early (exit $STATUS); see $OUT/run.log. Continue it with: $(again)"
 fi
 [ "$RESULTS" -ef "$RUN_FILE" ] || mv "$RESULTS" "$RUN_FILE"
+rm -f "$PREVIOUS"
 [ "$STATUS" = 4 ] && warn "a browser failed to launch, so its rows are missing (see the warnings at the end of $OUT/run.log). Fix it and add them with: $(again)"
 
 # --- 4. Reports and commit --------------------------------------------------

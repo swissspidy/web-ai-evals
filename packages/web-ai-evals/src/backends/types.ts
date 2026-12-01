@@ -51,7 +51,7 @@ export interface LoadedBackend {
 export interface BackendAdapter {
   kind: BackendKind;
   /** Task types this adapter can serve. */
-  tasks: TaskType[];
+  tasks: readonly TaskType[];
   /** Never throws: unsupported environments return `unavailable` with a reason. */
   availability(spec: BackendSpec, task: TaskDefinition): Promise<AvailabilityReport>;
   load(spec: BackendSpec, task: TaskDefinition, ctx: LoadContext): Promise<LoadedBackend>;
