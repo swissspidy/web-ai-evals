@@ -10,6 +10,7 @@ import { builtInDiagnostics } from './diagnostics.js';
 import { checkFreshness } from './freshness.js';
 import { initProject, promptInitChoices, type InitChoices } from './init.js';
 import { isNative, NATIVE_RUNTIMES, NativeSession, runtimeExecutable } from './native.js';
+import { mergeRuns } from './merge.js';
 import { runNightly } from './nightly.js';
 import { loadRunExamples, rescoreRun, runEvals } from './run.js';
 import { startRuntimeServer } from './server.js';
@@ -21,7 +22,8 @@ const HELP = `web-ai-evals — run and compare LLM evals inside real browsers
 Usage:
   web-ai-evals init [--out evals.config.ts] [--yes]   (.mts in CommonJS packages)
   web-ai-evals run [--config evals.config.ts] [--browsers a,b] [--backends a,b] [--suites a,b] [--limit N] [--no-report]
-                    [--resume results/<runId>.json] [--require-latest]
+                    [--resume results/<runId>.json [--retry | --rerun]] [--require-latest]
+  web-ai-evals merge <run.json> <more.json...> [--out merged.json]
   web-ai-evals doctor [--config evals.config.ts] [--browsers a,b]
   web-ai-evals report <run.json...> [--out report.html] [--title T] [--markdown]
   web-ai-evals diff <before.json> [after.json] [--browsers before:after] [--out diff.html]
@@ -35,7 +37,13 @@ Usage:
 init     Writes a starter evals.config.ts into the current directory. In a terminal it asks
          which APIs, models, suites and channels to evaluate; --yes takes the defaults.
 run      Runs every suite × backend × browser in the config and writes results/<runId>.json
-         plus an HTML report next to it.
+         plus an HTML report next to it. --resume adds the cells a run is missing (new
+         browsers, backends or suites, or ones an interrupted run never reached) to that
+         run file. With it, --retry also runs the selected cells that failed again (the
+         model did not load, or no example ran) and --rerun runs all selected cells again;
+         the new results replace the old ones in place.
+merge    Folds later run files into the first (same cells are replaced, new ones added) and
+         writes it back, or to --out. For runs made on the same machine.
 doctor   Launches each browser and prints its environment and each backend's availability.
 diff     Compares two runs (or two browsers inside one run) and flags model version
          changes, score changes and latency changes. --fail-on-flags exits 2.
@@ -107,6 +115,8 @@ async function main(argv: string[]): Promise<number> {
       port: { type: 'string' },
       history: { type: 'string' },
       resume: { type: 'string' },
+      retry: { type: 'boolean' },
+      rerun: { type: 'boolean' },
       'require-latest': { type: 'boolean' },
       help: { type: 'boolean', short: 'h' },
       yes: { type: 'boolean', short: 'y' },
@@ -139,7 +149,10 @@ async function main(argv: string[]): Promise<number> {
     case 'run': {
       const config = await loadConfig(values.config);
       if (values['require-latest']) config.run.requireLatest = true;
-      const resume = values.resume ? { run: await readRun(values.resume), file: values.resume } : undefined;
+      if ((values.retry || values.rerun) && !values.resume) throw new Error('--retry and --rerun need --resume <run.json>');
+      if (values.retry && values.rerun) throw new Error('use --retry or --rerun, not both');
+      const retry = values.rerun ? ('all' as const) : values.retry ? ('failed' as const) : undefined;
+      const resume = values.resume ? { run: await readRun(values.resume), file: values.resume, retry } : undefined;
       const { run, file } = await runEvals(config, {
         resume,
         filter: { browsers: list(values.browsers), backends: list(values.backends), suites: list(values.suites), limit: numeric('limit', values.limit, 0) },
@@ -154,6 +167,15 @@ async function main(argv: string[]): Promise<number> {
       if (staleSkipped(run)) return 3;
       if (!run.cells.length) return 1;
       return reportLaunchFailures(run) ? 4 : 0;
+    }
+
+    case 'merge': {
+      if (positionals.length < 2) throw new Error('merge needs at least two run files');
+      const merged = mergeRuns(await Promise.all(positionals.map(readRun)), { warn: (m) => console.error(`warning: ${m}`) });
+      const out = values.out ?? positionals[0];
+      await writeFile(out, JSON.stringify(merged, null, 2));
+      console.error(`merged ${positionals.length} runs (${merged.cells.length} cells) into ${out}`);
+      return 0;
     }
 
     case 'doctor': {

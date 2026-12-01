@@ -12,3 +12,4 @@ export * from './native.js';
 export * from './backends.js';
 export * from './init.js';
 export * from './freshness.js';
+export * from './merge.js';

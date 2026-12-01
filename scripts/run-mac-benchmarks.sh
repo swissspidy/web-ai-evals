@@ -1,12 +1,14 @@
 #!/usr/bin/env bash
 #
-# Run the showcase benchmarks on an Apple silicon Mac and commit the results
-# for you to push.
+# Run the showcase benchmarks on an Apple silicon Mac and keep one report per machine,
+# reports/<chip>/ (e.g. reports/m4-pro/), up to date. Commits the results for you to push.
 #
-#   scripts/run-mac-benchmarks.sh               # everything, full suites
-#   scripts/run-mac-benchmarks.sh --limit 20    # quick pass: first 20 examples per suite
-#   scripts/run-mac-benchmarks.sh --browsers chrome,edge
-#   scripts/run-mac-benchmarks.sh --resume reports/<dir>/<runId>.json   # continue an interrupted run (the script prints the command)
+#   scripts/run-mac-benchmarks.sh                       # first time: everything, full suites
+#   scripts/run-mac-benchmarks.sh                       # again: adds missing cells, retries failed ones
+#   scripts/run-mac-benchmarks.sh --browsers edge       # only retry/add Edge's cells
+#   scripts/run-mac-benchmarks.sh --browsers edge --backends phi-4-mini --rerun   # run those again
+#   scripts/run-mac-benchmarks.sh --fresh               # start the machine's report over
+#   scripts/run-mac-benchmarks.sh --limit 20 --out reports/scratch   # a quick pass, somewhere else
 #
 # What it does:
 #   1. Checks Node 24+, pnpm, Google Chrome, and Microsoft Edge (any channel,
@@ -14,9 +16,11 @@
 #   2. Once per machine: opens Edge so you can turn on the Prompt API flag
 #      for Phi-4-mini in the benchmark profile.
 #   3. Builds the project, runs `doctor`, then runs showcase.config.ts with
-#      --require-latest (a Chrome a major version behind is skipped).
-#   4. Writes reports/<date>-<chip>/ (run.json, index.html, summary.md, mtp.html,
-#      doctor.txt, run.log) and commits it on a new branch bench/<date>-<chip>.
+#      --require-latest (a Chrome a major version behind is skipped). If the folder
+#      already has a run.json, the run amends it: cells it is missing run, cells that
+#      failed run again (--retry), and with --rerun all selected cells run again.
+#   4. Writes run.json, index.html, summary.md, mtp.html, doctor.txt and run.log into the
+#      folder and commits it on a new branch bench/<chip>-<date>.
 #
 # It never pushes: run the `git push` it prints at the end.
 set -euo pipefail
@@ -25,13 +29,23 @@ cd "$(dirname "$0")/.."
 
 LIMIT=""
 BROWSERS=""
-RESUME=""
+BACKENDS=""
+SUITES=""
+OUT=""
+FRESH=0
+RERUN=0
 while [ $# -gt 0 ]; do
   case "$1" in
     --limit) LIMIT="$2"; shift 2 ;;
     --browsers) BROWSERS="$2"; shift 2 ;;
-    --resume) RESUME="$2"; shift 2 ;;
-    -h|--help) sed -n '2,22p' "$0"; exit 0 ;;
+    --backends) BACKENDS="$2"; shift 2 ;;
+    --suites) SUITES="$2"; shift 2 ;;
+    --out) OUT="${2%/}"; shift 2 ;;
+    --fresh) FRESH=1; shift ;;
+    --rerun) RERUN=1; shift ;;
+    # Kept from earlier versions: resuming is now what a run into an existing folder does.
+    --resume) OUT=$(dirname "$2"); shift 2 ;;
+    -h|--help) sed -n '2,27p' "$0"; exit 0 ;;
     *) echo "unknown option: $1" >&2; exit 1 ;;
   esac
 done
@@ -95,7 +109,7 @@ if [ "$HAVE_EDGE" = 1 ]; then
 fi
 
 if [ -z "$BROWSERS" ]; then
-  BROWSERS="chrome,chrome-gemma4,chrome-gemma4-mtp"
+  BROWSERS="chrome,chrome-cpu,chrome-gemma4,chrome-gemma4-mtp"
   [ "$HAVE_EDGE" = 1 ] && BROWSERS="$BROWSERS,edge"
 elif [ "$HAVE_EDGE" = 0 ] && [[ ",$BROWSERS," == *",edge,"* ]]; then
   # An explicit --browsers list can't include an Edge that isn't installed.
@@ -111,36 +125,43 @@ CHIP=$(sysctl -n machdep.cpu.brand_string 2>/dev/null | sed 's/^Apple //; s/ /-/
 CHIP=${CHIP:-mac}
 DATE=$(date +%Y-%m-%d)
 PROFILES="$HOME/.cache/web-ai-evals/profiles"
+OUT=${OUT:-reports/$CHIP}
+RUN_FILE="$OUT/run.json"
 
-# Tracked changes would end up mixed into the results commit; untracked files (e.g. the
-# report folder of an interrupted run) don't, so they don't block the run. When resuming,
-# changes to that run's own folder (left by an interrupted resume) are expected too.
-CLEAN_PATHS=(-- .)
-[ -n "$RESUME" ] && CLEAN_PATHS+=(":(exclude)$(dirname "$RESUME")")
-if [ -n "$(git status --porcelain --untracked-files=no "${CLEAN_PATHS[@]}")" ]; then
+# Tracked changes would end up mixed into the results commit. Changes in the report
+# folder itself (left by an interrupted run) are expected: the run continues from them.
+if [ -n "$(git status --porcelain --untracked-files=no -- . ":(exclude)$OUT")" ]; then
   die "the working tree has uncommitted changes; commit or stash them first"
+fi
+
+AMEND=0
+if [ -f "$RUN_FILE" ] && [ "$FRESH" = 0 ]; then
+  AMEND=1
+elif [ "$FRESH" = 0 ]; then
+  # A fresh run that was interrupted left <runId>.json behind: continue it.
+  PARTIAL=$(ls -t "$OUT"/*.json 2>/dev/null | grep -v '/run\.json$' | head -1 || true)
+  if [ -n "$PARTIAL" ]; then
+    mv "$PARTIAL" "$RUN_FILE"
+    AMEND=1
+  fi
+fi
+[ "$RERUN" = 1 ] && [ "$AMEND" = 0 ] && die "--rerun needs an existing $RUN_FILE"
+if [ "$AMEND" = 1 ] && [ -n "$LIMIT" ]; then
+  warn "--limit while amending $RUN_FILE: its cells would cover different examples; use --out for a quick pass"
+  ask "Continue anyway?" || exit 1
 fi
 
 branch_exists() {
   git show-ref --verify --quiet "refs/heads/$1" || git ls-remote --exit-code --heads origin "$1" >/dev/null 2>&1
 }
-if [ -n "$RESUME" ]; then
-  # Resume into the run's own folder; its branch is created at the end if it doesn't exist yet.
-  OUT=$(dirname "$RESUME")
-  BRANCH="bench/$(basename "$OUT")"
-else
-  # A second run on the same day (e.g. a full run after --limit 20) gets its own folder and branch.
-  BASE="${DATE}-${CHIP}"
-  NAME="$BASE"
-  N=2
-  while [ -e "reports/$NAME" ] || branch_exists "bench/$NAME"; do
-    NAME="${BASE}-${N}"
-    N=$((N + 1))
-  done
-  OUT="reports/$NAME"
-  BRANCH="bench/$NAME"
-fi
-echo "Results go to $OUT, branch $BRANCH"
+BASE="bench/$(basename "$OUT")-$DATE"
+BRANCH="$BASE"
+N=2
+while branch_exists "$BRANCH" && [ "$(git branch --show-current)" != "$BRANCH" ]; do
+  BRANCH="${BASE}-${N}"
+  N=$((N + 1))
+done
+if [ "$AMEND" = 1 ]; then echo "Amending $RUN_FILE, branch $BRANCH"; else echo "Results go to $OUT, branch $BRANCH"; fi
 git fetch --quiet origin main || warn "could not fetch origin/main"
 if [ "$(git rev-list --count HEAD..origin/main 2>/dev/null || echo 0)" != 0 ]; then
   warn "this checkout is behind origin/main; consider 'git pull' first"
@@ -172,53 +193,57 @@ pnpm build
 mkdir -p "$OUT"
 export WAE_BROWSERS="$BROWSERS"
 [ -n "$LIMIT" ] && export WAE_LIMIT="$LIMIT"
-# The run file is written straight into the report folder, so an interrupted run resumes from there.
+# Run files go straight into the report folder, so an interrupted run continues from there.
 export WAE_OUT_DIR="$PWD/$OUT"
-# The command that continues this run: same browsers and --limit, with a shell-quoted path.
-resume_cmd() {
-  local cmd
-  cmd="scripts/run-mac-benchmarks.sh --resume $(printf '%q' "$1") --browsers $BROWSERS"
+# Rerunning the script continues: the cells already in the folder are kept.
+again() {
+  local cmd="scripts/run-mac-benchmarks.sh"
+  [ "$OUT" != "reports/$CHIP" ] && cmd+=" --out $(printf '%q' "$OUT")"
+  cmd+=" --browsers $BROWSERS"
+  [ -n "$BACKENDS" ] && cmd+=" --backends $BACKENDS"
+  [ -n "$SUITES" ] && cmd+=" --suites $SUITES"
   [ -n "$LIMIT" ] && cmd+=" --limit $(printf '%q' "$LIMIT")"
   printf '%s' "$cmd"
 }
-resume_hint() {
-  local partial
-  partial=$(ls -t "$OUT"/*.json 2>/dev/null | grep -v '/run\.json$' | head -1 || true)
-  [ -n "$partial" ] && printf '\nInterrupted. Continue with:\n  %s\n' "$(resume_cmd "$partial")"
+interrupted() {
+  printf '\nInterrupted. Continue with:\n  %s\n' "$(again)"
   exit 130
 }
-trap resume_hint INT TERM
+trap interrupted INT TERM
 
 say "doctor (also saved to $OUT/doctor.txt)"
 pnpm -s wae doctor --config showcase.config.ts 2>&1 | tee "$OUT/doctor.txt"
 
 say "Running the showcase (log: $OUT/run.log). The first run downloads several GB of models."
 RUN_ARGS=(--config showcase.config.ts --require-latest --no-report)
-[ -n "$RESUME" ] && RUN_ARGS+=(--resume "$RESUME")
+[ -n "$BACKENDS" ] && RUN_ARGS+=(--backends "$BACKENDS")
+[ -n "$SUITES" ] && RUN_ARGS+=(--suites "$SUITES")
+if [ "$AMEND" = 1 ]; then
+  RUN_ARGS+=(--resume "$RUN_FILE")
+  if [ "$RERUN" = 1 ]; then RUN_ARGS+=(--rerun); else RUN_ARGS+=(--retry); fi
+fi
 set +e
 pnpm -s wae run "${RUN_ARGS[@]}" 2>&1 | tee "$OUT/run.log"
 STATUS=${PIPESTATUS[0]}
 set -e
-PARTIAL=$(ls -t "$OUT"/*.json 2>/dev/null | grep -v '/run\.json$' | head -1 || true)
 if [ "$STATUS" = 3 ]; then
   die "a Chrome channel is a major version behind its latest release. Update it (chrome://settings/help) and run this again."
 fi
 RESULTS=$(grep -Eo 'results: .*\.json' "$OUT/run.log" | tail -1 | sed 's/^results: //')
 if [ -z "$RESULTS" ] || [ ! -f "$RESULTS" ]; then
-  [ -n "$PARTIAL" ] && die "the run stopped early (exit $STATUS). Continue it with: $(resume_cmd "$PARTIAL")"
-  die "the run did not write a results file (exit $STATUS); see $OUT/run.log"
+  die "the run stopped early (exit $STATUS); see $OUT/run.log. Continue it with: $(again)"
 fi
-[ "$RESULTS" -ef "$OUT/run.json" ] || mv "$RESULTS" "$OUT/run.json"
-[ "$STATUS" = 4 ] && warn "a browser failed to launch, so its rows are missing (see the warnings at the end of $OUT/run.log). Fix it and add them with: $(resume_cmd "$OUT/run.json")"
+[ "$RESULTS" -ef "$RUN_FILE" ] || mv "$RESULTS" "$RUN_FILE"
+[ "$STATUS" = 4 ] && warn "a browser failed to launch, so its rows are missing (see the warnings at the end of $OUT/run.log). Fix it and add them with: $(again)"
 
 # --- 4. Reports and commit --------------------------------------------------
 
 say "Building the report"
-TITLE="Built-in AI vs in-page models ($(sysctl -n machdep.cpu.brand_string 2>/dev/null || echo Mac), ${DATE})"
+TITLE="Built-in AI vs in-page models ($(sysctl -n machdep.cpu.brand_string 2>/dev/null || echo Mac))"
 pnpm -s wae report "$OUT/run.json" --out "$OUT/index.html" --title "$TITLE"
 pnpm -s wae report "$OUT/run.json" --markdown --out "$OUT/summary.md"
 # What Multi-Token Prediction changes: the same Gemma 4 backends without and with MTP.
-if [[ ",$BROWSERS," == *",chrome-gemma4,"* && ",$BROWSERS," == *",chrome-gemma4-mtp,"* ]]; then
+if grep -q '/chrome-gemma4"' "$RUN_FILE" && grep -q '/chrome-gemma4-mtp"' "$RUN_FILE"; then
   pnpm -s wae diff "$OUT/run.json" --browsers chrome-gemma4:chrome-gemma4-mtp --out "$OUT/mtp.html" --title "Gemma 4 without vs with Multi-Token Prediction" > "$OUT/mtp.md" || warn "the MTP comparison failed"
 fi
 
@@ -228,7 +253,11 @@ else
   git checkout -b "$BRANCH"
 fi
 git add "$OUT"
-git commit -m "Add showcase results from ${CHIP} (${DATE})"
+if [ "$AMEND" = 1 ]; then
+  git commit -m "Update the ${CHIP} showcase results (${DATE})"
+else
+  git commit -m "Add showcase results from ${CHIP} (${DATE})"
+fi
 
 say "Done"
 cat "$OUT/summary.md" | head -60

@@ -7,6 +7,27 @@ log of those runs: what was measured, on which machine and browser, and what
 it showed. The *Status* table in the [backend reference](backends.md#status)
 summarizes it per backend.
 
+## Reports: one per machine
+
+Each machine has one report that grows over time, so every model on it can be
+compared on the same examples:
+
+- **[Apple M4 Pro](https://swissspidy.github.io/web-ai-evals/m4-pro/)**
+  ([`reports/m4-pro`](../reports/m4-pro)): every browser and model of the
+  showcase.
+- **[CPU-only Linux VM](https://swissspidy.github.io/web-ai-evals/linux-cpu/)**
+  ([`reports/linux-cpu`](../reports/linux-cpu)): the built-in APIs on Chrome's
+  CPU backend.
+
+When a model or browser fails, or the config changes, the report is amended
+rather than replaced: `wae run --resume run.json --retry` runs the missing
+cells, the failed ones and the ones that no longer match the config (a changed
+dataset, example count or backend setting) into the same run file, and keeps
+the rest. `wae merge` folds a run made separately on the same machine into it.
+On a Mac, `scripts/run-mac-benchmarks.sh` does all of it: run it again and it
+amends `reports/<chip>/`. The entries below say when each part of a report was
+measured; a run file's notes say what was merged or corrected.
+
 ## Run log
 
 Everything below was run in a CPU-only Linux VM (4 cores, 16 GB) with Google
@@ -21,8 +42,8 @@ Chrome installed.
   Transformers.js (Qwen2.5-0.5B on Wasm), all on the same four suites.
   - WebLLM and Transformers.js WebGPU are implemented and report *unavailable*
     (no WebGPU adapter). WebLLM on a SwiftShader adapter loses the device.
-  - Report: [swissspidy.github.io/web-ai-evals](https://swissspidy.github.io/web-ai-evals/2026-09-29-cpu/)
-    (source: [`reports/2026-09-29-cpu`](../reports/2026-09-29-cpu)).
+  - Report: [`reports/2026-09-29-cpu`](https://github.com/swissspidy/web-ai-evals/tree/2234bfb/reports/2026-09-29-cpu) (removed from the site since;
+    kept in the repository's history).
 - **Milestone 3:** `web-ai-evals nightly` on Chrome Stable 154 and Beta 155,
   run on two consecutive "nights".
   - Both channels ship v3Nano 2025.08.14.1358, and neither night flagged
@@ -36,8 +57,8 @@ Chrome installed.
 - **Chrome 158 refresh (2026-11-30):** the full built-in suites on Chrome
   158.0.8127.88 Stable, the latest release that day (`doctor` and the run
   both confirmed it), CPU backend:
-  [report](https://swissspidy.github.io/web-ai-evals/2026-11-30-chrome158-cpu/)
-  ([run file](../reports/2026-11-30-chrome158-cpu/run.json)). Same Gemini Nano
+  [report](https://swissspidy.github.io/web-ai-evals/linux-cpu/)
+  ([run file](../reports/linux-cpu/run.json)). Same Gemini Nano
   (v3Nano 2025.08.14.1358) as on Chrome 154. On the examples both runs
   share:
   - Gemini Nano: sentiment 0.917 vs 0.900 (59 of 60 answers identical),
@@ -53,8 +74,8 @@ Chrome installed.
 - **Decisions API (2026-11-30):** the new `triage` suite (60 support
   tickets: category, urgent yes/no, frustration 0–4) and sentiment (300), on
   Chrome 158.0.8127.88 Stable, CPU backend:
-  [report](https://swissspidy.github.io/web-ai-evals/2026-11-30-decisions-cpu/)
-  ([run file](../reports/2026-11-30-decisions-cpu/run.json)).
+  [report](https://swissspidy.github.io/web-ai-evals/linux-cpu/)
+  ([run file](../reports/linux-cpu/run.json)).
 
   | Backend | Triage | Category | Urgent | Frustration (exact / MAE) | Sentiment | Median latency (triage / sentiment) |
   |---|---|---|---|---|---|---|
@@ -72,10 +93,10 @@ Chrome installed.
 - **Apple M4 Pro (2026-11-30):** the whole showcase on Chrome
   159.0.8154.34 (newer than the Stable release of the day, 158.0.8127.89; 159 was
   rolling out) and Edge Dev 160.0.4416.0, run with `scripts/run-mac-benchmarks.sh`:
-  [report](https://swissspidy.github.io/web-ai-evals/2026-11-30-m4-pro-2/)
-  ([summary](../reports/2026-11-30-m4-pro-2/summary.md),
-  [MTP diff](../reports/2026-11-30-m4-pro-2/mtp.md),
-  [run file](../reports/2026-11-30-m4-pro-2/run.json)).
+  [report](https://swissspidy.github.io/web-ai-evals/m4-pro/)
+  ([summary](../reports/m4-pro/summary.md),
+  [MTP diff](../reports/m4-pro/mtp.md),
+  [run file](../reports/m4-pro/run.json)).
 
   | Backend | Sentiment | Summaries (ROUGE-L) | Extraction | Translation (chrF) | Triage | Decode tokens/s |
   |---|---|---|---|---|---|---|
@@ -121,8 +142,8 @@ Chrome installed.
   `language-model` backend, which reports `unavailable` while the on-device
   model runs on the GPU, runs with the `force-cpu` preset (Chrome
   159.0.8154.34):
-  [report](https://swissspidy.github.io/web-ai-evals/2026-12-01-m4-pro-decisions-cpu/)
-  ([run file](../reports/2026-12-01-m4-pro-decisions-cpu/run.json)).
+  [report](https://swissspidy.github.io/web-ai-evals/m4-pro/)
+  ([run file](../reports/m4-pro/run.json)).
 
   | `language-model` backend | Sentiment | Triage | Category | Urgent | Frustration (exact / MAE) | Median latency (triage / sentiment) |
   |---|---|---|---|---|---|---|
@@ -132,14 +153,23 @@ Chrome installed.
   - Same quality on both machines, about twice as fast on the M4 Pro.
   - Still overconfident: mean confidence 0.91, expected calibration error
     0.30 (Linux: 0.90 and 0.27).
+- **One report per machine (2026-12-01):** the M4 Pro runs (the showcase and
+  the Decisions API on the CPU backend, now the `chrome-cpu` browser) became
+  [`m4-pro`](https://swissspidy.github.io/web-ai-evals/m4-pro/), and the two
+  Linux runs became
+  [`linux-cpu`](https://swissspidy.github.io/web-ai-evals/linux-cpu/), with
+  `wae merge`. The first report (Chrome 154/156) left the site. Still to
+  measure on the M4 Pro: Phi-4-mini on Edge, and Qwen3 1.7B on Transformers.js
+  WebGPU and natively with the q4f16 weights (its q4 cells no longer match the
+  config, so the next `--retry` runs them).
 - **Milestone 4:** promptfoo 0.123 → provider → Chrome → Gemini Nano,
   [`nano-smoke.yaml`](../examples/promptfoo/nano-smoke.yaml)
   passes 3/3. The Harbor assessment is in [docs/harbor.md](harbor.md).
 
 ## First report (Chrome 154 and 156, 2026-09-29)
 
-**[Read it on GitHub Pages](https://swissspidy.github.io/web-ai-evals/2026-09-29-cpu/)**
-(source: [`reports/2026-09-29-cpu/`](../reports/2026-09-29-cpu)). It compares Gemini Nano,
+It is no longer on the site; its files are in the repository's history:
+[`reports/2026-09-29-cpu/`](https://github.com/swissspidy/web-ai-evals/tree/2234bfb/reports/2026-09-29-cpu). It compares Gemini Nano,
 Chrome's Summarizer and Translator APIs, and Qwen2.5-0.5B on Transformers.js
 Wasm across all four suites, in Chrome 154 on a CPU-only machine. A second run
 on an Apple M4 Pro adds Gemini Nano on the GPU and Gemma 4 on the full

@@ -136,6 +136,7 @@ export const backend = {
     id: opts.id ?? (opts.runtime === 'node' ? 'mock-native' : opts.runtime === 'bun' ? 'mock-bun' : 'mock'),
     kind: 'mock',
     ...(opts.options ? { options: opts.options } : {}),
+    ...(opts.generation ? { generation: opts.generation } : {}),
     ...(opts.runtime === 'node' || opts.runtime === 'bun' ? { runtime: opts.runtime } : {}),
     ...(opts.browsers ? { browsers: opts.browsers } : {}),
     ...(opts.reference ? { reference: opts.reference } : {}),

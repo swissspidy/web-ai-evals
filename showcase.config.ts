@@ -21,7 +21,8 @@ import { allSuites, triage } from 'web-ai-evals/suites';
  * Environment switches (all optional):
  *   WAE_FORCE_CPU=1       force Chrome's on-device model onto its CPU backend
  *   WAE_UNSAFE_WEBGPU=1   enable WebGPU on Linux / software adapters
- *   WAE_BROWSERS=chrome   comma-separated subset of browser ids (chrome, chrome-gemma4, edge)
+ *   WAE_BROWSERS=chrome   comma-separated subset of browser ids (chrome, chrome-cpu, chrome-gemma4,
+ *                         chrome-gemma4-mtp, edge)
  *   WAE_EDGE_CHANNEL=msedge  Edge channel for the edge browser (default msedge-dev)
  *   WAE_LIMIT=10          only the first N examples per suite (also: --limit)
  */
@@ -33,6 +34,9 @@ const presets = [
 const browsers = ([
   // `decisions` turns on just the Decisions API (DecisionModel); Gemini Nano is unaffected.
   { id: 'chrome', channel: 'chrome', presets: [...presets, 'decisions'] },
+  // The same Chrome on its on-device model's CPU backend, in its own profile: the Decisions
+  // API's language-model backend only runs there (Chrome 158–159).
+  { id: 'chrome-cpu', channel: 'chrome', presets: [...new Set([...presets, 'force-cpu']), 'decisions'] },
   // Same Chrome with chrome://flags/#gemma4-for-built-in-ai on, in its own profile, so the
   // built-in APIs run Gemma 4 instead of Gemini Nano. Needs a GPU (see docs/browser-automation.md).
   // `sampling-mode` allows greedy sampling, so it can be compared with the MTP browser below.
@@ -61,7 +65,7 @@ export default defineConfig({
     // The Decisions API: single-pass scoring of the triage questions and of sentiment labels,
     // on EmbeddingGemma and on the built-in language model.
     backend.decisionModel({ backend: 'embedding-gemma-v1', browsers: ['chrome'] }),
-    backend.decisionModel({ backend: 'language-model', browsers: ['chrome'] }),
+    backend.decisionModel({ backend: 'language-model', browsers: ['chrome-cpu'] }),
     backend.promptApi({ id: 'phi-4-mini', browsers: ['edge'] }),
     // Chrome's task APIs, on the suites they support (others are skipped).
     backend.summarizer({ id: 'chrome-summarizer', browsers: ['chrome'] }),

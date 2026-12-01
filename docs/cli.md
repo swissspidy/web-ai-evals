@@ -34,7 +34,7 @@ prints the `doctor` and `run` commands to try next.
 
 ```
 web-ai-evals run [--config evals.config.ts] [--browsers a,b] [--backends a,b] [--suites a,b] [--limit N] [--no-report]
-                 [--resume results/<runId>.json] [--require-latest]
+                 [--resume results/<runId>.json [--retry | --rerun]] [--require-latest]
 ```
 
 Runs every suite × backend × browser in the config and writes
@@ -49,10 +49,46 @@ an HTML report next to it.
 | `--suites a,b` | Only these suite ids |
 | `--limit N` | Only the first N examples of each suite |
 | `--no-report` | Don't write the HTML report |
-| `--resume <run.json>` | Continue an interrupted run: keep its finished cells (except those the browser died under) and run the rest into the same file |
+| `--resume <run.json>` | Add to an existing run: keep its cells (except those the browser died under) and run the ones it is missing into the same file: an interrupted run's rest, or browsers, backends and suites added to the config since |
+| `--retry` | With `--resume`: also run the selected cells that failed (the model did not load, or no example ran) or no longer match the config again, replacing them in place |
+| `--rerun` | With `--resume`: run all selected cells again, replacing them in place |
 | `--require-latest` | Skip any Chrome channel that is a major version behind its latest release and exit 3, so stale numbers are never published (same as `run.requireLatest`) |
 
 In GitHub Actions, a Markdown summary is appended to the job summary.
+
+### Amending a run
+
+A run file can be the one place where every model on a machine is compared,
+grown over several sessions instead of redone:
+
+```sh
+# Edge's model failed to load: fix that, then run just its cells again.
+web-ai-evals run --resume reports/m4-pro/run.json --retry --browsers edge
+# A backend was added to the config: only its cells run.
+web-ai-evals run --resume reports/m4-pro/run.json --backends my-new-backend
+# Measure a backend again from scratch.
+web-ai-evals run --resume reports/m4-pro/run.json --rerun --backends gemini-nano
+```
+
+A cell no longer matches the config when its dataset changed, it ran a
+different number of examples (`--limit`), or its backend's settings (model,
+device, dtype, options, generation) differ. A plain `--resume` keeps such
+cells and lists them; `--retry` runs them again. A browser with nothing left
+to run is not launched. If a browser was updated since the cells it kept were
+measured, the run notes it, and each cell's environment records its version.
+
+## merge
+
+```
+web-ai-evals merge <run.json> <more.json...> [--out merged.json]
+```
+
+Folds the later run files into the first and writes it back (or to `--out`):
+a cell with the same key (suite/backend/browser) is replaced in place, new
+cells are added, browsers are merged by id and notes are kept once. The result
+keeps the first run's id and machine; merging a run from a different machine
+prints a warning, as its numbers aren't comparable. Use it to combine runs
+made separately on the same machine into one report.
 
 ## doctor
 

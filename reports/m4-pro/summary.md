@@ -2,17 +2,19 @@
 
 > Corrected after the run from data in this file: 5 Edge cells now show Edge's version from fullVersionList (they recorded Chromium's), and 17 cells in the Gemma 4 browsers name gemma4_component, the Gemma 4 asset the profile's ledger recorded (the version check had fallen back to Gemini Nano's files).
 
+> chrome-cpu is the same Chrome with the force-cpu preset (its on-device model on the CPU backend), run on 2026-12-01: the Decisions API language-model backend only runs there in Chrome 158–159. Its cells come from a separate run on the same machine, merged into this one.
+
 ## sentiment
 
 | Backend | Model | Browser | Status | accuracy | TTFT p50 | Latency p50 | Tokens/s p50 |
 |---|---|---|---|---:|---:|---:|---:|
 | gemini-nano | v3Nano | chrome 159.0.8154.34 | ok | 0.933 | 155 ms | 173 ms | 52.2 |
 | decisions-embedding-gemma-v1 | DecisionModel (embedding-gemma-v1) | chrome 159.0.8154.34 | ok | 0.763 | 29 ms | 29 ms | — |
-| decisions-language-model | Google Chrome built-in | chrome 159.0.8154.34 | unavailable | — | — | — | — |
 | gemma4-e2b-webllm | gemma-4-E2B-it-q4f16_1-MLC · q4f16_1 | chrome 159.0.8154.34 | ok | 0.600 | 129 ms | 156 ms | — |
 | qwen3-1.7b-webllm | Qwen3-1.7B-q4f16_1-MLC · q4f16_1 | chrome 159.0.8154.34 | ok | 0.780 | 71 ms | 82 ms | — |
 | qwen3-1.7b-tjs-webgpu | onnx-community/Qwen3-1.7B-ONNX · q4 · webgpu | chrome 159.0.8154.34 | load error | 0.000 | — | — | — |
 | qwen3-0.6b-tjs-wasm | onnx-community/Qwen3-0.6B-ONNX · q4 · wasm | chrome 159.0.8154.34 | ok | 0.353 | 710 ms | 710 ms | 8.4 |
+| decisions-language-model | DecisionModel (language-model) | chrome-cpu 159.0.8154.34 | ok | 0.897 | 744 ms | 744 ms | — |
 | gemma4-builtin | gemma4 | chrome-gemma4 159.0.8154.34 | ok | 0.883 | 897 ms | 898 ms | — |
 | gemma4-greedy | gemma4 | chrome-gemma4 159.0.8154.34 | ok | 0.883 | 891 ms | 891 ms | — |
 | gemma4-greedy | gemma4 | chrome-gemma4-mtp 159.0.8154.34 | ok | 0.880 | 927 ms | 929 ms | 55.8 |
@@ -106,11 +108,11 @@
 |---|---|---|---|---:|---:|---:|---:|
 | gemini-nano | v3Nano | chrome 159.0.8154.34 | ok | 0.683 | 547 ms | 938 ms | 46.0 |
 | decisions-embedding-gemma-v1 | DecisionModel (embedding-gemma-v1) | chrome 159.0.8154.34 | ok | 0.483 | 29 ms | 29 ms | — |
-| decisions-language-model | Google Chrome built-in | chrome 159.0.8154.34 | unavailable | — | — | — | — |
 | gemma4-e2b-webllm | gemma-4-E2B-it-q4f16_1-MLC · q4f16_1 | chrome 159.0.8154.34 | ok | 0.728 | 444 ms | 1.41 s | 28.9 |
 | qwen3-1.7b-webllm | Qwen3-1.7B-q4f16_1-MLC · q4f16_1 | chrome 159.0.8154.34 | ok | 0.239 | 190 ms | 512 ms | 78.6 |
 | qwen3-1.7b-tjs-webgpu | onnx-community/Qwen3-1.7B-ONNX · q4 · webgpu | chrome 159.0.8154.34 | load error | 0.000 | — | — | — |
 | qwen3-0.6b-tjs-wasm | onnx-community/Qwen3-0.6B-ONNX · q4 · wasm | chrome 159.0.8154.34 | ok | 0.000 | 2.45 s | 7.14 s | 8.0 |
+| decisions-language-model | DecisionModel (language-model) | chrome-cpu 159.0.8154.34 | ok | 0.617 | 2.00 s | 2.00 s | — |
 | gemma4-builtin | gemma4 | chrome-gemma4 159.0.8154.34 | ok | 0.683 | 198 ms | 335 ms | 95.2 |
 | gemma4-greedy | gemma4 | chrome-gemma4 159.0.8154.34 | ok | 0.689 | 194 ms | 330 ms | 95.9 |
 | gemma4-greedy | gemma4 | chrome-gemma4-mtp 159.0.8154.34 | ok | 0.689 | 204 ms | 289 ms | 148.1 |
