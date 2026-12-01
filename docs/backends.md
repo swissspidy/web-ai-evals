@@ -4,7 +4,9 @@ A backend is one model behind one API: Chrome's Prompt API, the Summarizer,
 WebLLM with a given model, and so on. Each backend has a `kind`, which picks
 the adapter that calls it. Built-in AI and the in-page runtimes run inside
 the page in every configured browser; Transformers.js and the mock backend
-can also run natively in Node or Bun as a reference.
+can also run natively in Node or Bun as a reference. Cloud models (Claude,
+Gemini, OpenAI-compatible APIs) run once per run, from Node, as the bar the
+on-device models are measured against and the model a site escalates to.
 
 Backends are listed in a config's `backends`, usually with the `backend.*`
 helpers; the [configuration reference](configuration.md#backends) has every
@@ -24,6 +26,7 @@ serves.
 | `decision` | `backend.decisionModel()` | Chrome 158+ | `decisions` preset |
 | `webllm` | `backend.webllm(model)` | Any Chromium browser | A WebGPU adapter (with `shader-f16` for f16 models) |
 | `transformers` | `backend.transformers(model)` | Any Chromium browser, Node, Bun | WebGPU (`device: 'webgpu'`), nothing (`'wasm'`), WebNN (`'webnn'`); natively the `@huggingface/transformers` package |
+| `cloud` | `backend.claude(model)`, `backend.gemini(model)`, `backend.openai(model)` | Node (browser id `cloud`) | An API key in an environment variable; `@anthropic-ai/sdk` for Claude |
 | `mock` | `backend.mock()` | Any browser, Node, Bun | Nothing |
 
 Every backend reports its availability before it loads (`available`,
@@ -45,12 +48,13 @@ a cell with that reason instead of results.
 | `decision` | | | | | | ✅ | | ✅ |
 | `webllm` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | `transformers` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| `cloud` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | `mock` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 
 A suite runs on every backend that supports its task, unless the suite lists
 `backends`. Unsupported pairs produce no cell.
 
-Chat models (`prompt-api`, `webllm`, `transformers`) get a prompt rendered
+Chat models (`prompt-api`, `webllm`, `transformers`, `cloud`) get a prompt rendered
 from the task's template and answer every task type, `decide` included (as
 JSON). Task APIs get the text directly. The Decisions API gets the task's
 questions as its schema.
@@ -188,6 +192,49 @@ backend.transformers('onnx-community/gemma-3-1b-it-ONNX-GQA', { device: 'webgpu'
 ...withNativeReference(backend.transformers('onnx-community/Qwen3-0.6B-ONNX', { device: 'wasm' }), { runtime: 'bun' }),
 ```
 
+## Cloud models
+
+```ts
+backend.claude('claude-opus-5-5', { effort: 'low', prices: { 'claude-opus-5-5': { input: 4, output: 20 } } }),
+backend.gemini('gemini-3.8-flash', { effort: 'low' }),
+backend.openai('gpt-model-id'),                                         // OpenAI, key in OPENAI_API_KEY
+backend.openai('llama3', { baseUrl: 'http://localhost:11434/v1' }),     // any OpenAI-compatible server
+```
+
+Optional, for comparison: a cloud model on the same suites puts the built-in,
+in-page and cloud models in one report, showing how much quality the cloud
+adds on each task and what it costs in time and money. Nothing calls a cloud
+API unless a config lists one of these backends; each call is billed by the
+provider. The showcase config only adds them with `WAE_CLOUD=1`. They get the same prompts as the other chat
+models, with the task's JSON schema as structured output, and run once per
+run as the browser id `cloud` (`--browsers cloud` selects them).
+
+| Option | What it does |
+|---|---|
+| `effort` | How hard the model thinks: Claude's `output_config.effort`, Gemini's `thinkingLevel` (`low`, `medium`, `high`; higher levels map to `high`), `reasoning_effort` for OpenAI-compatible APIs. Omitted: the API's default |
+| `prices` | USD per million tokens (`input`, `output`, `cacheRead`, `cacheWrite`), one price or a table keyed by model id; each answer then records `costUsd`. The same shape as [Belay](https://github.com/swissspidy/belay)'s `prices` |
+| `apiKeyEnv` | The environment variable holding the key. Defaults: `ANTHROPIC_API_KEY` (or `ANTHROPIC_AUTH_TOKEN`, or an `ant auth login` profile), `GEMINI_API_KEY` (or `GOOGLE_API_KEY`), `OPENAI_API_KEY` |
+| `baseUrl` | Another endpoint: an OpenAI-compatible provider or local server, a proxy |
+| `maxTokens` | Output token limit, thinking included. Falls back to `generation.maxTokens`, then 16,000: reasoning models think before they answer, so a small limit can cut the answer off |
+| `structuredOutput` | `false` sends the prompt without the JSON schema |
+| `fallbacks` | Claude: `false` turns off server-side refusal fallbacks (on by default: a declined request is re-run on a fallback model in the same call, which is recorded in `servedBy` and priced at its own rates) |
+| `body` | Extra fields merged into the request body |
+
+`generation` applies too: `maxTokens` (see above), and `temperature`,
+`topP` and `topK` for Gemini and OpenAI-compatible APIs (`topK` only Gemini).
+Claude gets no sampling settings: current Claude models reject them.
+
+Keys are never part of a backend's options: options are saved in the run
+file, and a config with an `apiKey` option on any backend is refused. Without a key, the
+backend is unavailable and its cells say which variable to set; add the key
+and amend the run with `--retry`. Claude needs the `@anthropic-ai/sdk`
+package in your project.
+
+Each answer records the tokens it used (thinking included, which is billed
+as output), `thinkingTokens`, the model that answered (`servedBy`) and, with
+`prices`, `costUsd`. Latency includes the network and the provider's queue,
+so it varies more than on-device numbers.
+
 ## `mock`
 
 A deterministic backend for tests and dry runs, in the page or natively
@@ -210,6 +257,7 @@ in headless Chromium.
 | Translator | `translator` | ✅ Chrome 154 (fails on first use until Chrome installs the translation runtime; the runner retries — [details](browser-automation.md#known-api-issues-seen-during-runs-chrome-154-stable-linux-cpu-backend)); ⚠️ Chrome 158 on the CPU-only Linux VM: `create()` succeeds but every `translate()` fails with `UnknownError`, ✅ Chrome 159 on an Apple M4 Pro (chrF 0.812) |
 | Classifier (WebAI Studio extension polyfill) | `classifier` | ⚠️ needs the extension installed in the profile |
 | Decisions API (`DecisionModel`) | `decision` + `decisions` preset | ✅ Chrome 158 Stable, Linux, CPU backend: `embedding-gemma-v1` and `language-model` (Gemini Nano) backends ([results](../reports/linux-cpu/run.json)); Chrome 159, Apple M4 Pro: `embedding-gemma-v1` on the GPU, and `language-model` with the `force-cpu` preset ([results](../reports/m4-pro/run.json); it reports unavailable on the GPU) |
+| Cloud models (Claude, Gemini, OpenAI-compatible) | `cloud` | ⚠️ Tested against recorded streaming responses of each API; not yet run against the live APIs |
 | Multi-Token Prediction (Gemma 4) | `mtp` preset | ✅ Chrome 159, Apple M4 Pro: 1.5–1.9× faster decoding at the same quality ([diff](../reports/m4-pro/mtp.md)); needs Gemma 4, so a GPU |
 | WebLLM | `webllm` | ✅ Chrome 159, macOS, Apple M4 Pro GPU: Gemma 4 E2B and Qwen3 1.7B (WebLLM 0.2.88) on every suite. ⚠️ Earlier, on Chrome 156, Gemma 3 1B only loaded with `chatOpts: { sliding_window_size: -1 }` on WebLLM 0.2.85 and then returned empty answers for most summaries, a fault in WebLLM's Gemma 3 build ([details](browser-automation.md#webllm-gemma-3-1b-on-0285)); SwiftShader loses the device |
 | Transformers.js WebGPU | `transformers` + `device: webgpu` | ✅ Chrome 156, macOS, Apple M4 Pro GPU (Gemma 3 1B q4f16); needs a WebGPU adapter with `shader-f16`; no single model file can exceed 2 GB (Qwen3 1.7B q4 can't load; use q4f16) |

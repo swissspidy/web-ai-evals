@@ -119,6 +119,9 @@ tasks it serves is in the [backend reference](backends.md).
 | `backend.classifier(opts?)` | `classifier` | The Classifier API polyfill from the WebAI Studio extension |
 | `backend.webllm(model, opts?)` | `webllm` | WebLLM (MLC) on WebGPU, e.g. `webllm('gemma-2-2b-it-q4f16_1-MLC')` |
 | `backend.transformers(model, opts?)` | `transformers` | Transformers.js, e.g. `transformers('onnx-community/Qwen3-0.6B-ONNX', { device: 'wasm' })` |
+| `backend.claude(model, opts?)` | `cloud` | Claude through the Anthropic API, e.g. `claude('claude-opus-5-5', { effort: 'low' })`. See [Cloud models](backends.md#cloud-models) |
+| `backend.gemini(model, opts?)` | `cloud` | A Gemini model through the Gemini API |
+| `backend.openai(model, opts?)` | `cloud` | An OpenAI-compatible Chat Completions API (`baseUrl` for other providers and local servers) |
 | `backend.mock(opts?)` | `mock` | Deterministic fake backend for tests and dry runs |
 
 ### Options every helper takes
@@ -364,6 +367,7 @@ an existing run without launching a browser, run `web-ai-evals rescore`.
 | `WAE_CHROMIUM_EXECUTABLE` | Chromium binary for the `chromium` channel |
 | `WAE_NO_VERSION_CHECK=1` | Skip the latest-release check |
 | `HTTPS_PROXY` | Passed to the browser as its proxy unless `proxy: false` |
-| `ANTHROPIC_API_KEY`, `OPENAI_API_KEY` | Keys for [`llmJudge`](scorers.md#llmjudge) (the variable name is configurable) |
+| `ANTHROPIC_API_KEY`, `OPENAI_API_KEY` | Keys for [`llmJudge`](scorers.md#llmjudge) and the [cloud backends](backends.md#cloud-models) (the variable name is configurable) |
+| `GEMINI_API_KEY` (or `GOOGLE_API_KEY`) | Key for `backend.gemini()` |
 | `GITHUB_STEP_SUMMARY`, `GITHUB_OUTPUT` | In GitHub Actions, `run`, `diff` and `nightly` append a Markdown summary to the job summary, and `nightly` writes `run-file=<path>` to the step outputs |
 | `DEBUG` | Print stack traces for CLI errors; `DEBUG=pw:browser` shows Chrome's stderr |

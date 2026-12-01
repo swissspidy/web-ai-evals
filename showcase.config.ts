@@ -17,6 +17,8 @@ import { allSuites, triage } from 'web-ai-evals/suites';
  * In-page:    Gemma 4 E2B and Qwen3 1.7B on WebLLM (WebGPU); Qwen3 1.7B on
  *             Transformers.js WebGPU and Qwen3 0.6B on Transformers.js Wasm, each with
  *             the same weights run natively in Node as a reference.
+ * Cloud:      opt-in (WAE_CLOUD=1, paid API calls): Claude Opus 5.5 and Gemini 3.8 Flash,
+ *             for comparison with a cloud model. They need ANTHROPIC_API_KEY and GEMINI_API_KEY.
  *
  * Environment switches (all optional):
  *   WAE_FORCE_CPU=1       force Chrome's on-device model onto its CPU backend
@@ -25,6 +27,7 @@ import { allSuites, triage } from 'web-ai-evals/suites';
  *                         chrome-gemma4-mtp, edge)
  *   WAE_EDGE_CHANNEL=msedge  Edge channel for the edge browser (default msedge-dev)
  *   WAE_LIMIT=10          only the first N examples per suite (also: --limit)
+ *   WAE_CLOUD=1           also run the cloud models (paid API calls; off by default)
  */
 const presets = [
   ...(process.env.WAE_FORCE_CPU ? ['force-cpu'] : []),
@@ -51,6 +54,17 @@ const browsers = ([
 ] satisfies BrowserConfig[]).filter((b) => !process.env.WAE_BROWSERS || process.env.WAE_BROWSERS.split(',').includes(b.id));
 
 const generation = { maxTokens: 256, temperature: 0 };
+
+// USD per million tokens, to report what each cloud answer cost. From claude.com/pricing (checked
+// 2026-09-29) and ai.google.dev/gemini-api/docs/pricing (checked 2026-10-08; Gemini 3.8 Flash's
+// price doubles on 2027-01-01). Keyed by the model that answered: a Claude refusal is re-run on a
+// fallback model, priced at its own rates.
+const claudePrices = {
+  'claude-opus-5-5': { input: 4, output: 20, cacheRead: 0.2, cacheWrite: 5 },
+  'claude-opus-5': { input: 5, output: 25 },
+  'claude-opus-4-8': { input: 5, output: 25 },
+};
+const geminiPrices = { 'gemini-3.8-flash': { input: 0.75, output: 3.75, cacheRead: 0.075 } };
 
 export default defineConfig({
   name: 'Built-in AI vs in-page models',
@@ -81,6 +95,11 @@ export default defineConfig({
       backend.transformers('onnx-community/Qwen3-1.7B-ONNX', { id: 'qwen3-1.7b-tjs-webgpu', device: 'webgpu', dtype: 'q4f16', generation, browsers: ['chrome'] }),
       { id: 'qwen3-1.7b-native' },
     ),
+    // Cloud models, only with WAE_CLOUD=1: they are paid API calls. Low effort: these tasks
+    // need little reasoning.
+    ...(process.env.WAE_CLOUD
+      ? [backend.claude('claude-opus-5-5', { effort: 'low', prices: claudePrices }), backend.gemini('gemini-3.8-flash', { effort: 'low', prices: geminiPrices })]
+      : []),
     ...withNativeReference(
       backend.transformers('onnx-community/Qwen3-0.6B-ONNX', { id: 'qwen3-0.6b-tjs-wasm', device: 'wasm', dtype: 'q4', generation, browsers: ['chrome'] }),
       { id: 'qwen3-0.6b-native' },

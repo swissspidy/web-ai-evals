@@ -38,7 +38,7 @@ function emitProgress(event: ProgressEvent) {
 
 async function availability(spec: BackendSpec, task: TaskDefinition): Promise<AvailabilityReport> {
   const adapter = adapters[spec.kind];
-  if (!adapter) return { availability: 'unavailable', reason: `unknown backend kind "${spec.kind}"` };
+  if (!adapter) return { availability: 'unavailable', reason: `${spec.kind} backends do not run in the page` };
   if (!adapter.tasks.includes(task.type)) {
     return { availability: 'unavailable', reason: `${spec.kind} does not support task "${task.type}"` };
   }
@@ -53,6 +53,7 @@ function supports(pairs: Array<[BackendSpec['kind'], TaskDefinition['type']]>): 
 async function load(spec: BackendSpec, task: TaskDefinition): Promise<PageLoadReport> {
   await unload();
   const adapter = adapters[spec.kind];
+  if (!adapter) return { status: 'unavailable', error: `${spec.kind} does not run in the page` };
   const controller = new AbortController();
   const t0 = performance.now();
   let downloadEnd: number | undefined;
