@@ -11,7 +11,7 @@ import { checkFreshness } from './freshness.js';
 import { initProject, promptInitChoices, type InitChoices } from './init.js';
 import { isNative, NATIVE_RUNTIMES, NativeSession, runtimeExecutable } from './native.js';
 import { runNightly } from './nightly.js';
-import { rescoreRun, runEvals } from './run.js';
+import { loadRunExamples, rescoreRun, runEvals } from './run.js';
 import { startRuntimeServer } from './server.js';
 import { BrowserSession } from './session.js';
 import { TOOL } from './version.js';
@@ -147,7 +147,7 @@ async function main(argv: string[]): Promise<number> {
       console.error(`results: ${file}`);
       if (!values['no-report']) {
         const html = sibling(file, '.html');
-        await writeFile(html, renderReport([run]));
+        await writeFile(html, renderReport([run], { examples: await loadRunExamples([run]) }));
         console.error(`report:  ${html}`);
       }
       if (process.env.GITHUB_STEP_SUMMARY) await writeFile(process.env.GITHUB_STEP_SUMMARY, renderMarkdown([run]), { flag: 'a' });
@@ -225,7 +225,7 @@ async function main(argv: string[]): Promise<number> {
       if (!positionals.length) throw new Error('report needs at least one run file');
       const runs = await Promise.all(positionals.map(readRun));
       const out = values.out ?? sibling(positionals[0], values.markdown ? '.md' : '.html');
-      await writeFile(out, values.markdown ? renderMarkdown(runs) : renderReport(runs, { title: values.title }));
+      await writeFile(out, values.markdown ? renderMarkdown(runs) : renderReport(runs, { title: values.title, examples: await loadRunExamples(runs) }));
       console.error(`report: ${out}`);
       return 0;
     }
@@ -257,7 +257,7 @@ async function main(argv: string[]): Promise<number> {
       const run = await rescoreRun(await readRun(file), config);
       const out = values.out ?? file;
       await writeFile(out, JSON.stringify(run, null, 2));
-      await writeFile(sibling(out, '.html'), renderReport([run]));
+      await writeFile(sibling(out, '.html'), renderReport([run], { examples: await loadRunExamples([run]) }));
       console.error(`rescored: ${out}`);
       return 0;
     }

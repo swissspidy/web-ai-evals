@@ -269,3 +269,66 @@ describe('changed outputs', () => {
     expect(same).toContain('outputs changed: 1/1');
   });
 });
+
+describe('report charts', () => {
+  it('draws the browser vs reference chart only when there are parity pairs', () => {
+    const native = cell('node', '24', 'v1', 1, 100);
+    native.key = 'sentiment/qwen-native/node';
+    native.backend = { id: 'qwen-native', kind: 'transformers' };
+    const wasm = cell('chrome', '154', 'v1', 1, 100);
+    wasm.key = 'sentiment/qwen-wasm/chrome';
+    wasm.backend = { id: 'qwen-wasm', kind: 'transformers', reference: 'qwen-native' };
+    const html = renderReport([run('a', [wasm, native])]);
+    expect(html).toContain('aria-label="accuracy of each browser run next to its reference run"');
+    expect(html).toContain('100.0% same');
+    expect(html).not.toContain('>flagged</text>');
+    // A browser run that fails where the reference succeeds is flagged.
+    const broken = structuredClone(wasm);
+    broken.results[0] = { ...broken.results[0], status: 'error', output: undefined, scores: { accuracy: 0 } };
+    const flagged = renderReport([run('a', [broken, native])]);
+    expect(flagged).toContain('>flagged</text>');
+    expect(flagged).toContain('none compared');
+    expect(renderReport([run('a', [cell('chrome', '154', 'v1', 1, 100)])])).not.toContain('next to its reference run');
+  });
+
+  it('draws a reliability chart for Decisions API cells with known expected answers', async () => {
+    const { calibrationBins, decisionConfidences } = await import('web-ai-evals/scorers');
+    const c = cell('chrome', '158', 'v1', 1, 100);
+    c.key = 'sentiment/decisions/chrome';
+    c.backend = { id: 'decisions', kind: 'decision' };
+    const answer = (exampleId: string, label: string, confidence: number) => ({
+      ...c.results[0],
+      exampleId,
+      output: label,
+      extra: { decision: { label: { label, confidence, probabilities: { [label]: confidence, [label === 'positive' ? 'negative' : 'positive']: 1 - confidence } } } },
+    });
+    // Two answers in (0.9, 1], one of them right; one in (0.6, 0.7], right.
+    c.results = [answer('e1', 'positive', 0.95), answer('e2', 'positive', 0.92), answer('e3', 'negative', 0.65)];
+    const examples = [
+      { id: 'e1', input: 'a', expected: 'positive' },
+      { id: 'e2', input: 'b', expected: 'negative' },
+      { id: 'e3', input: 'c', expected: 'negative' },
+    ];
+    const points = decisionConfidences(
+      c.results.map((r, i) => ({ example: { ...examples[i], expected: { label: examples[i].expected } }, output: r.output, extra: r.extra })),
+      [{ id: 'label', type: 'choice', prompt: '', options: [{ label: 'positive' }, { label: 'negative' }] }],
+    );
+    const bins = calibrationBins(points);
+    expect(bins).toHaveLength(10);
+    expect(bins[9]).toMatchObject({ n: 2, accuracy: 0.5 });
+    expect(bins[9].confidence).toBeCloseTo(0.935);
+    expect(bins[6]).toMatchObject({ n: 1, accuracy: 1, confidence: 0.65 });
+    expect(bins.filter((b) => b.n === 0)).toHaveLength(8);
+
+    const html = renderReport([run('a', [c])], { examples: { abc: examples } });
+    expect(html).toContain('<h3>Calibration</h3>');
+    expect(html).toContain('role="img" aria-label="Calibration');
+    expect(html).toContain('2 answers of 3');
+    expect(html).toContain('confidence 0.6–0.7 (mean 0.650)');
+    // ECE: (2/3)·|0.5 − 0.935| + (1/3)·|1 − 0.65| ≈ 0.407
+    expect(html).toContain('ECE 0.407');
+    // Without the dataset, or for other backends, there is nothing to plot.
+    expect(renderReport([run('a', [c])])).not.toContain('<h3>Calibration</h3>');
+    expect(renderReport([run('a', [cell('chrome', '154', 'v1', 1, 100)])], { examples: { abc: examples } })).not.toContain('<h3>Calibration</h3>');
+  });
+});
