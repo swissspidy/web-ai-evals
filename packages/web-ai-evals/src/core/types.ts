@@ -19,6 +19,7 @@ export type BackendKind =
   | 'decision'
   | 'webllm'
   | 'transformers'
+  | 'cloud'
   | 'mock';
 
 export type Device = 'webgpu' | 'wasm' | 'webnn' | 'cpu' | 'auto';
@@ -51,7 +52,7 @@ export interface BackendSpec {
    * (Transformers.js on ONNX Runtime for Node, and the mock backend). Native
    * cells use the runtime as their browser id ("node" or "bun").
    */
-  runtime?: 'browser' | 'node' | 'bun';
+  runtime?: 'browser' | 'node' | 'bun' | 'cloud';
   /**
    * Id of the backend this one is compared with in the parity section of
    * reports: usually a native reference of the same model and dtype.

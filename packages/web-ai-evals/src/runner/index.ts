@@ -13,3 +13,4 @@ export * from './backends.js';
 export * from './init.js';
 export * from './freshness.js';
 export * from './merge.js';
+export { costOf, type CloudOptions, type CloudProvider, type CloudUsagePart, type TokenPrices } from './cloud.js';

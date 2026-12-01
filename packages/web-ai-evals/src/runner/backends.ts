@@ -1,4 +1,5 @@
 import type { BackendSpec, Device, GenerationOptions } from '../core/index.js';
+import type { CloudOptions, CloudProvider } from './cloud.js';
 
 /**
  * Typed shortcuts for backend specs, so a config reads like the list of models
@@ -131,6 +132,21 @@ export const backend = {
     };
   },
 
+  /**
+   * Claude through the Anthropic API, e.g. `claude('claude-opus-5-5', { effort: 'low' })`.
+   * Needs `@anthropic-ai/sdk` and credentials (ANTHROPIC_API_KEY or `ant auth login`).
+   */
+  claude: (model: string, opts: CloudBackendOptions = {}) => cloud('anthropic', model, opts),
+
+  /** A Gemini model through the Gemini API, e.g. `gemini('gemini-3.8-flash')`. Key in GEMINI_API_KEY. */
+  gemini: (model: string, opts: CloudBackendOptions = {}) => cloud('gemini', model, opts),
+
+  /**
+   * Any OpenAI-compatible Chat Completions API: OpenAI by default (key in OPENAI_API_KEY),
+   * or another provider or a local server with `baseUrl` (and `apiKeyEnv`).
+   */
+  openai: (model: string, opts: CloudBackendOptions = {}) => cloud('openai', model, opts),
+
   /** Deterministic fake backend for tests and dry runs. */
   mock: (opts: CommonBackendOptions & { options?: Record<string, unknown>; runtime?: 'browser' | 'node' | 'bun' } = {}): BackendSpec => ({
     id: opts.id ?? (opts.runtime === 'node' ? 'mock-native' : opts.runtime === 'bun' ? 'mock-bun' : 'mock'),
@@ -142,6 +158,23 @@ export const backend = {
     ...(opts.reference ? { reference: opts.reference } : {}),
   }),
 };
+
+/** Cloud model options; see CloudOptions. Keys come from environment variables, never from here. */
+export type CloudBackendOptions = Omit<CommonBackendOptions, 'browsers'> & Omit<CloudOptions, 'provider'>;
+
+/** A cloud backend: runs once per run, as the browser id "cloud". */
+function cloud(provider: CloudProvider, model: string, opts: CloudBackendOptions): BackendSpec {
+  const { id, generation, reference, ...options } = opts;
+  return {
+    id: id ?? `${shortModel(model)}${provider === 'anthropic' || provider === 'gemini' ? '' : `-${provider}`}`,
+    kind: 'cloud',
+    model,
+    runtime: 'cloud',
+    options: { provider, ...options },
+    ...(generation ? { generation } : {}),
+    ...(reference ? { reference } : {}),
+  };
+}
 
 /**
  * Pair a browser backend with a native run of the same model and dtype, and

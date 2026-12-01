@@ -17,6 +17,9 @@ import { allSuites, triage } from 'web-ai-evals/suites';
  * In-page:    Gemma 4 E2B and Qwen3 1.7B on WebLLM (WebGPU); Qwen3 1.7B on
  *             Transformers.js WebGPU and Qwen3 0.6B on Transformers.js Wasm, each with
  *             the same weights run natively in Node as a reference.
+ * Cloud:      Claude Opus 5.5 and Gemini 3.8 Flash, the models a site escalates to (as in
+ *             Belay's calibrations). They need ANTHROPIC_API_KEY and GEMINI_API_KEY; without
+ *             a key their cells are recorded as unavailable, and a later --retry fills them in.
  *
  * Environment switches (all optional):
  *   WAE_FORCE_CPU=1       force Chrome's on-device model onto its CPU backend
@@ -52,6 +55,17 @@ const browsers = ([
 
 const generation = { maxTokens: 256, temperature: 0 };
 
+// USD per million tokens, to report what each cloud answer cost. From claude.com/pricing (checked
+// 2026-09-29) and ai.google.dev/gemini-api/docs/pricing (checked 2026-10-08; Gemini 3.8 Flash's
+// price doubles on 2027-01-01). Keyed by the model that answered: a Claude refusal is re-run on a
+// fallback model, priced at its own rates.
+const claudePrices = {
+  'claude-opus-5-5': { input: 4, output: 20, cacheRead: 0.2, cacheWrite: 5 },
+  'claude-opus-5': { input: 5, output: 25 },
+  'claude-opus-4-8': { input: 5, output: 25 },
+};
+const geminiPrices = { 'gemini-3.8-flash': { input: 0.75, output: 3.75, cacheRead: 0.075 } };
+
 export default defineConfig({
   name: 'Built-in AI vs in-page models',
   browsers,
@@ -81,6 +95,9 @@ export default defineConfig({
       backend.transformers('onnx-community/Qwen3-1.7B-ONNX', { id: 'qwen3-1.7b-tjs-webgpu', device: 'webgpu', dtype: 'q4f16', generation, browsers: ['chrome'] }),
       { id: 'qwen3-1.7b-native' },
     ),
+    // Cloud models, at low effort like Belay's cloud runners: these tasks need little reasoning.
+    backend.claude('claude-opus-5-5', { effort: 'low', prices: claudePrices }),
+    backend.gemini('gemini-3.8-flash', { effort: 'low', prices: geminiPrices }),
     ...withNativeReference(
       backend.transformers('onnx-community/Qwen3-0.6B-ONNX', { id: 'qwen3-0.6b-tjs-wasm', device: 'wasm', dtype: 'q4', generation, browsers: ['chrome'] }),
       { id: 'qwen3-0.6b-native' },

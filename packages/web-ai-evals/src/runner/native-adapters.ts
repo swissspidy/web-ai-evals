@@ -2,6 +2,7 @@ import type { BackendKind } from '../core/index.js';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { mockAdapter } from '../backends/mock.js';
+import { cloudAdapter } from './cloud.js';
 import { createTransformersBackend, TRANSFORMERS_TASKS } from '../backends/transformers.js';
 import { errorMessage, type BackendAdapter } from '../backends/types.js';
 
@@ -41,4 +42,5 @@ const nativeTransformersAdapter: BackendAdapter = {
 export const NATIVE_ADAPTERS: Partial<Record<BackendKind, BackendAdapter>> = {
   transformers: nativeTransformersAdapter,
   mock: mockAdapter,
+  cloud: cloudAdapter,
 };

@@ -29,7 +29,9 @@
 WebLLM with a given model, and so on. Each backend has a <code>kind</code>, which picks
 the adapter that calls it. Built-in AI and the in-page runtimes run inside
 the page in every configured browser; Transformers.js and the mock backend
-can also run natively in Node or Bun as a reference.</p>
+can also run natively in Node or Bun as a reference. Cloud models (Claude,
+Gemini, OpenAI-compatible APIs) run once per run, from Node, as the bar the
+on-device models are measured against and the model a site escalates to.</p>
 <p>Backends are listed in a config's <code>backends</code>, usually with the <code>backend.*</code>
 helpers; the <a href="configuration.html#backends">configuration reference</a> has every
 helper and option. This page lists what each kind needs and which tasks it
@@ -48,6 +50,7 @@ serves.</p>
 <tr><td><code>decision</code></td><td><code>backend.decisionModel()</code></td><td>Chrome 158+</td><td><code>decisions</code> preset</td></tr>
 <tr><td><code>webllm</code></td><td><code>backend.webllm(model)</code></td><td>Any Chromium browser</td><td>A WebGPU adapter (with <code>shader-f16</code> for f16 models)</td></tr>
 <tr><td><code>transformers</code></td><td><code>backend.transformers(model)</code></td><td>Any Chromium browser, Node, Bun</td><td>WebGPU (<code>device: 'webgpu'</code>), nothing (<code>'wasm'</code>), WebNN (<code>'webnn'</code>); natively the <code>@huggingface/transformers</code> package</td></tr>
+<tr><td><code>cloud</code></td><td><code>backend.claude(model)</code>, <code>backend.gemini(model)</code>, <code>backend.openai(model)</code></td><td>Node (browser id <code>cloud</code>)</td><td>An API key in an environment variable; <code>@anthropic-ai/sdk</code> for Claude</td></tr>
 <tr><td><code>mock</code></td><td><code>backend.mock()</code></td><td>Any browser, Node, Bun</td><td>Nothing</td></tr>
 </tbody>
 </table>
@@ -71,13 +74,14 @@ a cell with that reason instead of results.</p>
 <tr><td><code>decision</code></td><td></td><td></td><td></td><td></td><td></td><td>✅</td><td></td><td>✅</td></tr>
 <tr><td><code>webllm</code></td><td>✅</td><td>✅</td><td>✅</td><td>✅</td><td>✅</td><td>✅</td><td>✅</td><td>✅</td></tr>
 <tr><td><code>transformers</code></td><td>✅</td><td>✅</td><td>✅</td><td>✅</td><td>✅</td><td>✅</td><td>✅</td><td>✅</td></tr>
+<tr><td><code>cloud</code></td><td>✅</td><td>✅</td><td>✅</td><td>✅</td><td>✅</td><td>✅</td><td>✅</td><td>✅</td></tr>
 <tr><td><code>mock</code></td><td>✅</td><td>✅</td><td>✅</td><td>✅</td><td>✅</td><td>✅</td><td>✅</td><td>✅</td></tr>
 </tbody>
 </table>
 </div>
 <p>A suite runs on every backend that supports its task, unless the suite lists
 <code>backends</code>. Unsupported pairs produce no cell.</p>
-<p>Chat models (<code>prompt-api</code>, <code>webllm</code>, <code>transformers</code>) get a prompt rendered
+<p>Chat models (<code>prompt-api</code>, <code>webllm</code>, <code>transformers</code>, <code>cloud</code>) get a prompt rendered
 from the task's template and answer every task type, <code>decide</code> included (as
 JSON). Task APIs get the text directly. The Decisions API gets the task's
 questions as its schema.</p>
@@ -200,6 +204,41 @@ should produce. <code>withNativeReference()</code> sets that up
 <pre><code class="language-ts">backend.transformers('onnx-community/gemma-3-1b-it-ONNX-GQA', { device: 'webgpu', dtype: 'q4f16' }),
 ...withNativeReference(backend.transformers('onnx-community/Qwen3-0.6B-ONNX', { device: 'wasm', dtype: 'q4' })),
 ...withNativeReference(backend.transformers('onnx-community/Qwen3-0.6B-ONNX', { device: 'wasm' }), { runtime: 'bun' }),</code></pre>
+<h2 id="cloud-models">Cloud models <a class="anchor" href="#cloud-models" aria-label="Link to this section">#</a></h2>
+<pre><code class="language-ts">backend.claude('claude-opus-5-5', { effort: 'low', prices: { 'claude-opus-5-5': { input: 4, output: 20 } } }),
+backend.gemini('gemini-3.8-flash', { effort: 'low' }),
+backend.openai('gpt-model-id'),                                         // OpenAI, key in OPENAI_API_KEY
+backend.openai('llama3', { baseUrl: 'http://localhost:11434/v1' }),     // any OpenAI-compatible server</code></pre>
+<p>The models a site sends a request to when the on-device answer isn't good
+enough. Running them on the same suites puts the built-in, in-page and cloud
+models in one report: how much quality the cloud adds on each task, and what
+it costs in time and money. They get the same prompts as the other chat
+models, with the task's JSON schema as structured output, and run once per
+run as the browser id <code>cloud</code> (<code>--browsers cloud</code> selects them).</p>
+<div class="scroll">
+<table>
+<thead><tr><th>Option</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><code>effort</code></td><td>How hard the model thinks: Claude's <code>output_config.effort</code>, Gemini's <code>thinkingLevel</code> (<code>low</code>, <code>medium</code>, <code>high</code>; higher levels map to <code>high</code>), <code>reasoning_effort</code> for OpenAI-compatible APIs. Omitted: the API's default</td></tr>
+<tr><td><code>prices</code></td><td>USD per million tokens (<code>input</code>, <code>output</code>, <code>cacheRead</code>, <code>cacheWrite</code>), one price or a table keyed by model id; each answer then records <code>costUsd</code>. The same shape as <a href="https://github.com/swissspidy/belay">Belay</a>'s <code>prices</code></td></tr>
+<tr><td><code>apiKeyEnv</code></td><td>The environment variable holding the key. Defaults: <code>ANTHROPIC_API_KEY</code> (or <code>ANTHROPIC_AUTH_TOKEN</code>, or an <code>ant auth login</code> profile), <code>GEMINI_API_KEY</code> (or <code>GOOGLE_API_KEY</code>), <code>OPENAI_API_KEY</code></td></tr>
+<tr><td><code>baseUrl</code></td><td>Another endpoint: an OpenAI-compatible provider or local server, a proxy</td></tr>
+<tr><td><code>maxTokens</code></td><td>Output token limit (default 16,000: reasoning models think before they answer)</td></tr>
+<tr><td><code>structuredOutput</code></td><td><code>false</code> sends the prompt without the JSON schema</td></tr>
+<tr><td><code>fallbacks</code></td><td>Claude: <code>false</code> turns off server-side refusal fallbacks (on by default: a declined request is re-run on a fallback model in the same call, which is recorded in <code>servedBy</code> and priced at its own rates)</td></tr>
+<tr><td><code>body</code></td><td>Extra fields merged into the request body</td></tr>
+</tbody>
+</table>
+</div>
+<p>Keys are never part of a backend's options: options are saved in the run
+file, and a spec with an <code>apiKey</code> option is refused. Without a key, the
+backend is unavailable and its cells say which variable to set; add the key
+and amend the run with <code>--retry</code>. Claude needs the <code>@anthropic-ai/sdk</code>
+package in your project.</p>
+<p>Each answer records the tokens it used (thinking included, which is billed
+as output), <code>thinkingTokens</code>, the model that answered (<code>servedBy</code>) and, with
+<code>prices</code>, <code>costUsd</code>. Latency includes the network and the provider's queue,
+so it varies more than on-device numbers.</p>
 <h2 id="mock"><code>mock</code> <a class="anchor" href="#mock" aria-label="Link to this section">#</a></h2>
 <p>A deterministic backend for tests and dry runs, in the page or natively
 (<code>runtime: 'node'</code> or <code>'bun'</code>). It streams words with a fixed delay.
@@ -221,6 +260,7 @@ in headless Chromium.</p>
 <tr><td>Translator</td><td><code>translator</code></td><td>✅ Chrome 154 (fails on first use until Chrome installs the translation runtime; the runner retries — <a href="browser-automation.html#known-api-issues-seen-during-runs-chrome-154-stable-linux-cpu-backend">details</a>); ⚠️ Chrome 158 on the CPU-only Linux VM: <code>create()</code> succeeds but every <code>translate()</code> fails with <code>UnknownError</code>, ✅ Chrome 159 on an Apple M4 Pro (chrF 0.812)</td></tr>
 <tr><td>Classifier (WebAI Studio extension polyfill)</td><td><code>classifier</code></td><td>⚠️ needs the extension installed in the profile</td></tr>
 <tr><td>Decisions API (<code>DecisionModel</code>)</td><td><code>decision</code> + <code>decisions</code> preset</td><td>✅ Chrome 158 Stable, Linux, CPU backend: <code>embedding-gemma-v1</code> and <code>language-model</code> (Gemini Nano) backends (<a href="../linux-cpu/run.json">results</a>); Chrome 159, Apple M4 Pro: <code>embedding-gemma-v1</code> on the GPU, and <code>language-model</code> with the <code>force-cpu</code> preset (<a href="../m4-pro/run.json">results</a>; it reports unavailable on the GPU)</td></tr>
+<tr><td>Cloud models (Claude, Gemini, OpenAI-compatible)</td><td><code>cloud</code></td><td>⚠️ Tested against recorded streaming responses of each API; not yet run against the live APIs</td></tr>
 <tr><td>Multi-Token Prediction (Gemma 4)</td><td><code>mtp</code> preset</td><td>✅ Chrome 159, Apple M4 Pro: 1.5–1.9× faster decoding at the same quality (<a href="../m4-pro/mtp.md">diff</a>); needs Gemma 4, so a GPU</td></tr>
 <tr><td>WebLLM</td><td><code>webllm</code></td><td>✅ Chrome 159, macOS, Apple M4 Pro GPU: Gemma 4 E2B and Qwen3 1.7B (WebLLM 0.2.88) on every suite. ⚠️ Earlier, on Chrome 156, Gemma 3 1B only loaded with <code>chatOpts: { sliding_window_size: -1 }</code> on WebLLM 0.2.85 and then returned empty answers for most summaries, a fault in WebLLM's Gemma 3 build (<a href="browser-automation.html#webllm-gemma-3-1b-on-0285">details</a>); SwiftShader loses the device</td></tr>
 <tr><td>Transformers.js WebGPU</td><td><code>transformers</code> + <code>device: webgpu</code></td><td>✅ Chrome 156, macOS, Apple M4 Pro GPU (Gemma 3 1B q4f16); needs a WebGPU adapter with <code>shader-f16</code>; no single model file can exceed 2 GB (Qwen3 1.7B q4 can't load; use q4f16)</td></tr>

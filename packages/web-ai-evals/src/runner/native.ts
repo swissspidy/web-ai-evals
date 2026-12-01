@@ -18,15 +18,18 @@ import { NATIVE_ADAPTERS } from './native-adapters.js';
 import type { WorkerMessage, WorkerRequest } from './native-worker.js';
 import type { EvalSession, LoadOptions, RunRequestOptions } from './session.js';
 
-/** Runtimes native backends can run in. The runtime is also the cell's browser id. */
-export type NativeRuntime = 'node' | 'bun';
-export const NATIVE_RUNTIMES: NativeRuntime[] = ['node', 'bun'];
+/**
+ * Runtimes native backends can run in. The runtime is also the cell's browser id. "cloud"
+ * runs cloud APIs from a Node.js worker, kept apart from the local native references.
+ */
+export type NativeRuntime = 'node' | 'bun' | 'cloud';
+export const NATIVE_RUNTIMES: NativeRuntime[] = ['node', 'bun', 'cloud'];
 
 /** Browser id of native Node.js cells (kept for compatibility; Bun cells use "bun"). */
 export const NATIVE_ID = 'node';
 
 export function isNative(spec: BackendSpec): boolean {
-  return spec.runtime === 'node' || spec.runtime === 'bun';
+  return spec.runtime === 'node' || spec.runtime === 'bun' || spec.runtime === 'cloud';
 }
 
 /** Path of the worker script, next to this module in dist/. */
@@ -40,7 +43,7 @@ const GRACE_MS = 10_000;
  * `bun` on the PATH. Undefined when Bun is not installed.
  */
 export function runtimeExecutable(runtime: NativeRuntime): string | undefined {
-  if (runtime === 'node') return process.execPath;
+  if (runtime === 'node' || runtime === 'cloud') return process.execPath;
   const candidate = process.env.WAE_BUN || 'bun';
   const probe = spawnSync(candidate, ['--version'], { encoding: 'utf8' });
   return probe.status === 0 ? candidate : undefined;
@@ -244,13 +247,17 @@ export class NativeSession implements EvalSession {
   async environment(spec: BackendSpec, model?: ModelInfo): Promise<Environment> {
     const host = hostInfo();
     return {
-      browser: {
-        id: this.id,
-        name: this.id === 'bun' ? 'Bun' : 'Node.js',
-        version: this.version ?? (this.id === 'node' ? process.versions.node : 'unknown'),
-        userAgent: `${this.id === 'bun' ? 'Bun' : 'Node.js'}/${this.version ?? ''}`,
-        headless: true,
-      },
+      // Cloud cells: the "browser" is the provider's API, called from Node.js.
+      browser:
+        this.id === 'cloud'
+          ? { id: 'cloud', name: 'Cloud API', version: String(spec.options?.provider ?? 'unknown'), userAgent: `Node.js/${this.version ?? process.versions.node}`, headless: true }
+          : {
+              id: this.id,
+              name: this.id === 'bun' ? 'Bun' : 'Node.js',
+              version: this.version ?? (this.id === 'node' ? process.versions.node : 'unknown'),
+              userAgent: `${this.id === 'bun' ? 'Bun' : 'Node.js'}/${this.version ?? ''}`,
+              headless: true,
+            },
       os: { platform: host.platform, release: host.release, arch: host.arch },
       hardware: { cpuModel: host.cpuModel, cores: host.cores, memoryBytes: host.memoryBytes },
       webgpu: false,
