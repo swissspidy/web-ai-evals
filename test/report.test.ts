@@ -309,6 +309,14 @@ describe('report charts', () => {
     // It has no score to place: the reference ring stands alone, with no line to a 0.
     expect(flagged).toContain('browser run failed');
     expect(flagged).not.toMatch(/<line class="link/);
+    // A browser run whose only success is on an example the reference failed still has a score.
+    const swapped = structuredClone(broken);
+    const ref = structuredClone(native);
+    swapped.results.push({ ...wasm.results[0], exampleId: 'e2' });
+    ref.results.push({ ...native.results[0], exampleId: 'e2', status: 'error', output: undefined, scores: { accuracy: 0 } });
+    const partial = renderReport([run('a', [swapped, ref])]);
+    expect(partial).not.toContain('browser run failed');
+    expect(partial).toMatch(/<line class="link/);
     expect(renderReport([run('a', [cell('chrome', '154', 'v1', 1, 100)])])).not.toContain('next to its reference run');
   });
 

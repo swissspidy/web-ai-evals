@@ -396,8 +396,9 @@ function parityChart(parity: ParityResult[], colors: Map<string, Series>): strin
       `failed only here ${p.failedOnlyHere}`,
     ];
     svg += `<text class="lbl" x="${L}" y="${top + 13}">${esc(label)}</text>`;
-    // A browser run with no successful example has no score to place: show the reference alone.
-    const failed = !p.compared && p.failedOnlyHere > 0;
+    // A browser run that answered no shared example has no score to place: show the reference alone.
+    // (Runs files from before okHere existed: no example compared and some failed only here.)
+    const failed = p.okHere !== undefined ? p.okHere === 0 : !p.compared && p.failedOnlyHere > 0;
     if (!failed) svg += `<line class="link${p.flagged ? ' flagged' : ''}" x1="${xr}" x2="${xb}" y1="${y}" y2="${y}"/>`;
     // The ring is larger than the dot, so it stays visible when both scores are the same.
     svg += `<circle class="ref" cx="${xr}" cy="${y}" r="8" stroke="var(--s${r?.color ?? 3})"/>`;
