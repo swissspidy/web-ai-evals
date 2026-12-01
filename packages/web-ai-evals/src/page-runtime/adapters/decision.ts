@@ -60,9 +60,9 @@ export const decisionAdapter: BackendAdapter = {
     try {
       const availability = await g.DecisionModel.availability(schemaFor(spec, task));
       if (availability !== 'unavailable') return { availability };
-      // Seen on Chrome 158–159: the language-model backend was unavailable with the on-device
-      // model on the GPU (Apple M4 Pro) and available on Chrome's CPU backend.
-      const hint = spec.options?.backend === 'language-model' ? '; the language-model backend may need Chrome\'s CPU backend (the `force-cpu` preset)' : '';
+      // Chrome 158–159: the language-model backend is unavailable while the on-device model runs
+      // on the GPU (Apple M4 Pro) and available on Chrome's CPU backend (Linux, and the same Mac).
+      const hint = spec.options?.backend === 'language-model' ? '; the language-model backend needs Chrome\'s CPU backend: add the `force-cpu` preset' : '';
       return { availability, reason: `DecisionModel.availability() returned "unavailable"${hint}` };
     } catch (err) {
       return { availability: 'unavailable', reason: errorMessage(err) };

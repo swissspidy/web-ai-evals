@@ -335,7 +335,7 @@ id (the expected label; a number for <code>score</code> questions):</p>
 <p><code>backend.decisionModel()</code> answers it with <code>DecisionModel</code> (in Chrome 158 behind
 the <code>decisions</code> preset). Its <code>backend</code> option picks <code>'embedding-gemma-v1'</code> (the
 default) or <code>'language-model'</code> (the options scored by the built-in language
-model). The Prompt API, WebLLM and Transformers.js answer the same questions
+model; in Chrome 158–159 it needs the <code>force-cpu</code> preset). The Prompt API, WebLLM and Transformers.js answer the same questions
 as JSON, constrained to the options where the runtime supports it, so one
 dataset compares single-pass decisions with generation. <code>DecisionModel</code> also
 serves <code>classify</code> tasks, as one choice question over the labels. The bundled

@@ -27,6 +27,7 @@ those.
 
 | Report | Machine | Backends |
 |---|---|---|
+| [2026-12-01-m4-pro-decisions-cpu](2026-12-01-m4-pro-decisions-cpu/index.html) ([summary](2026-12-01-m4-pro-decisions-cpu/summary.md), [run file](2026-12-01-m4-pro-decisions-cpu/run.json)) | Apple M4 Pro, Chrome 159.0.8154.34, `force-cpu` + `decisions` presets | Decisions API `language-model` backend; triage and sentiment suites |
 | [2026-11-30-m4-pro-2](2026-11-30-m4-pro-2/index.html) ([summary](2026-11-30-m4-pro-2/summary.md), [MTP diff](2026-11-30-m4-pro-2/mtp.html), [doctor](2026-11-30-m4-pro-2/doctor.txt), [run file](2026-11-30-m4-pro-2/run.json)) | Apple M4 Pro, 48 GB, Metal GPU, Chrome 159.0.8154.34, Edge Dev 160.0.4416.0, full suites, made with `scripts/run-mac-benchmarks.sh` | Gemini Nano and Gemma 4 (GPU), Gemma 4 + MTP, Summarizer, Translator and Decisions APIs, Gemma 4 E2B and Qwen3 1.7B on WebLLM, Qwen3 0.6B on Transformers.js Wasm and natively |
 | [2026-11-30-decisions-cpu](2026-11-30-decisions-cpu/index.html) ([run file](2026-11-30-decisions-cpu/run.json)) | Linux VM, 4-core Xeon, 16 GB, **no GPU**, Chrome 158.0.8127.88 Stable, `force-cpu` + `decisions` presets | Decisions API (`embedding-gemma-v1`, `language-model`), Gemini Nano via the Prompt API; triage and sentiment suites |
 | [2026-11-30-chrome158-cpu](2026-11-30-chrome158-cpu/index.html) ([run file](2026-11-30-chrome158-cpu/run.json)) | Linux VM, 4-core Xeon, 16 GB, **no GPU**, Chrome 158.0.8127.88 Stable (latest that day), full suites | Gemini Nano (CPU), Summarizer API, Translator API |
