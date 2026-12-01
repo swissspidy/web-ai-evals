@@ -4,8 +4,11 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    # Majors wait longer, as early point releases often follow them.
     cooldown:
       default-days: 7
+      semver-major-days: 14
+    # One PR for all minor and patch updates; each major gets its own PR.
     groups:
       npm-dependencies:
         patterns:
@@ -17,7 +20,7 @@ updates:
   - package-ecosystem: github-actions
     directory: /
     schedule:
-      interval: weekly
+      interval: monthly
     cooldown:
       default-days: 7
     groups:
