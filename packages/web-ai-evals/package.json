@@ -87,7 +87,7 @@
   },
   "devDependencies": {
     "@huggingface/transformers": "^4.3.2",
-    "@mlc-ai/web-llm": "^0.2.88",
+    "@mlc-ai/web-llm": "^0.2.89",
     "@types/node": "^26.6.6",
     "@webgpu/types": "^0.1.74",
     "esbuild": "^0.28.2",
