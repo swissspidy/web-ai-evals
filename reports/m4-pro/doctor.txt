@@ -10,57 +10,65 @@ chrome — 159.0.8154.34 (headful)
     · gemma4_4b_component 2026.7.28.1044 Not Installed 0% None
     · gemma4_12b_component 2026.9.23.1454 Not Installed 0% None
     · laya_ml_wint8_component 2026.10.26.748 Not Installed 0% None
-    · nano_v3_gpu_component 2025.8.8.1141 Ready 100% None
+    · nano_v3_gpu_component 2025.8.8.1141 Not Installed 0% Mismatched version: 2025.8.21.1028
     · proofreader_small_expert_model_component 2026.6.3.1603 Not Installed 0% None
     · gemma4_component 2026.11.3.1140 Not Installed 0% None
     · summarizer_small_expert_model_component 2026.11.4.1801 Not Installed 0% None
     · laya_en_wint8_component 2026.10.26.748 Not Installed 0% None
     · speech_recognition_small_expert_model_component 2026.7.23.1621 Not Installed 0% None
-  ✔ sentiment/gemini-nano: available
+  ↓ sentiment/gemini-nano: downloading
   ✔ sentiment/decisions-embedding-gemma-v1: available
-  ✖ sentiment/decisions-language-model: unavailable — DecisionModel.availability() returned "unavailable"
   ✖ sentiment/chrome-summarizer: unavailable — summarizer does not support task "classify"
   ✖ sentiment/chrome-translator: unavailable — translator does not support task "classify"
   ✔ sentiment/gemma4-e2b-webllm: available
   ✔ sentiment/qwen3-1.7b-webllm: available
   ↓ sentiment/qwen3-1.7b-tjs-webgpu: downloadable
   ✔ sentiment/qwen3-0.6b-tjs-wasm: available
-  ✔ summarization/gemini-nano: available
+  ↓ summarization/gemini-nano: downloading
   ✖ summarization/decisions-embedding-gemma-v1: unavailable — decision does not support task "summarize"
-  ✖ summarization/decisions-language-model: unavailable — decision does not support task "summarize"
-  ✔ summarization/chrome-summarizer: available
+  ↓ summarization/chrome-summarizer: downloading
   ✖ summarization/chrome-translator: unavailable — translator does not support task "summarize"
   ✔ summarization/gemma4-e2b-webllm: available
   ✔ summarization/qwen3-1.7b-webllm: available
   ↓ summarization/qwen3-1.7b-tjs-webgpu: downloadable
   ✔ summarization/qwen3-0.6b-tjs-wasm: available
-  ✔ extraction/gemini-nano: available
+  ↓ extraction/gemini-nano: downloading
   ✖ extraction/decisions-embedding-gemma-v1: unavailable — decision does not support task "extract"
-  ✖ extraction/decisions-language-model: unavailable — decision does not support task "extract"
   ✖ extraction/chrome-summarizer: unavailable — summarizer does not support task "extract"
   ✖ extraction/chrome-translator: unavailable — translator does not support task "extract"
   ✔ extraction/gemma4-e2b-webllm: available
   ✔ extraction/qwen3-1.7b-webllm: available
   ↓ extraction/qwen3-1.7b-tjs-webgpu: downloadable
   ✔ extraction/qwen3-0.6b-tjs-wasm: available
-  ✔ translation/gemini-nano: available
+  ↓ translation/gemini-nano: downloading
   ✖ translation/decisions-embedding-gemma-v1: unavailable — decision does not support task "translate"
-  ✖ translation/decisions-language-model: unavailable — decision does not support task "translate"
   ✖ translation/chrome-summarizer: unavailable — summarizer does not support task "translate"
   ✔ translation/chrome-translator: available
   ✔ translation/gemma4-e2b-webllm: available
   ✔ translation/qwen3-1.7b-webllm: available
   ↓ translation/qwen3-1.7b-tjs-webgpu: downloadable
   ✔ translation/qwen3-0.6b-tjs-wasm: available
-  ✔ triage/gemini-nano: available
+  ↓ triage/gemini-nano: downloading
   ✔ triage/decisions-embedding-gemma-v1: available
-  ✖ triage/decisions-language-model: unavailable — DecisionModel.availability() returned "unavailable"
   ✖ triage/chrome-summarizer: unavailable — summarizer does not support task "decide"
   ✖ triage/chrome-translator: unavailable — translator does not support task "decide"
   ✔ triage/gemma4-e2b-webllm: available
   ✔ triage/qwen3-1.7b-webllm: available
   ↓ triage/qwen3-1.7b-tjs-webgpu: downloadable
   ✔ triage/qwen3-0.6b-tjs-wasm: available
+
+chrome-cpu — 159.0.8154.34 (headful)
+  profile:  /Users/pascalb/.cache/web-ai-evals/profiles/chrome-cpu
+  WebGPU:   apple / metal-3
+  built-in: LanguageModel, Summarizer, Writer ✖, Rewriter ✖, Proofreader ✖, Translator, LanguageDetector, Classifier ✖, DecisionModel
+  isolated: true
+  latest:   ✔ up to date, 159.0.8154.33 rolling out
+  on-device model: performance class Very High, crash count 0/3
+  ↓ sentiment/decisions-language-model: downloadable
+  ✖ summarization/decisions-language-model: unavailable — decision does not support task "summarize"
+  ✖ extraction/decisions-language-model: unavailable — decision does not support task "extract"
+  ✖ translation/decisions-language-model: unavailable — decision does not support task "translate"
+  ↓ triage/decisions-language-model: downloadable
 
 chrome-gemma4 — 159.0.8154.34 (headful)
   profile:  /Users/pascalb/.cache/web-ai-evals/profiles/chrome-gemma4
