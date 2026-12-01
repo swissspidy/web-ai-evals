@@ -35,6 +35,7 @@ const CSS = `
   --grid: #e1e0d9; --axis: #c3c2b7; --border: rgba(11,11,11,0.10);
   --good: #0ca30c; --good-text: #006300; --warning: #fab219; --critical: #d03b3b;
   ${SERIES.map(([l], i) => `--s${i + 1}: ${l};`).join(' ')}
+  --s0: var(--ink-2); --on-s0: #ffffff; --on-s1: #ffffff; --on-s2: #0b0b0b; --on-s3: #0b0b0b;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
@@ -42,6 +43,7 @@ const CSS = `
     --page: #0d0d0d; --surface: #1a1a19; --ink: #ffffff; --ink-2: #c3c2b7; --muted: #898781;
     --grid: #2c2c2a; --axis: #383835; --border: rgba(255,255,255,0.10); --good-text: #0ca30c;
     ${SERIES.map(([, d], i) => `--s${i + 1}: ${d};`).join(' ')}
+    --on-s0: #0b0b0b; --on-s1: #0b0b0b; --on-s2: #0b0b0b; --on-s3: #0b0b0b;
   }
 }
 :root[data-theme="dark"] {
@@ -49,6 +51,7 @@ const CSS = `
   --page: #0d0d0d; --surface: #1a1a19; --ink: #ffffff; --ink-2: #c3c2b7; --muted: #898781;
   --grid: #2c2c2a; --axis: #383835; --border: rgba(255,255,255,0.10); --good-text: #0ca30c;
   ${SERIES.map(([, d], i) => `--s${i + 1}: ${d};`).join(' ')}
+  --on-s0: #0b0b0b; --on-s1: #0b0b0b; --on-s2: #0b0b0b; --on-s3: #0b0b0b;
 }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--page); color: var(--ink); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
@@ -94,6 +97,13 @@ details.out[open] .less { display: inline; }
 .chart.compact { max-width: 560px; }
 .legend .dash { display: inline-block; width: 18px; border-top: 1.5px dashed var(--muted); margin-right: 6px; vertical-align: middle; }
 .legend .ring { background: var(--surface); border: 2px solid var(--muted); width: 10px; height: 10px; }
+.chart .num { font-size: 10px; font-weight: 600; text-anchor: middle; pointer-events: none; }
+.legend .key.diamond { border-radius: 1px; transform: rotate(45deg) scale(.85); }
+ol.ranked { columns: 2 300px; column-gap: 24px; font-size: 13px; color: var(--ink-2); margin: 8px 0 0; padding: 0; list-style: none; }
+ol.ranked li { break-inside: avoid; display: flex; gap: 8px; align-items: baseline; padding: 1px 0; }
+ol.ranked .n { display: inline-flex; justify-content: center; align-items: center; flex: none; width: 18px; height: 18px; border-radius: 50%; font-size: 10px; font-weight: 600; align-self: center; }
+ol.ranked .n.diamond { border-radius: 2px; }
+ol.ranked .v { margin-left: auto; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .legend { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 13px; color: var(--ink-2); margin: 4px 0 8px; padding: 0; list-style: none; }
 #tip { position: fixed; pointer-events: none; background: var(--surface); color: var(--ink); border: 1px solid var(--border); border-radius: 6px; padding: 6px 8px; font-size: 12px; box-shadow: 0 2px 8px rgba(0,0,0,.12); display: none; max-width: 320px; z-index: 10; }
 #tip strong { font-size: 14px; }
@@ -183,18 +193,63 @@ function mergeCells(runs: RunFile[], runIndex?: Map<CellResult, number>): CellRe
 
 interface Series {
   label: string;
+  /** CSS slot: --s1..3 for the families on the device, --s0 (neutral) for cloud. */
   color: number;
+  family: Family;
+}
+
+type Family = 'built-in' | 'in-page' | 'native' | 'cloud';
+
+/**
+ * A report has more backends than a chart can tell apart by color (more than eight hues fail
+ * colorblind checks), so color shows the family, the same in every chart and table, and the
+ * name comes from the label, number or legend next to it. Cloud models are a neutral diamond.
+ */
+const FAMILIES: { id: Family; color: number; label: string }[] = [
+  { id: 'built-in', color: 1, label: 'built-in AI (browser API)' },
+  { id: 'in-page', color: 2, label: 'in-page model (WebLLM, Transformers.js)' },
+  { id: 'native', color: 3, label: 'native reference (Node, Bun)' },
+  { id: 'cloud', color: 0, label: 'cloud API' },
+];
+
+function familyOf(cell: CellResult): Family {
+  const { kind, runtime } = cell.backend;
+  if (kind === 'cloud' || runtime === 'cloud') return 'cloud';
+  if (runtime === 'node' || runtime === 'bun') return 'native';
+  return kind === 'webllm' || kind === 'transformers' || kind === 'mock' ? 'in-page' : 'built-in';
 }
 
 function assignColors(cells: CellResult[], multiBrowser: boolean): Map<string, Series> {
-  // Color follows the backend id (entity), in first-seen order, never re-assigned per chart.
-  const order: string[] = [];
-  for (const c of cells) if (!order.includes(c.backend.id)) order.push(c.backend.id);
   const map = new Map<string, Series>();
   for (const c of cells) {
-    map.set(c.key, { label: cellLabel(c, multiBrowser), color: Math.min(order.indexOf(c.backend.id), SERIES.length - 1) + 1 });
+    const family = familyOf(c);
+    map.set(c.key, { label: cellLabel(c, multiBrowser), color: FAMILIES.find((f) => f.id === family)!.color, family });
   }
   return map;
+}
+
+/** Legend of the families present, for charts and tables colored by family. */
+function familyLegend(series: Series[]): string {
+  const present = FAMILIES.filter((f) => series.some((s) => s.family === f.id));
+  return `<ul class="legend">${present
+    .map((f) => `<li><span class="key${f.id === 'cloud' ? ' diamond' : ''}" style="background:var(--s${f.color})"></span>${esc(f.label)}</li>`)
+    .join('')}</ul>`;
+}
+
+/** A score axis zoomed to the data: nice round ticks, inside 0..1 when every value is. */
+function scoreDomain(values: number[]): { lo: number; hi: number; step: number; decimals: number } {
+  const min = Math.min(...values), max = Math.max(...values);
+  const pad = Math.max((max - min) * 0.08, 0.01);
+  const lo0 = min - pad, hi0 = max + pad;
+  const step = [0.01, 0.02, 0.025, 0.05, 0.1, 0.2, 0.25, 0.5, 1].find((st) => Math.ceil(hi0 / st) - Math.floor(lo0 / st) <= 6) ?? 1;
+  const inUnit = min >= 0 && max <= 1;
+  let lo = Math.floor(lo0 / step) * step;
+  let hi = Math.ceil(hi0 / step) * step;
+  if (inUnit) {
+    lo = Math.max(0, lo);
+    hi = Math.min(1, hi);
+  }
+  return { lo, hi, step, decimals: step < 0.1 && step !== 0.05 ? 3 : 2 };
 }
 
 function latencyOf(cell: CellResult): number | undefined {
@@ -204,18 +259,21 @@ function latencyOf(cell: CellResult): number | undefined {
 function scatter(cells: CellResult[], colors: Map<string, Series>, primary: string): string {
   const pts = cells
     .map((c) => ({ c, x: latencyOf(c), y: c.summary.scores[primary] }))
-    .filter((p): p is { c: CellResult; x: number; y: number } => p.x !== undefined && p.x > 0 && p.y !== undefined);
+    .filter((p): p is { c: CellResult; x: number; y: number } => p.x !== undefined && p.x > 0 && p.y !== undefined)
+    // Numbered by rank: 1 is the best score (the faster one on a tie).
+    .sort((a, b) => b.y - a.y || a.x - b.x);
   if (!pts.length) return '<p class="meta">No backend produced results for this dataset, so there is nothing to plot.</p>';
-  const W = 760, H = 340, L = 56, R = 150, T = 16, B = 44;
+  const W = 760, H = 340, L = 56, R = 24, T = 16, B = 44;
   const xs = pts.map((p) => p.x);
   let lo = Math.floor(Math.log10(Math.min(...xs)));
   let hi = Math.ceil(Math.log10(Math.max(...xs)));
   if (hi === lo) hi = lo + 1;
+  const dom = scoreDomain(pts.map((p) => p.y));
   const X = (v: number) => L + ((Math.log10(v) - lo) / (hi - lo)) * (W - L - R);
-  const Y = (v: number) => T + (1 - v) * (H - T - B);
+  const Y = (v: number) => T + (1 - (v - dom.lo) / (dom.hi - dom.lo || 1)) * (H - T - B);
   let svg = `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Quality (${esc(primary)}) against median latency per backend">`;
-  for (const v of [0, 0.25, 0.5, 0.75, 1]) {
-    svg += `<line class="gridline" x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}"/><text x="${L - 8}" y="${Y(v) + 4}" text-anchor="end">${v.toFixed(2)}</text>`;
+  for (let v = dom.lo; v <= dom.hi + 1e-9; v += dom.step) {
+    svg += `<line class="gridline" x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}"/><text x="${L - 8}" y="${Y(v) + 4}" text-anchor="end">${v.toFixed(dom.decimals)}</text>`;
   }
   for (let e = lo; e <= hi; e++) {
     for (const m of [1, 2, 5]) {
@@ -229,35 +287,39 @@ function scatter(cells: CellResult[], colors: Map<string, Series>, primary: stri
   svg += `<text x="${(L + W - R) / 2}" y="${H - 6}" text-anchor="middle">median latency per example (warm, log scale) →</text>`;
   svg += `<text x="14" y="${(T + H - B) / 2}" text-anchor="middle" transform="rotate(-90 14 ${(T + H - B) / 2})">${esc(primary)} ↑</text>`;
 
-  // Direct labels to the right of each point, nudged apart vertically.
-  const labels = pts.map((p) => ({ p, x: X(p.x), y: Y(p.y), ly: Y(p.y) })).sort((a, b) => a.y - b.y);
-  for (let i = 1; i < labels.length; i++) if (labels[i].ly - labels[i - 1].ly < 14) labels[i].ly = labels[i - 1].ly + 14;
-  // Keep the lowest labels above the x axis: push the stack back up from the bottom.
-  const bottom = H - B - 6;
-  for (let i = labels.length - 1; i >= 0; i--) {
-    const limit = i === labels.length - 1 ? bottom : labels[i + 1].ly - 14;
-    if (labels[i].ly > limit) labels[i].ly = Math.max(T + 4, limit);
-  }
-  for (const l of labels) {
-    const s = colors.get(l.p.c.key)!;
+  // Worst first, so the best (lowest numbers) are drawn on top where markers overlap.
+  const items: string[] = [];
+  pts.forEach((p, i) => {
+    const s = colors.get(p.c.key)!;
+    const n = i + 1;
+    const x = X(p.x), y = Y(p.y);
     const tip = [
-      `${primary} ${score(l.p.y)}`,
+      `${n}. ${primary} ${score(p.y)}`,
       s.label,
-      modelLabel(l.p.c),
-      `median latency ${ms(l.p.x)}`,
-      `TTFT p50 ${ms(l.p.c.summary.ttftMs?.p50)}`,
-      `tokens/s p50 ${num(l.p.c.summary.tokensPerSecond?.p50)}`,
-      `${l.p.c.summary.ok}/${l.p.c.summary.total} ok`,
+      modelLabel(p.c),
+      `median latency ${ms(p.x)}`,
+      `TTFT p50 ${ms(p.c.summary.ttftMs?.p50)}`,
+      `tokens/s p50 ${num(p.c.summary.tokensPerSecond?.p50)}`,
+      `${p.c.summary.ok}/${p.c.summary.total} ok`,
     ];
-    svg += `<circle class="pt" cx="${l.x}" cy="${l.y}" r="6" fill="var(--s${s.color})"/>`;
-    svg += `<text class="lbl" x="${l.x + 10}" y="${l.ly + 4}">${esc(s.label)}</text>`;
-    svg += `<circle class="hit" cx="${l.x}" cy="${l.y}" r="14" tabindex="0" data-tip="${esc(JSON.stringify(tip))}"/>`;
-  }
-  svg += '</svg>';
-  const legend = `<ul class="legend">${[...new Map(pts.map((p) => [p.c.key, colors.get(p.c.key)!])).values()]
-    .map((s) => `<li><span class="key" style="background:var(--s${s.color})"></span>${esc(s.label)}</li>`)
-    .join('')}</ul>`;
-  return legend + svg;
+    const mark =
+      s.family === 'cloud'
+        ? `<rect class="pt" x="${x - 8}" y="${y - 8}" width="16" height="16" rx="2" transform="rotate(45 ${x} ${y})" fill="var(--s${s.color})"/>`
+        : `<circle class="pt" cx="${x}" cy="${y}" r="9" fill="var(--s${s.color})"/>`;
+    items.unshift(
+      `${mark}<text class="num" x="${x}" y="${y + 3.5}" style="fill:var(--on-s${s.color})">${n}</text>` +
+        `<circle class="hit" cx="${x}" cy="${y}" r="14" tabindex="0" data-tip="${esc(JSON.stringify(tip))}"/>`,
+    );
+  });
+  svg += items.join('') + '</svg>';
+  const list = `<ol class="ranked">${pts
+    .map((p, i) => {
+      const s = colors.get(p.c.key)!;
+      return `<li><span class="n${s.family === 'cloud' ? ' diamond' : ''}" style="background:var(--s${s.color});color:var(--on-s${s.color})">${i + 1}</span>${esc(s.label)}<span class="v">${score(p.y)} · ${esc(ms(p.x))}</span></li>`;
+    })
+    .join('')}</ol>`;
+  const zoomed = dom.lo > 0 || dom.hi < 1 ? `<p class="meta">The ${esc(primary)} axis is zoomed to ${dom.lo.toFixed(dom.decimals)}–${dom.hi.toFixed(dom.decimals)} so close scores stay apart.</p>` : '';
+  return familyLegend(pts.map((p) => colors.get(p.c.key)!)) + svg + list + zoomed;
 }
 
 function summaryTable(cells: CellResult[], colors: Map<string, Series>, parity: ParityResult[] = []): string {
@@ -334,11 +396,13 @@ function parityChart(parity: ParityResult[], colors: Map<string, Series>): strin
       `failed only here ${p.failedOnlyHere}`,
     ];
     svg += `<text class="lbl" x="${L}" y="${top + 13}">${esc(label)}</text>`;
-    svg += `<line class="link${p.flagged ? ' flagged' : ''}" x1="${xr}" x2="${xb}" y1="${y}" y2="${y}"/>`;
+    // A browser run with no successful example has no score to place: show the reference alone.
+    const failed = !p.compared && p.failedOnlyHere > 0;
+    if (!failed) svg += `<line class="link${p.flagged ? ' flagged' : ''}" x1="${xr}" x2="${xb}" y1="${y}" y2="${y}"/>`;
     // The ring is larger than the dot, so it stays visible when both scores are the same.
-    svg += `<circle class="ref" cx="${xr}" cy="${y}" r="8" stroke="var(--s${r?.color ?? 1})"/>`;
-    svg += `<circle class="pt" cx="${xb}" cy="${y}" r="5" fill="var(--s${s?.color ?? 1})"/>`;
-    svg += `<text x="${W - R + 12}" y="${y + 4}">${esc(p.agreement === undefined ? 'none compared' : `${pct(p.agreement)} same`)}</text>`;
+    svg += `<circle class="ref" cx="${xr}" cy="${y}" r="8" stroke="var(--s${r?.color ?? 3})"/>`;
+    if (!failed) svg += `<circle class="pt" cx="${xb}" cy="${y}" r="5" fill="var(--s${s?.color ?? 2})"/>`;
+    svg += `<text x="${W - R + 12}" y="${y + 4}">${esc(failed ? 'browser run failed' : p.agreement === undefined ? 'none compared' : `${pct(p.agreement)} same`)}</text>`;
     if (p.flagged) svg += `<text class="flag" x="${W - R + 12}" y="${top + 13}">flagged</text>`;
     svg += `<rect class="hit" x="${L - 4}" y="${top}" width="${W - L}" height="${ROW - 4}" rx="4" tabindex="0" data-tip="${esc(JSON.stringify(tip))}"/>`;
   });
@@ -428,8 +492,10 @@ function calibrationChart(cals: Calibration[], colors: Map<string, Series>): str
   svg += `<line class="diag" x1="${X(0)}" y1="${Y(0)}" x2="${X(1)}" y2="${Y(1)}"/>`;
   svg += `<text x="${(L + W - R) / 2}" y="${H - 6}" text-anchor="middle">confidence in the chosen answer →</text>`;
   svg += `<text x="14" y="${(T + H - B) / 2}" text-anchor="middle" transform="rotate(-90 14 ${(T + H - B) / 2})">share answered right ↑</text>`;
+  // Few series and all of one family: each gets its own hue here, in fixed order.
+  const own = new Map(cals.map((c, i) => [c.cell.key, { ...colors.get(c.cell.key)!, color: Math.min(i, SERIES.length - 1) + 1 }]));
   for (const c of cals) {
-    const s = colors.get(c.cell.key)!;
+    const s = own.get(c.cell.key)!;
     const filled = c.bins.filter((b) => b.n > 0);
     svg += `<polyline class="series" stroke="var(--s${s.color})" points="${filled.map((b) => `${X(b.confidence!).toFixed(1)},${Y(b.accuracy!).toFixed(1)}`).join(' ')}"/>`;
     for (const b of filled) {
@@ -447,7 +513,7 @@ function calibrationChart(cals: Calibration[], colors: Map<string, Series>): str
   svg += '</svg>';
   const legend = `<ul class="legend">${cals
     .map((c) => {
-      const s = colors.get(c.cell.key)!;
+      const s = own.get(c.cell.key)!;
       const stats = [c.ece !== undefined ? `ECE ${score(c.ece)}` : '', c.brier !== undefined ? `Brier ${score(c.brier)}` : '', `${c.n} answers`].filter(Boolean).join(' · ');
       return `<li><span class="key" style="background:var(--s${s.color})"></span>${esc(s.label)} <span class="meta">${esc(stats)}</span></li>`;
     })
