@@ -239,6 +239,14 @@ describe('builtInModelVersions', () => {
     expect(auxOnly?.baseModel).toBeUndefined();
     expect(auxOnly?.onDeviceModel).toBeUndefined();
     expect(auxOnly?.['asset:proofreader_small_expert_model_component']).toBe('2026.11.3.1140');
+    expect(auxOnly?.installedModels).toBe('proofreader_small_expert_model@2026.6.3.1603');
+    // A manifestless language model reports the version of the folder that has its files.
+    const lm = await mkdtemp(path.join(os.tmpdir(), 'wae-lm-'));
+    await mkdir(path.join(lm, 'OptGuideManifestModel', 'eee', '2026.6.3.1603'), { recursive: true });
+    await writeFile(path.join(lm, 'OptGuideManifestModel', 'eee', '2026.6.3.1603', 'weights.bin'), 'x');
+    await writeFile(path.join(lm, 'Local State'), JSON.stringify({ optimization_guide: { model_execution: { manifest_asset_ledger: { eee: { asset_id: 'gemma4_component', requested_version: '2026.11.3.1140' } } } } }));
+    const found = await builtInModelVersions(lm);
+    expect(found).toMatchObject({ onDeviceModel: '2026.6.3.1603', baseModel: 'gemma4', 'asset:gemma4_component': '2026.11.3.1140' });
   });
 });
 

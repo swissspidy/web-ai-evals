@@ -113,8 +113,11 @@ DATE=$(date +%Y-%m-%d)
 PROFILES="$HOME/.cache/web-ai-evals/profiles"
 
 # Tracked changes would end up mixed into the results commit; untracked files (e.g. the
-# report folder of an interrupted run) don't, so they don't block the run.
-if [ -n "$(git status --porcelain --untracked-files=no)" ]; then
+# report folder of an interrupted run) don't, so they don't block the run. When resuming,
+# changes to that run's own folder (left by an interrupted resume) are expected too.
+CLEAN_PATHS=(-- .)
+[ -n "$RESUME" ] && CLEAN_PATHS+=(":(exclude)$(dirname "$RESUME")")
+if [ -n "$(git status --porcelain --untracked-files=no "${CLEAN_PATHS[@]}")" ]; then
   die "the working tree has uncommitted changes; commit or stash them first"
 fi
 

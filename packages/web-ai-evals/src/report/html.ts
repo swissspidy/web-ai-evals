@@ -324,8 +324,10 @@ function examplesTable(cells: CellResult[], colors: Map<string, Series>, primary
         const out = r.output ?? '';
         // Long outputs open in a disclosure, which works with a keyboard and on touch screens.
         // Closed: a preview. Open: the whole output, unmodified (the preview is hidden).
+        // Don't end the preview in the middle of a surrogate pair (an emoji, say).
+        const cut = /[\uD800-\uDBFF]/.test(out[219] ?? '') ? 219 : 220;
         const shown = out.length > 220
-          ? `<details class="out"><summary><span class="pv">${esc(out.slice(0, 220))}… </span><span class="more">show all</span><span class="less">show less</span></summary>${esc(out)}</details>`
+          ? `<details class="out"><summary><span class="pv">${esc(out.slice(0, cut))}… </span><span class="more">show all</span><span class="less">show less</span></summary>${esc(out)}</details>`
           : `<div class="out">${esc(out)}</div>`;
         return `<td>${shown}<span class="sc">${esc(primary)} ${score(r.scores[primary])} · ${ms(r.timings.totalMs)}</span></td>`;
       })

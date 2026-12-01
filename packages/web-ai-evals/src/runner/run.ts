@@ -168,6 +168,12 @@ export async function runEvals(input: EvalConfig | ResolvedConfig, options: RunE
       // A backend that failed to load (timeout or error) in this browser is not retried for
       // every suite: later cells reuse the failure instead of waiting out the load timeout again.
       const failedLoads = new Map<string, LoadReport>();
+      // The cells this browser has to run, to tell whether a failed relaunch left any out.
+      const todo = suites.flatMap((loaded) =>
+        backendsFor(config, loaded.suite, filter)
+          .filter((b) => !isNative(b) && (!b.browsers || b.browsers.includes(browser.id)))
+          .map((spec) => `${loaded.suite.id}/${spec.id}/${browser.id}`),
+      );
       try {
         browserCells: for (const loaded of suites) {
           for (const spec of backendsFor(config, loaded.suite, filter).filter((b) => !isNative(b) && (!b.browsers || b.browsers.includes(browser.id)))) {
@@ -198,9 +204,10 @@ export async function runEvals(input: EvalConfig | ResolvedConfig, options: RunE
                 const msg = (err as Error).message.split('\n')[0];
                 log(`could not relaunch ${browser.id}: ${msg}`);
                 run.notes = [...(run.notes ?? []), `browser ${browser.id} failed to relaunch after a crash: ${msg}`];
-                // Its remaining cells are missing: report it like a failed launch (the CLI exits 4).
-                record.skipped = `failed to launch after a crash: ${msg}`;
                 if (cell && reusable(cell)) run.cells.push(cell);
+                // If cells are now missing, report it like a failed launch (the CLI exits 4).
+                const have = new Set(run.cells.map((c) => c.key));
+                if (todo.some((k) => !have.has(k))) record.skipped = `failed to launch after a crash: ${msg}`;
                 await save();
                 break browserCells;
               }
