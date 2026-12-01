@@ -174,6 +174,8 @@ export async function runEvals(input: EvalConfig | ResolvedConfig, options: RunE
           .filter((b) => !isNative(b) && (!b.browsers || b.browsers.includes(browser.id)))
           .map((spec) => `${loaded.suite.id}/${spec.id}/${browser.id}`),
       );
+      // Pairs the backend doesn't support produce no cell on purpose; they aren't missing work.
+      const unsupported = new Set<string>();
       try {
         browserCells: for (const loaded of suites) {
           for (const spec of backendsFor(config, loaded.suite, filter).filter((b) => !isNative(b) && (!b.browsers || b.browsers.includes(browser.id)))) {
@@ -182,6 +184,8 @@ export async function runEvals(input: EvalConfig | ResolvedConfig, options: RunE
             for (let attempt = 1; ; attempt++) {
               try {
                 cell = await runCell(session, config, loaded, spec, log, failedLoads.get(spec.id));
+                // No cell and no crash: runCell skipped a pair the backend doesn't support.
+                if (!cell && session.alive) unsupported.add(`${loaded.suite.id}/${spec.id}/${browser.id}`);
                 if (cell && (cell.load.status === 'timeout' || cell.load.status === 'error') && !failedLoads.has(spec.id)) {
                   failedLoads.set(spec.id, cell.load);
                 }
@@ -207,7 +211,7 @@ export async function runEvals(input: EvalConfig | ResolvedConfig, options: RunE
                 if (cell && reusable(cell)) run.cells.push(cell);
                 // If cells are now missing, report it like a failed launch (the CLI exits 4).
                 const have = new Set(run.cells.map((c) => c.key));
-                if (todo.some((k) => !have.has(k))) record.skipped = `failed to launch after a crash: ${msg}`;
+                if (todo.some((k) => !have.has(k) && !unsupported.has(k))) record.skipped = `failed to launch after a crash: ${msg}`;
                 await save();
                 break browserCells;
               }
