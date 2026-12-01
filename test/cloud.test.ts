@@ -82,7 +82,9 @@ describe('cloud backends', () => {
 
   it('report what is missing before running', async () => {
     const session = new NativeSession(undefined, 'cloud');
-    const without = { ...process.env };
+    // Restored variable by variable: replacing process.env with a copy would hide later
+    // changes from child processes (the native worker).
+    const saved = { GEMINI_API_KEY: process.env.GEMINI_API_KEY, GOOGLE_API_KEY: process.env.GOOGLE_API_KEY };
     delete process.env.GEMINI_API_KEY;
     delete process.env.GOOGLE_API_KEY;
     try {
@@ -90,7 +92,7 @@ describe('cloud backends', () => {
       const leaky = { ...backend.gemini('g'), options: { provider: 'gemini', apiKey: 'secret' } };
       expect(await session.availability(leaky, sentiment.task)).toMatchObject({ availability: 'unavailable', reason: expect.stringMatching(/environment variable/) });
     } finally {
-      process.env = without;
+      for (const [k, v] of Object.entries(saved)) if (v !== undefined) process.env[k] = v;
     }
   });
 
@@ -121,6 +123,7 @@ describe('cloud backends', () => {
       'triage/gpt-test-openai/cloud',
     ]);
     for (const cell of run.cells.slice(0, 3)) {
+      expect([cell.key, cell.load.error ?? cell.results[0].error]).toEqual([cell.key, undefined]);
       expect(cell.summary.ok).toBe(2);
       expect(cell.environment.browser).toMatchObject({ id: 'cloud', name: 'Cloud API' });
       expect(cell.results[0].output).toBe('positive');
