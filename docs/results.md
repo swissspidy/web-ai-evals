@@ -90,7 +90,9 @@ Chrome installed.
 
   - **Multi-Token Prediction** speeds up Gemma 4's decoding 1.5–1.9× on longer
     outputs (extraction 95 → 180 tokens/s, 529 → 349 ms per answer; triage
-    96 → 148) at the same quality: every score moved by 0.007 or less, except
+    96 → 148) at the same quality (the outputs themselves change: 51 of 60
+    greedy summaries, 58 of 200 translations, 3 of 300 sentiment answers):
+    every score moved by 0.007 or less, except
     the Summarizer (+0.022). It only applies to greedy sampling
     (`samplingMode: 'most-predictable'`) and to the Summarizer.
   - **Gemma 4 vs Gemini Nano:** about twice the decode speed, better extraction,

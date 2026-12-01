@@ -210,8 +210,10 @@ every run. The latest:
   - Gemini Nano leads on sentiment (0.933) and translation (chrF 0.820);
     Gemma 4 decodes about twice as fast (~95 vs ~50 tokens/s) and extracts
     better (0.982 vs 0.970).
-  - Multi-Token Prediction makes Gemma 4 1.5–1.9× faster with the same
-    answers ([diff](reports/2026-11-30-m4-pro-2/mtp.md)).
+  - Multi-Token Prediction makes Gemma 4 1.5–1.9× faster at the same quality
+    (scores within 0.007, Summarizer +0.022), though many answers are worded
+    differently, e.g. 51 of 60 summaries
+    ([diff](reports/2026-11-30-m4-pro-2/mtp.md)).
   - Qwen3 0.6B on Transformers.js Wasm gives the same answer as in Node on
     every example: the browser build keeps the model's quality.
 - **[Decisions API](https://swissspidy.github.io/web-ai-evals/2026-11-30-decisions-cpu/)**
