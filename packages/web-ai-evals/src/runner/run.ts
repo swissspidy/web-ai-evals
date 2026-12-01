@@ -59,6 +59,29 @@ export async function loadSuite(suite: SuiteConfig, baseDir: string, limit?: num
   };
 }
 
+/**
+ * The dataset examples behind stored runs, keyed by dataset sha256, for report
+ * charts that need the expected answers (the calibration chart). Reads each
+ * cell's dataset file (its path is relative to `baseDir`, the directory the run
+ * was started from) and keeps it only when its contents still match the run.
+ */
+export async function loadRunExamples(runs: RunFile[], baseDir = process.cwd()): Promise<Record<string, Example[]>> {
+  const out: Record<string, Example[]> = {};
+  const tried = new Set<string>();
+  for (const cell of runs.flatMap((r) => r.cells)) {
+    const { path: file, sha256 } = cell.dataset;
+    if (!file || out[sha256] || tried.has(`${sha256}:${file}`)) continue;
+    tried.add(`${sha256}:${file}`);
+    try {
+      const text = await readFile(path.resolve(baseDir, file), 'utf8');
+      if (createHash('sha256').update(text).digest('hex') === sha256) out[sha256] = parseJsonl(text, file);
+    } catch {
+      /* missing or invalid dataset: the report leaves out what needs it */
+    }
+  }
+  return out;
+}
+
 function backendsFor(config: ResolvedConfig, suite: SuiteConfig, filter: RunFilter): BackendSpec[] {
   let list = suite.backends ? config.backends.filter((b) => suite.backends!.includes(b.id)) : config.backends;
   if (filter.backends?.length) list = list.filter((b) => filter.backends!.includes(b.id));

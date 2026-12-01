@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Self-hosted GPU runner (nightly drift checks) · web-ai-evals</title>
+<meta name="description" content="Built-in models ship with the browser and change without notice. The nightly workflow (.github/workflows/nightly.yml) runs a small suite on Chrome Stable, Beta and Canary on a real machine every…">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="site">
+  <a class="home" href="../">web-ai-evals</a>
+  <a href="./">Docs</a>
+  <a href="https://github.com/swissspidy/web-ai-evals">GitHub</a>
+</header>
+<nav class="docs-nav" aria-label="Documentation">
+  <a href="configuration.html">Configuration</a>
+  <a href="backends.html">Backends</a>
+  <a href="scorers.html">Scorers and metrics</a>
+  <a href="cli.html">CLI</a>
+  <a href="browser-automation.html">Browser automation</a>
+  <a href="self-hosted-runner.html" aria-current="page">Self-hosted runner</a>
+  <a href="harbor.html">Harbor</a>
+  <a href="results.html">Results</a>
+</nav>
+<main class="doc">
+<h1 id="self-hosted-gpu-runner-nightly-drift-checks">Self-hosted GPU runner (nightly drift checks)</h1>
+<p>Built-in models ship with the browser and change without notice. The nightly
+workflow (<code>.github/workflows/nightly.yml</code>) runs a small suite on Chrome Stable,
+Beta and Canary on a real machine every night. It compares each night with the
+previous one and with the other channels.</p>
+<p>GitHub-hosted runners can't do this. They have no GPU and no persistent
+browser profile, and every night would download Gemini Nano again (about 4 GB).</p>
+<h2 id="hardware">Hardware <a class="anchor" href="#hardware" aria-label="Link to this section">#</a></h2>
+<p>Any machine that meets Chrome's requirements for Gemini Nano:</p>
+<ul>
+<li>a GPU with more than 4 GB of VRAM, or at least 16 GB RAM and 4 cores for CPU
+inference</li>
+<li>at least 22 GB of free disk per profile</li>
+</ul>
+<p>A <strong>Mac mini (Apple silicon, 16 GB or more)</strong> is the simplest choice: it has
+Metal WebGPU, Gemini Nano runs on the GPU, and it is quiet and cheap to leave
+on. A Windows PC with a discrete GPU also works and is the only way to test
+Edge's Phi-4-mini (Edge Dev or Canary). Linux works for Chrome; Edge's built-in
+model isn't available on Linux.</p>
+<h2 id="setup-macos">Setup (macOS) <a class="anchor" href="#setup-macos" aria-label="Link to this section">#</a></h2>
+<ol>
+<li>Create a dedicated macOS user that is <strong>logged in to a GUI session</strong>.
+Headful Chrome needs a window server, so enable automatic login and turn
+off sleep: <code>sudo pmset -a sleep 0 displaysleep 0</code>.</li>
+<li>Install Node 24+ and pnpm: <code>brew install node pnpm</code>.</li>
+<li>Install Google Chrome, Chrome Beta and Chrome Canary from google.com/chrome.
+Playwright finds them in <code>/Applications</code>.</li>
+<li>Register a GitHub Actions runner with the labels
+<code>self-hosted, gpu, web-ai-evals</code>. Install it as a <strong>LaunchAgent</strong>, not a
+LaunchDaemon, so it runs inside the GUI session:
+<pre><code class="language-sh">./config.sh --url https://github.com/&lt;owner&gt;/web-ai-evals --token &lt;token&gt; \
+  --labels gpu,web-ai-evals
+./svc.sh install   # installs a LaunchAgent for the current user
+./svc.sh start</code></pre></li>
+<li>Warm up the profiles once, which downloads the models:
+<pre><code class="language-sh">pnpm install &amp;&amp; pnpm build
+pnpm wae doctor --config nightly.config.ts
+pnpm wae nightly --config nightly.config.ts --history ~/web-ai-evals-history</code></pre></li>
+<li>Optional: set the repository variable <code>WAE_HISTORY</code> to change where run
+history is kept. The default is <code>~/web-ai-evals-history</code>.</li>
+</ol>
+<h3 id="keeping-chrome-current">Keeping Chrome current <a class="anchor" href="#keeping-chrome-current" aria-label="Link to this section">#</a></h3>
+<p>The nightly numbers are only useful if they describe the Chrome people run, so
+the job passes <code>--require-latest</code>. Before running, each Chrome channel is
+compared with its newest fully rolled-out release (from Chrome's public
+version history API). A channel that is a whole <strong>major version behind is
+skipped and the job exits 3</strong>; a channel that is only a patch behind runs
+with a warning. Every run file records the installed version and the latest
+release (<code>browsers[].freshness</code>), and reports show a banner when they're
+behind.</p>
+<p>Chrome updates itself on macOS while it runs, so keep automatic updates on
+and leave the runner logged in. If a channel falls behind anyway (for
+example, the machine was off), open it once and visit <code>chrome://settings/help</code>
+to install the update, or reinstall it. On Linux and Windows,
+<code>npx playwright install --force chrome chrome-beta</code> installs the current
+Stable and Beta.</p>
+<p>Profiles live in <code>~/.cache/web-ai-evals/profiles/&lt;channel&gt;</code>. Don't clean them
+between runs, because the &quot;model not re-downloaded&quot; guarantee depends on them.</p>
+<h2 id="what-the-nightly-job-reports">What the nightly job reports <a class="anchor" href="#what-the-nightly-job-reports" aria-label="Link to this section">#</a></h2>
+<p><code>web-ai-evals nightly</code> writes <code>&lt;runId&gt;.json</code>, <code>.html</code>, <code>.diff.html</code> and <code>.md</code>
+into the history directory. The Markdown summary is also written to the job
+summary. The job <strong>fails (exit code 2)</strong> when, compared with the previous night:</p>
+<ul>
+<li>a model version, model or built-in component version changes
+(<code>backend.modelVersion</code>, <code>backend.builtInComponents</code>), or</li>
+<li>a quality metric moves by at least 0.05 (<code>--score-threshold</code>), or</li>
+<li>median TTFT, latency or throughput changes by a factor of 1.5 or more
+(<code>--latency-ratio</code>), or</li>
+<li>a cell's status changes (for example, the model becomes unavailable).</li>
+</ul>
+<p>It <strong>fails with exit code 3</strong> when a Chrome channel is a major version behind
+its latest release (see <a href="#keeping-chrome-current">Keeping Chrome current</a>).
+It <strong>fails with exit code 4</strong> when a browser couldn't launch (or relaunch
+after a crash): the other browsers still run, and the run file and the log name
+the one that is missing.</p>
+<p>When several apply, the first wins: 3 (a channel too far behind), 1 (no
+results at all), 2 (flagged changes with <code>--fail-on-flags</code>; a browser that
+didn't launch also shows up there as missing cells), then 4.</p>
+<p>Browser version changes are recorded but don't fail the job on their own. The
+channel comparison (Stable vs Beta vs Canary) is informational and shows what
+is coming to Stable.</p>
+<p>A failed nightly job isn't a bug in itself. It tells you to look at the diff
+page.</p>
+<h2 id="disk-space">Disk space <a class="anchor" href="#disk-space" aria-label="Link to this section">#</a></h2>
+<p>Chrome only installs Gemini Nano when the profile's volume has <strong>at least 20 GB
+free</strong> (<code>chrome://on-device-internals</code> → <em>Enough disk space to install</em>).
+Each profile holds its own copy of the model, about 4 GB. Three channels need
+about 12 GB for the models, plus the 20 GB of headroom at install time.</p>
+<p>When there isn't enough space, <code>LanguageModel.availability()</code> still says
+<code>downloadable</code> and <code>create()</code> waits forever. The runner detects the stall and
+gives up. <code>web-ai-evals doctor</code> prints Chrome's own install criteria, so the
+reason is visible.</p>
+<h2 id="noise">Noise <a class="anchor" href="#noise" aria-label="Link to this section">#</a></h2>
+<p>Chrome doesn't let web pages set the Prompt API's temperature. Outputs vary
+between runs, so the job flags score changes only above a threshold, and
+changed outputs are listed rather than flagged. Raise <code>--score-threshold</code> if a
+suite is small and noisy, or add <code>run.repeats</code> to average over several passes.</p>
+<footer>
+  <small>Source: <a href="https://github.com/swissspidy/web-ai-evals/blob/main/docs/self-hosted-runner.md">docs/self-hosted-runner.md</a>. Generated by <code>node reports/build-docs.mjs</code>.</small>
+</footer>
+</main>
+</body>
+</html>

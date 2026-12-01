@@ -4,13 +4,14 @@ import { diffRuns, renderDiff, renderDiffMarkdown, renderMarkdown, renderReport 
 import { readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
+import { createInterface } from 'node:readline/promises';
 import { DEFAULT_PORT, findConfig, loadConfig } from './config.js';
 import { builtInDiagnostics } from './diagnostics.js';
 import { checkFreshness } from './freshness.js';
-import { initProject } from './init.js';
+import { initProject, promptInitChoices, type InitChoices } from './init.js';
 import { isNative, NATIVE_RUNTIMES, NativeSession, runtimeExecutable } from './native.js';
 import { runNightly } from './nightly.js';
-import { rescoreRun, runEvals } from './run.js';
+import { loadRunExamples, rescoreRun, runEvals } from './run.js';
 import { startRuntimeServer } from './server.js';
 import { BrowserSession } from './session.js';
 import { TOOL } from './version.js';
@@ -18,7 +19,7 @@ import { TOOL } from './version.js';
 const HELP = `web-ai-evals — run and compare LLM evals inside real browsers
 
 Usage:
-  web-ai-evals init [--out evals.config.ts]   (.mts in CommonJS packages)
+  web-ai-evals init [--out evals.config.ts] [--yes]   (.mts in CommonJS packages)
   web-ai-evals run [--config evals.config.ts] [--browsers a,b] [--backends a,b] [--suites a,b] [--limit N] [--no-report]
                     [--resume results/<runId>.json] [--require-latest]
   web-ai-evals doctor [--config evals.config.ts] [--browsers a,b]
@@ -31,7 +32,8 @@ Usage:
   web-ai-evals serve [--port ${DEFAULT_PORT}]
   web-ai-evals --version
 
-init     Writes a starter evals.config.ts into the current directory.
+init     Writes a starter evals.config.ts into the current directory. In a terminal it asks
+         which APIs, models, suites and channels to evaluate; --yes takes the defaults.
 run      Runs every suite × backend × browser in the config and writes results/<runId>.json
          plus an HTML report next to it.
 doctor   Launches each browser and prints its environment and each backend's availability.
@@ -44,6 +46,11 @@ rescore  Re-applies the config's scorers to a stored run without a browser.
 
 --require-latest skips any Chrome channel that is a major version behind its latest
 release and exits 3, so stale numbers are never published.
+
+Exit codes: 0 ok · 1 error or no results · 2 flagged changes (--fail-on-flags)
+· 3 a channel too far behind (--require-latest) · 4 a browser failed to launch or
+relaunch, so its cells are missing (the run has other cells: other browsers,
+native backends or resumed ones). When several apply, the first of 3, 1, 2, 4 wins.
 
 Without --config, commands use evals.config.{ts,mts,js,mjs} in the current directory.
 `;
@@ -77,6 +84,10 @@ async function main(argv: string[]): Promise<number> {
     process.stdout.write(`${TOOL.version}\n`);
     return 0;
   }
+  if (command === '--help' || command === '-h') {
+    process.stdout.write(HELP);
+    return 0;
+  }
   const { values, positionals } = parseArgs({
     args: rest,
     allowPositionals: true,
@@ -98,6 +109,7 @@ async function main(argv: string[]): Promise<number> {
       resume: { type: 'string' },
       'require-latest': { type: 'boolean' },
       help: { type: 'boolean', short: 'h' },
+      yes: { type: 'boolean', short: 'y' },
     },
   });
   if (!command || values.help || command === 'help') {
@@ -107,7 +119,17 @@ async function main(argv: string[]): Promise<number> {
 
   switch (command) {
     case 'init': {
-      const file = await initProject(process.cwd(), values.out);
+      // In a terminal, ask what to evaluate; --yes (or no terminal) writes the default starter.
+      let choices: InitChoices | undefined;
+      if (!values.yes && process.stdin.isTTY && process.stdout.isTTY) {
+        const rl = createInterface({ input: process.stdin, output: process.stdout });
+        try {
+          choices = await promptInitChoices({ ask: (q) => rl.question(`\n${q}`) });
+        } finally {
+          rl.close();
+        }
+      }
+      const file = await initProject(process.cwd(), values.out, choices);
       // Omit --config only when discovery would pick this very file (not an older evals.config.* next to it).
       const flag = findConfig() === file ? '' : ` --config ${shellQuote(path.relative(process.cwd(), file))}`;
       console.error(`wrote ${file}\n\nnext:\n  npx web-ai-evals doctor${flag}   # what can this machine run?\n  npx web-ai-evals run${flag}      # run the evals`);
@@ -125,7 +147,7 @@ async function main(argv: string[]): Promise<number> {
       console.error(`results: ${file}`);
       if (!values['no-report']) {
         const html = sibling(file, '.html');
-        await writeFile(html, renderReport([run]));
+        await writeFile(html, renderReport([run], { examples: await loadRunExamples([run]) }));
         console.error(`report:  ${html}`);
       }
       if (process.env.GITHUB_STEP_SUMMARY) await writeFile(process.env.GITHUB_STEP_SUMMARY, renderMarkdown([run]), { flag: 'a' });
@@ -203,7 +225,7 @@ async function main(argv: string[]): Promise<number> {
       if (!positionals.length) throw new Error('report needs at least one run file');
       const runs = await Promise.all(positionals.map(readRun));
       const out = values.out ?? sibling(positionals[0], values.markdown ? '.md' : '.html');
-      await writeFile(out, values.markdown ? renderMarkdown(runs) : renderReport(runs, { title: values.title }));
+      await writeFile(out, values.markdown ? renderMarkdown(runs) : renderReport(runs, { title: values.title, examples: await loadRunExamples(runs) }));
       console.error(`report: ${out}`);
       return 0;
     }
@@ -235,7 +257,7 @@ async function main(argv: string[]): Promise<number> {
       const run = await rescoreRun(await readRun(file), config);
       const out = values.out ?? file;
       await writeFile(out, JSON.stringify(run, null, 2));
-      await writeFile(sibling(out, '.html'), renderReport([run]));
+      await writeFile(sibling(out, '.html'), renderReport([run], { examples: await loadRunExamples([run]) }));
       console.error(`rescored: ${out}`);
       return 0;
     }

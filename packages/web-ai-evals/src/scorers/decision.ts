@@ -67,12 +67,75 @@ export function decisions(opts: { name?: string } = {}): Scorer {
   };
 }
 
+/** Confidence in the chosen label of one question of one example, and whether that label was right. */
+export interface ConfidencePoint {
+  confidence: number;
+  correct: boolean;
+}
+
+/** One bin of a reliability diagram: answers whose confidence is in (lo, hi]. */
+export interface CalibrationBin {
+  lo: number;
+  hi: number;
+  /** Answers in the bin. */
+  n: number;
+  /** Share of those answers that were right (undefined when the bin is empty). */
+  accuracy?: number;
+  /** Mean confidence of those answers (undefined when the bin is empty). */
+  confidence?: number;
+}
+
+type ConfidenceItem = Pick<AggregateItem, 'example' | 'output' | 'extra'>;
+
+/**
+ * The (confidence, correct) pairs behind `ece` and the reliability chart: one per
+ * graded question of every example with Decisions API probabilities.
+ */
+export function decisionConfidences(items: ConfidenceItem[], questions: DecisionQuestion[]): ConfidencePoint[] {
+  const out: ConfidencePoint[] = [];
+  for (const q of questions) {
+    for (const item of items) {
+      const expected = (item.example.expected ?? {}) as Record<string, unknown>;
+      if (expected[q.id] === undefined) continue;
+      const d = structured(item.extra)?.[q.id];
+      if (!d?.probabilities) continue;
+      const c = d.probabilities[d.label] ?? d.confidence;
+      if (c === undefined) continue;
+      const answer = answersOf(item.output, item.extra, [q])[q.id];
+      out.push({ confidence: c, correct: answer !== undefined && norm(answer) === norm(expected[q.id]) });
+    }
+  }
+  return out;
+}
+
+/** Equal-width confidence bins (0, 0.1], (0.1, 0.2], ... (0.9, 1]; empty bins are kept. */
+export function calibrationBins(points: ConfidencePoint[], bins = 10): CalibrationBin[] {
+  return Array.from({ length: bins }, (_, b) => {
+    const lo = b / bins;
+    const hi = (b + 1) / bins;
+    const inBin = points.filter((x) => x.confidence > lo && x.confidence <= hi + (b === bins - 1 ? 1e-9 : 0));
+    if (!inBin.length) return { lo, hi, n: 0 };
+    return {
+      lo,
+      hi,
+      n: inBin.length,
+      accuracy: inBin.filter((x) => x.correct).length / inBin.length,
+      confidence: inBin.reduce((s, x) => s + x.confidence, 0) / inBin.length,
+    };
+  });
+}
+
+/** Expected calibration error: the count-weighted mean gap between accuracy and confidence per bin. */
+export function expectedCalibrationError(bins: CalibrationBin[]): number {
+  const total = bins.reduce((s, b) => s + b.n, 0);
+  return bins.reduce((s, b) => (b.n ? s + (b.n / total) * Math.abs(b.accuracy! - b.confidence!) : s), 0);
+}
+
 /** Exposed for tests and custom scorers; `decisions()` calls it with the task's questions. */
 export function aggregateDecisions(items: AggregateItem[], questions: DecisionQuestion[]): Record<string, number> {
   const out: Record<string, number> = {};
   let brierSum = 0;
   let brierN = 0;
-  const conf: { c: number; ok: boolean }[] = [];
   for (const q of questions) {
     let n = 0;
     let ok = 0;
@@ -98,25 +161,16 @@ export function aggregateDecisions(items: AggregateItem[], questions: DecisionQu
         const options = questionOptions(q);
         brierSum += options.reduce((s, o) => s + ((d.probabilities![o] ?? 0) - (norm(o) === norm(expected[q.id]) ? 1 : 0)) ** 2, 0);
         brierN++;
-        const c = d.probabilities[d.label] ?? d.confidence;
-        if (c !== undefined) conf.push({ c, ok: right });
       }
     }
     if (n) out[`${q.id}.accuracy`] = ok / n;
     if (maeN) out[`${q.id}.mae`] = maeSum / maeN;
   }
   if (brierN) out.brier = brierSum / brierN;
+  const conf = decisionConfidences(items, questions);
   if (conf.length) {
-    out.confidence = conf.reduce((s, x) => s + x.c, 0) / conf.length;
-    let ece = 0;
-    for (let b = 0; b < 10; b++) {
-      const bin = conf.filter((x) => x.c > b / 10 && x.c <= (b + 1) / 10 + (b === 9 ? 1e-9 : 0));
-      if (!bin.length) continue;
-      const acc = bin.filter((x) => x.ok).length / bin.length;
-      const avg = bin.reduce((s, x) => s + x.c, 0) / bin.length;
-      ece += (bin.length / conf.length) * Math.abs(acc - avg);
-    }
-    out.ece = ece;
+    out.confidence = conf.reduce((s, x) => s + x.confidence, 0) / conf.length;
+    out.ece = expectedCalibrationError(calibrationBins(conf));
   }
   return out;
 }

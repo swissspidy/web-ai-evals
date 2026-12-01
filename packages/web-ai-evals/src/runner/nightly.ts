@@ -3,7 +3,7 @@ import { diffRuns, renderDiff, renderDiffMarkdown, renderMarkdown, renderReport,
 import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { ResolvedConfig } from './config.js';
-import { runEvals } from './run.js';
+import { loadRunExamples, runEvals } from './run.js';
 
 export interface NightlyOptions {
   /** Directory that keeps run files across nights. Default: the config's outDir. */
@@ -50,7 +50,7 @@ export async function runNightly(config: ResolvedConfig, options: NightlyOptions
   const historyDir = options.historyDir ? path.resolve(options.historyDir) : config.run.outDir;
   await mkdir(historyDir, { recursive: true });
   const { run, file } = await runEvals({ ...config, run: { ...config.run, outDir: historyDir } }, { log: options.log });
-  await writeFile(file.replace(/\.json$/, '.html'), renderReport([run]));
+  await writeFile(file.replace(/\.json$/, '.html'), renderReport([run], { examples: await loadRunExamples([run]) }));
 
   const prev = await latestRun(historyDir, run.name, file);
   const drift = prev ? diffRuns(prev.run, run, options.diff) : undefined;

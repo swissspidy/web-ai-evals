@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Harbor integration: assessment · web-ai-evals</title>
+<meta name="description" content="Harbor (github.com/laude-institute/harbor, v0.23, September 2026) is an evaluation framework for agents. We looked at whether web-ai-evals could plug in as a Harbor environment so that Harbor users…">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="site">
+  <a class="home" href="../">web-ai-evals</a>
+  <a href="./">Docs</a>
+  <a href="https://github.com/swissspidy/web-ai-evals">GitHub</a>
+</header>
+<nav class="docs-nav" aria-label="Documentation">
+  <a href="configuration.html">Configuration</a>
+  <a href="backends.html">Backends</a>
+  <a href="scorers.html">Scorers and metrics</a>
+  <a href="cli.html">CLI</a>
+  <a href="browser-automation.html">Browser automation</a>
+  <a href="self-hosted-runner.html">Self-hosted runner</a>
+  <a href="harbor.html" aria-current="page">Harbor</a>
+  <a href="results.html">Results</a>
+</nav>
+<main class="doc">
+<h1 id="harbor-integration-assessment">Harbor integration: assessment</h1>
+<p>Harbor (github.com/laude-institute/harbor, v0.23, September 2026) is an
+evaluation framework for agents. We looked at whether web-ai-evals could plug
+in as a Harbor <strong>environment</strong> so that Harbor users can run tasks against
+in-browser models.</p>
+<h2 id="how-harbor-models-the-world">How Harbor models the world <a class="anchor" href="#how-harbor-models-the-world" aria-label="Link to this section">#</a></h2>
+<ul>
+<li>A <strong>task</strong> is a directory containing <code>instruction.md</code>, <code>task.toml</code>,
+<code>environment/</code> (a Dockerfile, a docker-compose file or an Apptainer
+definition), optionally <code>solution/solve.sh</code>, and <code>tests/test.sh</code>. The test
+script writes a reward to <code>/logs/verifier/reward.txt</code>, or to <code>reward.json</code>
+for multi-dimensional rewards.</li>
+<li>An <strong>environment</strong> is a machine the agent can run shell commands in.
+<code>BaseEnvironment</code> defines <code>start</code>, <code>stop</code>, <code>exec(command, cwd, env,
+timeout_sec, user)</code>, <code>upload_file/dir</code> and <code>download_file/dir</code>, plus
+optional capabilities: GPUs, network policy, SSH streaming. There are about
+30 implementations (docker, podman, daytona, modal, e2b, ec2, gke, ssh, …).
+Custom environments load from an import path:
+<code>harbor run -e my_module:MyEnv</code>.</li>
+<li>An <strong>agent</strong> either runs inside the environment (<code>BaseInstalledAgent</code>) or
+on the host, acting only through <code>environment.exec</code> (<code>BaseAgent</code>).</li>
+<li>Browsers already appear in two places, both inside the shell-and-files
+model:
+<ul>
+<li>Harbor's own computer-use agent starts Xvfb and Chromium inside the
+environment and drives it with <code>exec</code>.</li>
+<li>The <code>cua-cloud</code> and <code>use-computer</code> environments are remote desktops.</li>
+</ul></li>
+</ul>
+<h2 id="can-a-browser-environment-be-added">Can a &quot;browser environment&quot; be added? <a class="anchor" href="#can-a-browser-environment-be-added" aria-label="Link to this section">#</a></h2>
+<p><strong>Technically yes, but it would be the wrong abstraction.</strong></p>
+<p>A <code>BrowserEnvironment</code> could wrap a GPU host that has Chrome and web-ai-evals
+installed, reached over SSH (the existing <code>ssh</code> environment is the template).
+<code>exec</code> would run <code>web-ai-evals run …</code> and <code>download_dir</code> would fetch the
+results. That works, but it gains nothing from Harbor:</p>
+<div class="scroll">
+<table>
+<thead><tr><th>Harbor assumes</th><th>web-ai-evals needs</th></tr></thead>
+<tbody>
+<tr><td>Unit of work: an agent solves an instruction; a verifier scores the final state</td><td>Unit of work: one prompt → one model output, thousands per run</td></tr>
+<tr><td>One container per trial</td><td>One long-lived browser per run, with the model loaded once (loading Gemini Nano from disk takes seconds; a download takes minutes)</td></tr>
+<tr><td>Output: a reward, optionally multi-dimensional</td><td>Output: quality plus TTFT, tokens/s, cold start, memory, environment (browser/model version, GPU)</td></tr>
+<tr><td>Isolation and reproducibility come from the container image</td><td>The <em>uncontrolled</em> environment is the point: the user's browser, GPU driver and silently updated built-in model</td></tr>
+<tr><td>GPU through provider-specific support (Modal, Daytona, GKE, …)</td><td>WebGPU through a real GPU driver in a real (headful) browser on real hardware</td></tr>
+<tr><td>Access through <code>exec</code> and files only; no page, <code>evaluate</code> or CDP primitive</td><td>Playwright access to the page (<code>evaluate</code>, trusted clicks for user activation, bindings for progress)</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="recommendation">Recommendation <a class="anchor" href="#recommendation" aria-label="Link to this section">#</a></h2>
+<ol>
+<li><strong>Don't build a Harbor environment now.</strong> Document the gap, which is this
+page.</li>
+<li>If Harbor users want a browser model as the <strong>agent's model</strong>, the right
+seam is a model provider that talks to web-ai-evals' <code>BrowserSession</code>
+through a small local HTTP bridge (OpenAI-compatible
+<code>/v1/chat/completions</code>). Harbor agents already call model APIs, so this
+works with every Harbor environment. It's a small follow-up if there is
+demand: <code>BrowserSession.run()</code> already provides everything the bridge
+needs.</li>
+<li>For <strong>agentic browser tasks</strong> (an agent drives a website), Harbor's
+existing computer-use agents and remote-desktop environments already fit.
+web-ai-evals doesn't need to be involved.</li>
+</ol>
+<p>Revisit this if Harbor adds a first-class browser or page primitive to
+<code>BaseEnvironment</code>, or if it adds per-sample metrics alongside rewards.</p>
+<footer>
+  <small>Source: <a href="https://github.com/swissspidy/web-ai-evals/blob/main/docs/harbor.md">docs/harbor.md</a>. Generated by <code>node reports/build-docs.mjs</code>.</small>
+</footer>
+</main>
+</body>
+</html>

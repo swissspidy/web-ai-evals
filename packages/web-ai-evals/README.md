@@ -38,7 +38,7 @@ export default defineConfig({
     backend.promptApi(), // Gemini Nano
     backend.summarizer(),
     // Needs @huggingface/transformers: the model in the page, plus the same weights natively in Node.
-    ...withNativeReference(backend.transformers('onnx-community/Qwen2.5-0.5B-Instruct', { device: 'wasm', dtype: 'q4' })),
+    ...withNativeReference(backend.transformers('onnx-community/Qwen3-0.6B-ONNX', { device: 'wasm', dtype: 'q4' })),
   ],
   suites: [
     { ...sentiment, limit: 30 }, // a bundled example suite

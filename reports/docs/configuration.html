@@ -1,0 +1,392 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Configuration · web-ai-evals</title>
+<meta name="description" content="A config is a TypeScript (or JavaScript) module that default-exports defineConfig({ … }). It names the browsers to launch, the backends to run in them, the suites to run on those backends, and how to…">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="site">
+  <a class="home" href="../">web-ai-evals</a>
+  <a href="./">Docs</a>
+  <a href="https://github.com/swissspidy/web-ai-evals">GitHub</a>
+</header>
+<nav class="docs-nav" aria-label="Documentation">
+  <a href="configuration.html" aria-current="page">Configuration</a>
+  <a href="backends.html">Backends</a>
+  <a href="scorers.html">Scorers and metrics</a>
+  <a href="cli.html">CLI</a>
+  <a href="browser-automation.html">Browser automation</a>
+  <a href="self-hosted-runner.html">Self-hosted runner</a>
+  <a href="harbor.html">Harbor</a>
+  <a href="results.html">Results</a>
+</nav>
+<main class="doc">
+<h1 id="configuration">Configuration</h1>
+<p>A config is a TypeScript (or JavaScript) module that default-exports
+<code>defineConfig({ … })</code>. It names the browsers to launch, the backends to run in
+them, the suites to run on those backends, and how to run them.</p>
+<pre><code class="language-ts">// evals.config.ts
+import { backend, defineConfig, withNativeReference } from 'web-ai-evals';
+import { allSuites } from 'web-ai-evals/suites';
+
+export default defineConfig({
+  name: 'built-in vs in-page',
+  browsers: ['chrome', 'chrome-canary', { id: 'edge', channel: 'msedge-dev' }],
+  backends: [
+    backend.promptApi({ id: 'gemini-nano', browsers: ['chrome', 'chrome-canary'] }),
+    backend.promptApi({ id: 'phi-4-mini', browsers: ['edge'] }),
+    backend.summarizer({ create: { type: 'key-points' } }),
+    backend.translator(),
+    backend.webllm('gemma3-1b-it-q4f16_1-MLC'),
+    ...withNativeReference(backend.transformers('onnx-community/gemma-3-1b-it-ONNX-GQA', { device: 'webgpu', dtype: 'q4f16' })),
+  ],
+  suites: allSuites,
+  run: { timeoutMs: 120_000, retries: 1, repeats: 1, coldStarts: 0 },
+});</code></pre>
+<p>Every suite runs on every backend that supports its task, in every browser
+the backend is allowed in: suite × backend × browser. Each of those is a
+<em>cell</em> in the run file.</p>
+<p>The config file is found automatically as <code>evals.config.{ts,mts,js,mjs}</code> in
+the current directory; pass <code>--config</code> for any other name. Node 24+ strips
+TypeScript types natively, so no build step is needed. If your package is
+CommonJS, name the file <code>.mts</code> (<code>web-ai-evals init</code> does this for you).
+<code>runEvals(config)</code> runs the same config from code.</p>
+<h2 id="config-shape">Config shape <a class="anchor" href="#config-shape" aria-label="Link to this section">#</a></h2>
+<div class="scroll">
+<table>
+<thead><tr><th>Field</th><th>Type</th><th>Default</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><code>name</code></td><td><code>string</code></td><td></td><td>Name of the run; <code>nightly</code> compares runs with the same name</td></tr>
+<tr><td><code>browsers</code></td><td><code>Array&lt;BrowserConfig | channel&gt;</code></td><td><code>['chrome']</code></td><td>Browsers to run the backends in</td></tr>
+<tr><td><code>backends</code></td><td><code>BackendSpec[]</code></td><td></td><td>The models and APIs to compare; see <a href="#backends">Backends</a></td></tr>
+<tr><td><code>suites</code></td><td><code>SuiteConfig[]</code></td><td></td><td>Datasets, tasks and scorers; see <a href="#suites">Suites</a></td></tr>
+<tr><td><code>run</code></td><td><code>RunOptions</code></td><td></td><td>Timeouts, retries, repeats; see <a href="#run-options">Run options</a></td></tr>
+<tr><td><code>notes</code></td><td><code>string[]</code></td><td></td><td>Free-form notes copied into the run file</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="browsers">Browsers <a class="anchor" href="#browsers" aria-label="Link to this section">#</a></h2>
+<p><code>browsers</code> defaults to <code>['chrome']</code> (Chrome Stable). An entry is either a
+channel name or a full browser config. Channels are Playwright's:
+<code>chrome</code>, <code>chrome-beta</code>, <code>chrome-dev</code>, <code>chrome-canary</code>, <code>msedge</code>,
+<code>msedge-beta</code>, <code>msedge-dev</code>, <code>msedge-canary</code>, and <code>chromium</code> (Playwright's
+bundled Chromium, which has no built-in AI; set <code>WAE_CHROMIUM_EXECUTABLE</code> to
+use another Chromium binary).</p>
+<pre><code class="language-ts">browsers: [
+  'chrome',
+  { id: 'chrome-gemma4', channel: 'chrome', presets: ['gemma4'] },
+  { id: 'chrome-cpu', channel: 'chrome', presets: ['force-cpu'], headless: true },
+],</code></pre>
+<div class="scroll">
+<table>
+<thead><tr><th>Field</th><th>Default</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><code>id</code></td><td>the channel</td><td>Unique id, used for the profile directory and in reports</td></tr>
+<tr><td><code>channel</code></td><td></td><td>One of the channels above</td></tr>
+<tr><td><code>headless</code></td><td><code>false</code></td><td>Headful by default: built-in AI is not guaranteed in headless mode (<a href="browser-automation.html#headless">details</a>)</td></tr>
+<tr><td><code>presets</code></td><td></td><td>Chrome flag presets, see below</td></tr>
+<tr><td><code>args</code></td><td></td><td>Extra command-line arguments</td></tr>
+<tr><td><code>enableFeatures</code></td><td></td><td>Added to <code>--enable-features</code></td></tr>
+<tr><td><code>disableFeatures</code></td><td></td><td>Added to <code>--disable-features</code> (on top of the harmless defaults kept from Playwright)</td></tr>
+<tr><td><code>executablePath</code></td><td></td><td>Browser binary to launch instead of the channel's</td></tr>
+<tr><td><code>profileDir</code></td><td><code>&lt;profilesDir&gt;/&lt;id&gt;</code></td><td>Persistent profile directory</td></tr>
+<tr><td><code>proxy</code></td><td><code>$HTTPS_PROXY</code></td><td>HTTP(S) proxy for the browser; <code>false</code> disables it</td></tr>
+</tbody>
+</table>
+</div>
+<p>Each browser id gets its own persistent profile, by default under
+<code>~/.cache/web-ai-evals/profiles/&lt;id&gt;</code>, so a model is downloaded once. Two
+entries for the same channel with different ids (for example Gemini Nano and
+Gemma 4) get separate profiles and can be compared in one run.</p>
+<h3 id="browser-presets">Browser presets <a class="anchor" href="#browser-presets" aria-label="Link to this section">#</a></h3>
+<p>Presets turn on Chrome flags:</p>
+<div class="scroll">
+<table>
+<thead><tr><th>Preset</th><th>Effect</th></tr></thead>
+<tbody>
+<tr><td><code>force-cpu</code></td><td>Runs Gemini Nano on the CPU backend</td></tr>
+<tr><td><code>gemma4</code></td><td>Runs every built-in API on Gemma 4 instead of Gemini Nano (<code>chrome://flags/#gemma4-for-built-in-ai</code>); give it its own browser id so it gets its own profile</td></tr>
+<tr><td><code>writing-apis</code></td><td>Enables Writer, Rewriter and Proofreader</td></tr>
+<tr><td><code>sampling-mode</code></td><td>Enables <code>samplingMode</code> on the Prompt API</td></tr>
+<tr><td><code>decisions</code></td><td>Enables the Decisions API (<code>DecisionModel</code>, <code>chrome://flags/#decisions-api</code>). Only the API: the full flag also forces Gemma 4 onto the CPU for every built-in API</td></tr>
+<tr><td><code>mtp</code></td><td>Multi-Token Prediction for built-in AI (<code>chrome://flags/#built-in-ai-mtp</code>), with the Gemma 4 and sampling-mode features it needs. The Summarizer uses it by default; the Prompt API only with <code>generation.samplingMode: 'most-predictable'</code>. Compare the same backends in a Gemma 4 browser without it to see what MTP changes</td></tr>
+<tr><td><code>unsafe-webgpu</code></td><td>Enables WebGPU on Linux and software adapters</td></tr>
+</tbody>
+</table>
+</div>
+<p>Presets only help on machines that meet Chrome's requirements; they can't
+make an unsupported device run Gemini Nano. The features each preset enables
+are listed in <a href="https://github.com/swissspidy/web-ai-evals/blob/main/packages/web-ai-evals/src/runner/browsers.ts"><code>FLAG_PRESETS</code></a>.
+What the runner changes in Playwright's default switches, and why, is in
+<a href="browser-automation.html">Automating built-in AI with Playwright</a>.</p>
+<h2 id="backends">Backends <a class="anchor" href="#backends" aria-label="Link to this section">#</a></h2>
+<p><code>backend.*</code> helpers build plain <code>BackendSpec</code> objects (<code>{ id, kind, model?,
+device?, dtype?, options?, generation?, browsers?, runtime?, reference? }</code>);
+write those by hand when you need to. Every kind, what it needs and which
+tasks it serves is in the <a href="backends.html">backend reference</a>.</p>
+<div class="scroll">
+<table>
+<thead><tr><th>Helper</th><th>Kind</th><th>Notes</th></tr></thead>
+<tbody>
+<tr><td><code>backend.promptApi(opts?)</code></td><td><code>prompt-api</code></td><td>Chrome's Prompt API (Gemini Nano, or Gemma 4 with the <code>gemma4</code> preset) or Edge's (Phi-4-mini)</td></tr>
+<tr><td><code>backend.summarizer(opts?)</code></td><td><code>summarizer</code></td><td>Takes <code>create: { type, length, format }</code></td></tr>
+<tr><td><code>backend.writer(opts?)</code></td><td><code>writer</code></td><td>Needs the <code>writing-apis</code> preset</td></tr>
+<tr><td><code>backend.rewriter(opts?)</code></td><td><code>rewriter</code></td><td>Needs the <code>writing-apis</code> preset</td></tr>
+<tr><td><code>backend.translator(opts?)</code></td><td><code>translator</code></td><td></td></tr>
+<tr><td><code>backend.decisionModel(opts?)</code></td><td><code>decision</code></td><td>The Decisions API; needs the <code>decisions</code> preset in Chrome 158. See <a href="#decision-tasks">Decision tasks</a></td></tr>
+<tr><td><code>backend.classifier(opts?)</code></td><td><code>classifier</code></td><td>The Classifier API polyfill from the WebAI Studio extension</td></tr>
+<tr><td><code>backend.webllm(model, opts?)</code></td><td><code>webllm</code></td><td>WebLLM (MLC) on WebGPU, e.g. <code>webllm('gemma-2-2b-it-q4f16_1-MLC')</code></td></tr>
+<tr><td><code>backend.transformers(model, opts?)</code></td><td><code>transformers</code></td><td>Transformers.js, e.g. <code>transformers('onnx-community/Qwen3-0.6B-ONNX', { device: 'wasm' })</code></td></tr>
+<tr><td><code>backend.mock(opts?)</code></td><td><code>mock</code></td><td>Deterministic fake backend for tests and dry runs</td></tr>
+</tbody>
+</table>
+</div>
+<h3 id="options-every-helper-takes">Options every helper takes <a class="anchor" href="#options-every-helper-takes" aria-label="Link to this section">#</a></h3>
+<div class="scroll">
+<table>
+<thead><tr><th>Option</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><code>id</code></td><td>Label in reports. Defaults come from the kind (<code>prompt-api</code>, <code>summarizer</code>, …) or the model (<code>Qwen3-0.6B-wasm</code>, <code>gemma3-1b-it-q4f16_1-webllm</code>)</td></tr>
+<tr><td><code>browsers</code></td><td>Only run in these browser ids, e.g. the Prompt API as <code>phi-4-mini</code> only in Edge</td></tr>
+<tr><td><code>generation</code></td><td><a href="#generation-options">Generation options</a></td></tr>
+<tr><td><code>reference</code></td><td>Compare against this backend id in the <em>Browser vs reference</em> section of reports</td></tr>
+</tbody>
+</table>
+</div>
+<p>The built-in API helpers (<code>promptApi</code>, <code>summarizer</code>, <code>writer</code>, <code>rewriter</code>,
+<code>translator</code>, <code>decisionModel</code>, <code>classifier</code>) also take:</p>
+<ul>
+<li><code>create</code>: passed to <code>LanguageModel.create()</code>, <code>Summarizer.create()</code> and so
+on, for example <code>backend.summarizer({ create: { type: 'tldr', length: 'short', format: 'plain-text' } })</code>;</li>
+<li><code>options</code>: any other adapter options (for example <code>inputLanguages</code>,
+<code>outputLanguage</code>).</li>
+</ul>
+<p><code>backend.decisionModel()</code> also takes <code>backend</code> (<code>'embedding-gemma-v1'</code>, the
+default, or <code>'language-model'</code>) and <code>inputLanguages</code>. Its default id is
+<code>decisions</code>, or <code>decisions-&lt;backend&gt;</code> when a backend is given.</p>
+<p><code>backend.webllm(model, opts)</code> also takes <code>options</code> (passed to WebLLM, e.g.
+<code>{ chatOpts: { context_window_size: 4096 } }</code>; <code>chatOpts</code> overrides the
+model's <code>mlc-chat-config.json</code>) and <code>thinking</code>.</p>
+<p><code>backend.transformers(model, opts)</code> also takes:</p>
+<div class="scroll">
+<table>
+<thead><tr><th>Option</th><th>Default</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><code>device</code></td><td><code>'webgpu'</code> in the browser, <code>'cpu'</code> natively</td><td><code>'webgpu'</code>, <code>'wasm'</code>, <code>'webnn'</code>; <code>'cpu'</code> natively</td></tr>
+<tr><td><code>dtype</code></td><td><code>'q4'</code></td><td>Quantization, e.g. <code>'q4'</code>, <code>'q4f16'</code>, <code>'fp32'</code></td></tr>
+<tr><td><code>pipeline</code></td><td><code>'text-generation'</code></td><td><code>'text-generation'</code>, <code>'summarization'</code>, <code>'translation'</code>, <code>'text2text-generation'</code> or <code>'zero-shot-classification'</code></td></tr>
+<tr><td><code>pipelineOptions</code></td><td></td><td>Extra options for <code>pipeline()</code></td></tr>
+<tr><td><code>thinking</code></td><td><code>false</code></td><td>Let reasoning models think before answering</td></tr>
+<tr><td><code>runtime</code></td><td><code>'browser'</code></td><td><code>'node'</code> or <code>'bun'</code> runs it natively instead of in the browsers</td></tr>
+</tbody>
+</table>
+</div>
+<h3 id="native-backends-and-withnativereference">Native backends and <code>withNativeReference</code> <a class="anchor" href="#native-backends-and-withnativereference" aria-label="Link to this section">#</a></h3>
+<p><strong>Native backends</strong> (<code>runtime: 'node'</code> or <code>runtime: 'bun'</code>) run once per
+runtime, in a Node.js or Bun child process, under the browser id <code>node</code> or
+<code>bun</code>: Transformers.js on ONNX Runtime for Node, and the mock backend. They
+share the pipeline code and the timing code with the in-page runtime, so
+differences come from the runtime and not the harness. A load or request that
+overruns its timeout kills the child process, which is then replaced and the
+backend reloaded, the way a hung page is replaced in a browser. Bun is found
+on the <code>PATH</code>, or set <code>WAE_BUN</code> to its path. A backend's <code>reference</code> names
+the backend it is compared with in reports.</p>
+<p><code>withNativeReference(spec, native?)</code> pairs a browser backend with a native
+run of the same model and dtype, and points the browser backend at it as its
+reference. It returns <code>[browserSpec, nativeSpec]</code>; spread it into <code>backends</code>:</p>
+<pre><code class="language-ts">backends: [
+  // Qwen2.5-0.5B in the page on Wasm, plus the same weights run natively in Node.
+  ...withNativeReference(backend.transformers('onnx-community/Qwen3-0.6B-ONNX', { device: 'wasm', dtype: 'q4' })),
+],</code></pre>
+<p>It works for the <code>transformers</code> and <code>mock</code> kinds. The reference runs in Node
+by default; <code>withNativeReference(spec, { runtime: 'bun' })</code> makes it a Bun
+run. <code>native.id</code> and <code>native.device</code> (default <code>'cpu'</code>) override the
+reference's id (default: the browser id with <code>-native</code> or <code>-bun</code> in place of
+the device suffix) and device. Native Transformers.js needs the
+<code>@huggingface/transformers</code> package installed in your project.</p>
+<h3 id="generation-options">Generation options <a class="anchor" href="#generation-options" aria-label="Link to this section">#</a></h3>
+<p><code>generation</code> sets default generation options for a backend:</p>
+<div class="scroll">
+<table>
+<thead><tr><th>Option</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><code>maxTokens</code></td><td>Output token limit</td></tr>
+<tr><td><code>temperature</code></td><td>Sampling temperature</td></tr>
+<tr><td><code>topK</code></td><td>Top-k sampling</td></tr>
+<tr><td><code>topP</code></td><td>Top-p sampling</td></tr>
+<tr><td><code>samplingMode</code></td><td>Prompt API only (<code>sampling-mode</code> preset): e.g. <code>'most-predictable'</code> for greedy decoding, which Multi-Token Prediction needs</td></tr>
+</tbody>
+</table>
+</div>
+<p>Web pages can't set the Prompt API's <code>temperature</code> or <code>topK</code> (they are
+extension-only), so the Prompt API adapter passes them only with
+<code>options: { passSamplingParams: true }</code>. Set
+<code>options: { responseConstraint: false }</code> to stop the Prompt API from
+constraining output to the task's JSON schema.</p>
+<h3 id="thinking">Thinking <a class="anchor" href="#thinking" aria-label="Link to this section">#</a></h3>
+<p>Reasoning models (Qwen3 and others) answer without thinking by default: the
+chat template gets <code>enable_thinking: false</code> in Transformers.js and WebLLM, and a
+leading <code>&lt;think&gt;…&lt;/think&gt;</code> block is stripped from any output. Pass <code>thinking:
+true</code> to <code>backend.transformers()</code> or <code>backend.webllm()</code> to measure them with
+reasoning on.</p>
+<h2 id="suites">Suites <a class="anchor" href="#suites" aria-label="Link to this section">#</a></h2>
+<p>A suite is a dataset, a task and the scorers to apply:</p>
+<pre><code class="language-ts">import { classification } from 'web-ai-evals/scorers';
+
+suites: [
+  {
+    id: 'support-tickets',
+    dataset: './data/tickets.jsonl', // {&quot;id&quot;: &quot;1&quot;, &quot;input&quot;: &quot;My card was charged twice&quot;, &quot;expected&quot;: &quot;billing&quot;}
+    task: { type: 'classify', labels: ['billing', 'bug', 'feature-request'] },
+    scorers: [classification()],
+  },
+],</code></pre>
+<div class="scroll">
+<table>
+<thead><tr><th>Field</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><code>id</code></td><td>Suite id, used in reports and <code>--suites</code></td></tr>
+<tr><td><code>dataset</code></td><td>A JSONL path relative to the config file, or the examples inline (handy for a first try, or for examples generated in code)</td></tr>
+<tr><td><code>task</code></td><td>How backends are called; see <a href="#tasks">Tasks</a></td></tr>
+<tr><td><code>scorers</code></td><td>At least one; the first is the primary quality metric in reports. See <a href="scorers.html">Scorers and metrics</a></td></tr>
+<tr><td><code>backends</code></td><td>Backend ids to run this suite on. Defaults to every backend that supports the task</td></tr>
+<tr><td><code>limit</code></td><td>Only run the first N examples</td></tr>
+<tr><td><code>license</code>, <code>description</code></td><td>Recorded in the run file</td></tr>
+</tbody>
+</table>
+</div>
+<p><strong>Bundled suites</strong> (<code>web-ai-evals/suites</code>): <code>sentiment</code> (300 examples),
+<code>summarization</code> (60), <code>extraction</code> (150), <code>translation</code> (200) and <code>triage</code>
+(60, a decision task), CC0-1.0. <code>allSuites</code> holds the first four; add
+<code>triage</code> yourself. Spread a suite to change its limit or scorers
+(<code>{ ...sentiment, limit: 20 }</code>). See
+<a href="https://github.com/swissspidy/web-ai-evals/blob/main/suites/README.md">suites/README.md</a>.</p>
+<h3 id="datasets">Datasets <a class="anchor" href="#datasets" aria-label="Link to this section">#</a></h3>
+<p><strong>Datasets</strong> are JSONL files. Each line is
+<code>{&quot;id&quot;, &quot;input&quot;, &quot;expected&quot;?, &quot;meta&quot;?}</code>. <code>input</code> is either a string or an object
+<code>{ text, context?, sourceLanguage?, targetLanguage?, labels?, schema? }</code>:</p>
+<div class="scroll">
+<table>
+<thead><tr><th>Input field</th><th>Used for</th></tr></thead>
+<tbody>
+<tr><td><code>text</code></td><td>The text to work on</td></tr>
+<tr><td><code>context</code></td><td>Summarizer and Writer <code>context</code>, or extra prompt context</td></tr>
+<tr><td><code>sourceLanguage</code>, <code>targetLanguage</code></td><td>Translation</td></tr>
+<tr><td><code>labels</code></td><td>Candidate labels for classification</td></tr>
+<tr><td><code>schema</code></td><td>JSON schema the output must follow (extraction, structured output)</td></tr>
+</tbody>
+</table>
+</div>
+<p><code>expected</code> is the reference output: a label, a reference text, a JSON value,
+or an array of acceptable references. <code>meta</code> is free-form (the bundled suites
+tag hard examples with <code>&quot;meta&quot;: {&quot;difficulty&quot;: &quot;hard&quot;}</code>).</p>
+<h3 id="tasks">Tasks <a class="anchor" href="#tasks" aria-label="Link to this section">#</a></h3>
+<p><strong>The task</strong> decides how a backend is called:</p>
+<ul>
+<li><em>Chat models</em> (Prompt API, WebLLM, Transformers.js) get a prompt rendered
+from the task's template.</li>
+<li><em>Task APIs</em> (Summarizer, Translator, …) get the text directly.</li>
+<li><em>The Decisions API</em> (<code>DecisionModel</code>) gets the task's questions as its
+schema and the text as input, and scores the options in one pass.</li>
+</ul>
+<p>So one dataset can drive every kind of backend. Task types: <code>generate</code>,
+<code>summarize</code>, <code>write</code>, <code>rewrite</code>, <code>translate</code>, <code>classify</code>, <code>extract</code> and
+<code>decide</code>. Which backend serves which task type is in the
+<a href="backends.html#task-support">backend reference</a>.</p>
+<div class="scroll">
+<table>
+<thead><tr><th>Task field</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><code>type</code></td><td>One of the task types above</td></tr>
+<tr><td><code>prompt</code></td><td>Prompt template for chat backends. <code>{{text}}</code>, <code>{{context}}</code>, <code>{{labels}}</code>, <code>{{sourceLanguage}}</code>, <code>{{targetLanguage}}</code>, <code>{{sourceLanguageName}}</code>, <code>{{targetLanguageName}}</code> and <code>{{schema}}</code> are replaced. Task APIs ignore it</td></tr>
+<tr><td><code>system</code></td><td>System prompt for chat backends</td></tr>
+<tr><td><code>labels</code></td><td>Default labels for <code>classify</code> tasks</td></tr>
+<tr><td><code>labelDescriptions</code></td><td><code>classify</code> tasks: descriptions of the labels, used by the Decisions API</td></tr>
+<tr><td><code>sourceLanguage</code>, <code>targetLanguage</code></td><td>Default language pair for <code>translate</code> tasks</td></tr>
+<tr><td><code>responseSchema</code></td><td>Ask chat backends to constrain output to this JSON schema where supported</td></tr>
+<tr><td><code>apiOptions</code></td><td>Task API options, e.g. <code>{ type: 'tldr', length: 'short' }</code> for the Summarizer</td></tr>
+<tr><td><code>questions</code></td><td><code>decide</code> tasks: the questions asked about every example</td></tr>
+</tbody>
+</table>
+</div>
+<h3 id="decision-tasks">Decision tasks <a class="anchor" href="#decision-tasks" aria-label="Link to this section">#</a></h3>
+<p><strong>Decision tasks</strong> (<code>decide</code>) ask several questions about each example, as
+the <a href="https://github.com/explainers-by-googlers/decisions-api">Decisions API</a>
+does: <code>boolean</code>, <code>choice</code> (one of <code>options</code>) or <code>score</code> (an ordered scale,
+<code>options</code> from lowest to highest). <code>expected</code> is an object keyed by question
+id (the expected label; a number for <code>score</code> questions):</p>
+<pre><code class="language-ts">import { decisions } from 'web-ai-evals/scorers';
+
+{
+  id: 'triage',
+  dataset: './tickets.jsonl', // {&quot;id&quot;: &quot;1&quot;, &quot;input&quot;: &quot;I was charged twice…&quot;, &quot;expected&quot;: {&quot;category&quot;: &quot;billing&quot;, &quot;urgent&quot;: &quot;false&quot;}}
+  task: {
+    type: 'decide',
+    questions: [
+      { id: 'category', type: 'choice', prompt: 'Which team should handle this?', options: [{ label: 'billing' }, { label: 'technical' }] },
+      { id: 'urgent', type: 'boolean', prompt: 'Does this need a response today?' },
+    ],
+  },
+  scorers: [decisions()],
+}</code></pre>
+<p><code>backend.decisionModel()</code> answers it with <code>DecisionModel</code> (in Chrome 158 behind
+the <code>decisions</code> preset). Its <code>backend</code> option picks <code>'embedding-gemma-v1'</code> (the
+default) or <code>'language-model'</code> (the options scored by the built-in language
+model). The Prompt API, WebLLM and Transformers.js answer the same questions
+as JSON, constrained to the options where the runtime supports it, so one
+dataset compares single-pass decisions with generation. <code>DecisionModel</code> also
+serves <code>classify</code> tasks, as one choice question over the labels. The bundled
+<code>triage</code> suite is a decision task.</p>
+<h2 id="scorers">Scorers <a class="anchor" href="#scorers" aria-label="Link to this section">#</a></h2>
+<p><strong>Scorers</strong> come from <code>web-ai-evals/scorers</code>: <code>exactMatch</code>, <code>contains</code>,
+<code>regex</code>, <code>rougeL</code>, <code>chrF</code>, <code>wordCount</code>, <code>jsonValid</code>, <code>jsonSchema</code>,
+<code>jsonFieldMatch</code>, <code>classification</code>, <code>decisions</code>, <code>embeddingSimilarity</code>,
+<code>llmJudge</code> and <code>custom(name, fn)</code>. Each is described, with its options and
+the metrics it adds, in <a href="scorers.html">Scorers and metrics</a>.</p>
+<p>Scoring runs in Node, so API keys never reach the page. To apply new scorers to
+an existing run without launching a browser, run <code>web-ai-evals rescore</code>.</p>
+<h2 id="run-options">Run options <a class="anchor" href="#run-options" aria-label="Link to this section">#</a></h2>
+<div class="scroll">
+<table>
+<thead><tr><th>Option</th><th>Default</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><code>timeoutMs</code></td><td><code>120_000</code></td><td>Per-example timeout</td></tr>
+<tr><td><code>loadTimeoutMs</code></td><td>60 min</td><td>Model load timeout, including the download</td></tr>
+<tr><td><code>retries</code></td><td><code>1</code></td><td>Retries for examples that errored or timed out</td></tr>
+<tr><td><code>repeats</code></td><td><code>1</code></td><td>Times each example is run (warm)</td></tr>
+<tr><td><code>coldStarts</code></td><td><code>0</code></td><td>Extra cold starts to measure per cell, each in a fresh page</td></tr>
+<tr><td><code>warmup</code></td><td><code>0</code></td><td>Examples to run and discard before measuring (e.g. shader warm-up)</td></tr>
+<tr><td><code>port</code></td><td><code>47831</code></td><td>Fixed port for the page runtime. A fixed origin keeps in-page model caches valid</td></tr>
+<tr><td><code>profilesDir</code></td><td><code>~/.cache/web-ai-evals/profiles</code></td><td>Where the browser profiles live</td></tr>
+<tr><td><code>outDir</code></td><td><code>./results</code></td><td>Where run files go, relative to the config</td></tr>
+<tr><td><code>checkLatest</code></td><td><code>true</code></td><td>Check each Chrome channel against its latest release (Chrome's public version history API) and record the result</td></tr>
+<tr><td><code>requireLatest</code></td><td><code>false</code></td><td>Skip a browser that is a major version behind its channel's latest release, so stale numbers never get published (same as <code>--require-latest</code>)</td></tr>
+</tbody>
+</table>
+</div>
+<p><code>requireLatest</code> turns the version check on regardless of <code>checkLatest</code>;
+<code>WAE_NO_VERSION_CHECK=1</code> turns both off.</p>
+<h2 id="environment-variables">Environment variables <a class="anchor" href="#environment-variables" aria-label="Link to this section">#</a></h2>
+<div class="scroll">
+<table>
+<thead><tr><th>Variable</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><code>WAE_BUN</code></td><td>Path to the Bun binary for <code>runtime: 'bun'</code> backends (default: <code>bun</code> on the <code>PATH</code>)</td></tr>
+<tr><td><code>WAE_CHROMIUM_EXECUTABLE</code></td><td>Chromium binary for the <code>chromium</code> channel</td></tr>
+<tr><td><code>WAE_NO_VERSION_CHECK=1</code></td><td>Skip the latest-release check</td></tr>
+<tr><td><code>HTTPS_PROXY</code></td><td>Passed to the browser as its proxy unless <code>proxy: false</code></td></tr>
+<tr><td><code>ANTHROPIC_API_KEY</code>, <code>OPENAI_API_KEY</code></td><td>Keys for <a href="scorers.html#llmjudge"><code>llmJudge</code></a> (the variable name is configurable)</td></tr>
+<tr><td><code>GITHUB_STEP_SUMMARY</code>, <code>GITHUB_OUTPUT</code></td><td>In GitHub Actions, <code>run</code>, <code>diff</code> and <code>nightly</code> append a Markdown summary to the job summary, and <code>nightly</code> writes <code>run-file=&lt;path&gt;</code> to the step outputs</td></tr>
+<tr><td><code>DEBUG</code></td><td>Print stack traces for CLI errors; <code>DEBUG=pw:browser</code> shows Chrome's stderr</td></tr>
+</tbody>
+</table>
+</div>
+<footer>
+  <small>Source: <a href="https://github.com/swissspidy/web-ai-evals/blob/main/docs/configuration.md">docs/configuration.md</a>. Generated by <code>node reports/build-docs.mjs</code>.</small>
+</footer>
+</main>
+</body>
+</html>

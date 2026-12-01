@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Documentation · web-ai-evals</title>
+<meta name="description" content="Reference documentation for web-ai-evals: configuration, backends, scorers and metrics, the CLI and guides.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="site">
+  <a class="home" href="../">web-ai-evals</a>
+  <a href="./" aria-current="page">Docs</a>
+  <a href="https://github.com/swissspidy/web-ai-evals">GitHub</a>
+</header>
+<nav class="docs-nav" aria-label="Documentation">
+  <a href="configuration.html">Configuration</a>
+  <a href="backends.html">Backends</a>
+  <a href="scorers.html">Scorers and metrics</a>
+  <a href="cli.html">CLI</a>
+  <a href="browser-automation.html">Browser automation</a>
+  <a href="self-hosted-runner.html">Self-hosted runner</a>
+  <a href="harbor.html">Harbor</a>
+  <a href="results.html">Results</a>
+</nav>
+<main class="doc">
+<h1 id="documentation">Documentation</h1>
+<p class="lede">How to configure, run and read web-ai-evals.</p>
+<p>These pages are built from the Markdown in <a href="https://github.com/swissspidy/web-ai-evals/tree/main/docs">docs/</a>, which you can also read on GitHub. The <a href="https://github.com/swissspidy/web-ai-evals#readme">README</a> has the overview and getting started.</p>
+<ul class="docs-index">
+<li><a href="configuration.html">Configuration</a><small>A config is a TypeScript (or JavaScript) module that default-exports defineConfig({ … }). It names the browsers to launch, the backends to run in them, the suites to run on those backends, and how to…</small></li>
+<li><a href="backends.html">Backends</a><small>A backend is one model behind one API: Chrome's Prompt API, the Summarizer, WebLLM with a given model, and so on. Each backend has a kind, which picks the adapter that calls it. Built-in AI and the…</small></li>
+<li><a href="scorers.html">Scorers and metrics</a><small>Every example's output is scored in Node by the suite's scorers, next to the timings the page measured. Scoring never runs in the page, so API keys (for an LLM judge) never reach the browser. To…</small></li>
+<li><a href="cli.html">CLI</a><small>The package installs a web-ai-evals command (pnpm wae in this repository). Without --config, commands use evals.config.{ts,mts,js,mjs} in the current directory. web-ai-evals --help prints the usage…</small></li>
+<li><a href="browser-automation.html">Automating built-in AI with Playwright</a><small>What it takes to run Chrome's built-in AI (Prompt API, Summarizer, Translator, …) from Playwright, and what the runner does for you. Verified with Google Chrome 154.0.8037.57 on Linux (Ubuntu 24.04)…</small></li>
+<li><a href="self-hosted-runner.html">Self-hosted GPU runner (nightly drift checks)</a><small>Built-in models ship with the browser and change without notice. The nightly workflow (.github/workflows/nightly.yml) runs a small suite on Chrome Stable, Beta and Canary on a real machine every…</small></li>
+<li><a href="harbor.html">Harbor integration: assessment</a><small>Harbor (github.com/laude-institute/harbor, v0.23, September 2026) is an evaluation framework for agents. We looked at whether web-ai-evals could plug in as a Harbor environment so that Harbor users…</small></li>
+<li><a href="results.html">Results</a><small>Every number in this repository comes from a run file under reports/, and every report is published on GitHub Pages. This page is the log of those runs: what was measured, on which machine and…</small></li>
+</ul>
+<footer>
+  <small>Generated from <a href="https://github.com/swissspidy/web-ai-evals/tree/main/docs">docs/</a> by <code>node reports/build-docs.mjs</code>.</small>
+</footer>
+</main>
+</body>
+</html>

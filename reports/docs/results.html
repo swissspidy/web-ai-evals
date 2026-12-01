@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Results · web-ai-evals</title>
+<meta name="description" content="Every number in this repository comes from a run file under reports/, and every report is published on GitHub Pages. This page is the log of those runs: what was measured, on which machine and…">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="site">
+  <a class="home" href="../">web-ai-evals</a>
+  <a href="./">Docs</a>
+  <a href="https://github.com/swissspidy/web-ai-evals">GitHub</a>
+</header>
+<nav class="docs-nav" aria-label="Documentation">
+  <a href="configuration.html">Configuration</a>
+  <a href="backends.html">Backends</a>
+  <a href="scorers.html">Scorers and metrics</a>
+  <a href="cli.html">CLI</a>
+  <a href="browser-automation.html">Browser automation</a>
+  <a href="self-hosted-runner.html">Self-hosted runner</a>
+  <a href="harbor.html">Harbor</a>
+  <a href="results.html" aria-current="page">Results</a>
+</nav>
+<main class="doc">
+<h1 id="results">Results</h1>
+<p>Every number in this repository comes from a run file under
+<a href="https://github.com/swissspidy/web-ai-evals/tree/main/reports"><code>reports/</code></a>, and every report is published on
+<a href="https://swissspidy.github.io/web-ai-evals/">GitHub Pages</a>. This page is the
+log of those runs: what was measured, on which machine and browser, and what
+it showed. The <em>Status</em> table in the <a href="backends.html#status">backend reference</a>
+summarizes it per backend.</p>
+<h2 id="run-log">Run log <a class="anchor" href="#run-log" aria-label="Link to this section">#</a></h2>
+<p>Everything below was run in a CPU-only Linux VM (4 cores, 16 GB) with Google
+Chrome installed.</p>
+<ul>
+<li><p><strong>Milestone 1:</strong> sentiment on the Prompt API in Playwright-launched Chrome 154
+with a persistent profile.</p>
+<ul>
+<li>First run: Gemini Nano downloaded in 119 s; 40/40 examples OK; TTFT p50
+1.44 s.</li>
+<li>Second run: availability <code>available</code>, no download, model loaded in 1.5 s.</li>
+</ul></li>
+<li><p><strong>Milestone 2:</strong> Gemini Nano, Chrome's Summarizer and Translator APIs, and
+Transformers.js (Qwen2.5-0.5B on Wasm), all on the same four suites.</p>
+<ul>
+<li>WebLLM and Transformers.js WebGPU are implemented and report <em>unavailable</em>
+(no WebGPU adapter). WebLLM on a SwiftShader adapter loses the device.</li>
+<li>Report: <a href="https://swissspidy.github.io/web-ai-evals/2026-09-29-cpu/">swissspidy.github.io/web-ai-evals</a>
+(source: <a href="../2026-09-29-cpu"><code>reports/2026-09-29-cpu</code></a>).</li>
+</ul></li>
+<li><p><strong>Milestone 3:</strong> <code>web-ai-evals nightly</code> on Chrome Stable 154 and Beta 155,
+run on two consecutive &quot;nights&quot;.</p>
+<ul>
+<li>Both channels ship v3Nano 2025.08.14.1358, and neither night flagged
+anything.</li>
+<li>Run-to-run noise on identical setups: up to 0.036 ROUGE-L (6 summaries)
+and 0.025 field accuracy (10 extractions).</li>
+<li>A simulated model-version change flags every affected cell and exits 2.</li>
+<li>Canary 156 couldn't install Nano here: Chrome requires 20 GB free, and
+<code>doctor</code> shows that reason. Example output:
+<a href="../nightly-example/report.html"><code>reports/nightly-example</code></a>.</li>
+</ul></li>
+<li><p><strong>Chrome 158 refresh (2026-11-30):</strong> the full built-in suites on Chrome
+158.0.8127.88 Stable, the latest release that day (<code>doctor</code> and the run
+both confirmed it), CPU backend:
+<a href="https://swissspidy.github.io/web-ai-evals/2026-11-30-chrome158-cpu/">report</a>
+(<a href="../2026-11-30-chrome158-cpu/run.json">run file</a>). Same Gemini Nano
+(v3Nano 2025.08.14.1358) as on Chrome 154. On the examples both runs
+share:</p>
+<ul>
+<li>Gemini Nano: sentiment 0.917 vs 0.900 (59 of 60 answers identical),
+extraction 1.000 both, translation chrF 0.876 vs 0.860, summaries
+ROUGE-L 0.314 vs 0.319. Median latency 1.06 s vs 1.35 s on sentiment.</li>
+<li>The <strong>Summarizer API</strong> improved from ROUGE-L 0.143 to 0.317 and from 27 s
+to 7 s per summary: Chrome 154 returned Markdown articles in
+<code>plain-text</code> mode; Chrome 158 returns plain one-sentence summaries.</li>
+<li>The <strong>Translator API</strong> failed every example (see the status table).</li>
+<li>On the full suites: sentiment 0.900 (300), extraction field accuracy
+0.973 (150), translation chrF 0.772 (200), summaries ROUGE-L 0.300 (60);
+Summarizer 0.317.</li>
+</ul></li>
+<li><p><strong>Decisions API (2026-11-30):</strong> the new <code>triage</code> suite (60 support
+tickets: category, urgent yes/no, frustration 0–4) and sentiment (300), on
+Chrome 158.0.8127.88 Stable, CPU backend:
+<a href="https://swissspidy.github.io/web-ai-evals/2026-11-30-decisions-cpu/">report</a>
+(<a href="../2026-11-30-decisions-cpu/run.json">run file</a>).</p>
+<div class="scroll">
+<table>
+<thead><tr><th>Backend</th><th>Triage</th><th>Category</th><th>Urgent</th><th>Frustration (exact / MAE)</th><th>Sentiment</th><th>Median latency (triage / sentiment)</th></tr></thead>
+<tbody>
+<tr><td>Decisions API, <code>embedding-gemma-v1</code></td><td>0.494</td><td>0.767</td><td>0.483</td><td>0.233 / 1.24</td><td>0.767</td><td>92 ms / 88 ms</td></tr>
+<tr><td>Decisions API, <code>language-model</code> (Gemini Nano)</td><td>0.628</td><td>0.767</td><td>0.900</td><td>0.217 / 0.96</td><td>0.903</td><td>4.4 s / 1.7 s</td></tr>
+<tr><td>Prompt API, Gemini Nano, JSON-schema output</td><td><strong>0.722</strong></td><td><strong>0.817</strong></td><td>0.833</td><td><strong>0.517 / 0.60</strong></td><td>0.900 (earlier run)</td><td>2.5 s total</td></tr>
+</tbody>
+</table>
+</div>
+<ul>
+<li>EmbeddingGemma is ~50× faster, but on <code>urgent</code> it scores below always
+answering &quot;no&quot; (0.75), and its score questions are close to chance.</li>
+<li>Its probabilities are overconfident: mean confidence 0.70, expected
+calibration error 0.21 (<code>language-model</code>: 0.90 and 0.27).</li>
+<li>On a single question (sentiment), the <code>language-model</code> backend matches
+the Prompt API; on several questions at once, the Prompt API with a JSON
+schema is better and faster.</li>
+</ul></li>
+<li><p><strong>Apple M4 Pro (2026-11-30):</strong> the whole showcase on Chrome
+159.0.8154.34 (newer than the Stable release of the day, 158.0.8127.89; 159 was
+rolling out) and Edge Dev 160.0.4416.0, run with <code>scripts/run-mac-benchmarks.sh</code>:
+<a href="https://swissspidy.github.io/web-ai-evals/2026-11-30-m4-pro-2/">report</a>
+(<a href="../2026-11-30-m4-pro-2/summary.md">summary</a>,
+<a href="../2026-11-30-m4-pro-2/mtp.md">MTP diff</a>,
+<a href="../2026-11-30-m4-pro-2/run.json">run file</a>).</p>
+<div class="scroll">
+<table>
+<thead><tr><th>Backend</th><th>Sentiment</th><th>Summaries (ROUGE-L)</th><th>Extraction</th><th>Translation (chrF)</th><th>Triage</th><th>Decode tokens/s</th></tr></thead>
+<tbody>
+<tr><td>Gemini Nano (GPU)</td><td><strong>0.933</strong></td><td>0.320</td><td>0.970</td><td><strong>0.820</strong></td><td>0.683</td><td>~50</td></tr>
+<tr><td>Gemma 4, built in (<code>gemma4</code> preset)</td><td>0.883</td><td>0.323</td><td>0.982</td><td>0.791</td><td>0.683</td><td>~95</td></tr>
+<tr><td>Gemma 4 + Multi-Token Prediction, greedy</td><td>0.880</td><td>0.331</td><td>0.982</td><td>0.803</td><td>0.689</td><td>106–180</td></tr>
+<tr><td>Summarizer API (Nano / Gemma 4 / Gemma 4 + MTP)</td><td></td><td>0.349 / 0.331 / <strong>0.354</strong></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>Translator API</td><td></td><td></td><td></td><td>0.812 (4 ms per sentence)</td><td></td><td></td></tr>
+<tr><td>Decisions API, EmbeddingGemma</td><td>0.763</td><td></td><td></td><td></td><td>0.483</td><td>29 ms per answer</td></tr>
+<tr><td>Gemma 4 E2B, WebLLM</td><td>0.600</td><td>0.272</td><td><strong>0.985</strong></td><td>0.716</td><td><strong>0.728</strong></td><td>~30</td></tr>
+<tr><td>Qwen3 1.7B, WebLLM</td><td>0.780</td><td>0.339</td><td>0.953</td><td>0.606</td><td>0.239</td><td>~82</td></tr>
+<tr><td>Qwen3 0.6B, Transformers.js Wasm</td><td>0.353</td><td>0.305</td><td>0.923</td><td>0.467</td><td>0.000</td><td>~8</td></tr>
+</tbody>
+</table>
+</div>
+<ul>
+<li><strong>Multi-Token Prediction</strong> speeds up Gemma 4's decoding 1.5–1.9× on longer
+outputs (extraction 95 → 180 tokens/s, 529 → 349 ms per answer; triage
+96 → 148) at the same quality (the outputs themselves change: 51 of 60
+greedy summaries, 58 of 200 translations, 3 of 300 sentiment answers):
+every score moved by 0.007 or less, except
+the Summarizer (+0.022). It only applies to greedy sampling
+(<code>samplingMode: 'most-predictable'</code>) and to the Summarizer.</li>
+<li><strong>Gemma 4 vs Gemini Nano:</strong> about twice the decode speed, better extraction,
+a little lower on sentiment and translation. The run recorded the Gemma 4
+rows as &quot;v3Nano&quot; (Chrome 159 keeps Gemma 4 where the version check didn't
+look; fixed for later runs) and the Edge rows with Chromium's version. Both
+labels were corrected in the run file from data it recorded, with a note.</li>
+<li><strong>The Translator API works on the Mac</strong> (chrF 0.812, the same as asking
+Nano to translate) — it failed every example in the Linux container.</li>
+<li><strong>Browser vs native:</strong> Qwen3 0.6B on Transformers.js Wasm gave the same
+output as natively in Node on every example of every suite.</li>
+<li>Gemma 4 E2B on WebLLM answers &quot;neutral&quot; to most of the sentiment examples
+(207 of 300). The small Qwen3 models struggled with the three-question
+triage prompt: answers biased to &quot;urgent&quot;, or made-up keys (0.6B). The
+<code>decide</code> prompt now puts the text first and shows the JSON shape to answer
+in. On all 60 tickets (Linux, CPU): Qwen3 1.7B 0.278 → 0.611, Qwen3 0.6B
+0.000 → 0.572, Gemini Nano 0.722 → 0.672 (its output is already held to a
+JSON schema; it answers &quot;urgent&quot; better and frustration worse).</li>
+<li><strong>Didn't run:</strong> Qwen3 1.7B on Transformers.js WebGPU (its q4 file is
+2.15 GB, over the browser's 2 GB buffer limit; the showcase now uses
+q4f16); Phi-4-mini (Edge reported the Prompt API as available, then
+couldn't create a session); the Decisions API's <code>language-model</code> backend
+(unavailable on the Mac's GPU model; it ran on the CPU backend in Linux).</li>
+</ul></li>
+<li><p><strong>Milestone 4:</strong> promptfoo 0.123 → provider → Chrome → Gemini Nano,
+<a href="https://github.com/swissspidy/web-ai-evals/blob/main/examples/promptfoo/nano-smoke.yaml"><code>nano-smoke.yaml</code></a>
+passes 3/3. The Harbor assessment is in <a href="harbor.html">docs/harbor.md</a>.</p></li>
+</ul>
+<h2 id="first-report-chrome-154-and-156-2026-09-29">First report (Chrome 154 and 156, 2026-09-29) <a class="anchor" href="#first-report-chrome-154-and-156-2026-09-29" aria-label="Link to this section">#</a></h2>
+<p><strong><a href="https://swissspidy.github.io/web-ai-evals/2026-09-29-cpu/">Read it on GitHub Pages</a></strong>
+(source: <a href="../2026-09-29-cpu"><code>reports/2026-09-29-cpu/</code></a>). It compares Gemini Nano,
+Chrome's Summarizer and Translator APIs, and Qwen2.5-0.5B on Transformers.js
+Wasm across all four suites, in Chrome 154 on a CPU-only machine. A second run
+on an Apple M4 Pro adds Gemini Nano on the GPU and Gemma 4 on the full
+suites (Chrome 156).</p>
+<p>Headline results:</p>
+<ul>
+<li>Gemini Nano matches or beats the 0.5B in-page model on every suite
+(sentiment 0.900 vs 0.767, translation chrF 0.860 vs 0.496).</li>
+<li>Gemini Nano is 2–9× faster on CPU.</li>
+<li>Chrome's Translator API matches Gemini Nano on translation (chrF 0.854 vs
+0.860) at 20 ms per sentence instead of 1.8 s.</li>
+<li>Chrome's Summarizer API misbehaves with <code>format: &quot;plain-text&quot;</code> (fixed in
+Chrome 158, see the <a href="#run-log">Chrome 158 refresh</a>).</li>
+<li>On the M4 Pro, Gemma 4 is worse than Gemini Nano at sentiment (0.867 vs
+0.940), all of it on the hard sarcasm and negation items, and level on
+summaries, extraction and translation. Nano reaches the first token sooner
+(136 ms vs 866 ms on sentiment); Gemma 4 streams faster (106 vs 55 tokens/s
+on summaries).</li>
+<li>Gemini Nano is 4–9× faster per example on the M4 Pro's GPU than on the
+CPU-only machine.</li>
+<li>Gemma 3 1B in the page (Transformers.js on WebGPU) is faster than Gemini
+Nano on the M4 Pro (89 ms vs 151 ms per sentiment example) but scores lower
+on sentiment (0.717 vs 0.940), extraction and translation.</li>
+<li>The same Gemma 3 1B model on WebLLM scores below its Transformers.js run on
+every suite and returns empty answers for 46 of 60 summaries, with every
+window setting tried. Transformers.js gets the same prompt tokens and Gemma 2
+2B on WebLLM summarizes normally, so the fault is in WebLLM's Gemma 3 build.</li>
+</ul>
+<p>Phi-4-mini was attempted on the M4 Pro on 2026-11-30 (see the run log): Edge Dev
+160 reported the Prompt API as available but couldn't create a session.</p>
+<p><strong>Headless:</strong> the Prompt API and Summarizer work in Chrome's new headless mode
+once the model is in the profile, with timings matching headful.</p>
+<footer>
+  <small>Source: <a href="https://github.com/swissspidy/web-ai-evals/blob/main/docs/results.md">docs/results.md</a>. Generated by <code>node reports/build-docs.mjs</code>.</small>
+</footer>
+</main>
+</body>
+</html>

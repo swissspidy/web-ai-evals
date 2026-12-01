@@ -16,7 +16,7 @@ const task: TaskDefinition = { type: 'classify', labels: ['positive', 'negative'
 const candidates: BackendSpec[] = [
   { id: 'gemini-nano', kind: 'prompt-api' },
   { id: 'gemma3-1b-webllm', kind: 'webllm', model: 'gemma3-1b-it-q4f16_1-MLC', generation: { maxTokens: 8 } },
-  { id: 'qwen-wasm', kind: 'transformers', model: 'onnx-community/Qwen2.5-0.5B-Instruct', device: 'wasm', dtype: 'q4', generation: { maxTokens: 8 } },
+  { id: 'qwen-wasm', kind: 'transformers', model: 'onnx-community/Qwen3-0.6B-ONNX', device: 'wasm', dtype: 'q4', generation: { maxTokens: 8 } },
 ];
 const examples = parseJsonl(await readFile(new URL('../suites/sentiment/data.jsonl', import.meta.url), 'utf8')).slice(0, 12);
 const scorer = classification();

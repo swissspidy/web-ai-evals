@@ -1,4 +1,5 @@
-import { computeParity, type CellResult, type ParityResult, type RunFile } from '../core/index.js';
+import { computeParity, type CellResult, type DecisionQuestion, type Example, type ParityResult, type RunFile } from '../core/index.js';
+import { aggregateDecisions, calibrationBins, decisionConfidences, type CalibrationBin } from '../scorers/decision.js';
 import { comparedOutputs, type RunDiff } from './diff.js';
 import { cellStatus, esc, ms, modelLabel, num, pct, score, signed } from './format.js';
 
@@ -8,6 +9,11 @@ export interface ReportOptions {
   description?: string;
   /** Max examples shown per dataset in the example browser. Default 60. */
   maxExamples?: number;
+  /**
+   * Dataset examples keyed by dataset sha256 (see `loadRunExamples`). The
+   * calibration chart needs their expected answers and is left out without them.
+   */
+  examples?: Record<string, Example[]>;
 }
 
 /** Categorical slots from the dataviz reference palette (light, dark). Fixed order, never cycled. */
@@ -78,6 +84,16 @@ details.out[open] .less { display: inline; }
 .chart .axis { stroke: var(--axis); stroke-width: 1; }
 .chart .pt { stroke: var(--surface); stroke-width: 2; }
 .chart .hit { fill: transparent; cursor: default; }
+.chart .hit:focus-visible { outline: none; stroke: var(--ink); stroke-width: 1.5; }
+.chart .ref { fill: var(--surface); stroke-width: 2; }
+.chart .link { stroke: var(--axis); stroke-width: 3; stroke-linecap: round; }
+.chart .link.flagged { stroke: var(--critical); }
+.chart text.flag { fill: var(--critical); font-weight: 600; }
+.chart .diag { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 4 4; }
+.chart .series { fill: none; stroke-width: 2; stroke-linejoin: round; }
+.chart.compact { max-width: 560px; }
+.legend .dash { display: inline-block; width: 18px; border-top: 1.5px dashed var(--muted); margin-right: 6px; vertical-align: middle; }
+.legend .ring { background: var(--surface); border: 2px solid var(--muted); width: 10px; height: 10px; }
 .legend { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 13px; color: var(--ink-2); margin: 4px 0 8px; padding: 0; list-style: none; }
 #tip { position: fixed; pointer-events: none; background: var(--surface); color: var(--ink); border: 1px solid var(--border); border-radius: 6px; padding: 6px 8px; font-size: 12px; box-shadow: 0 2px 8px rgba(0,0,0,.12); display: none; max-width: 320px; z-index: 10; }
 #tip strong { font-size: 14px; }
@@ -285,6 +301,52 @@ function parityCell(p: ParityResult | undefined): string {
   return `<span class="${p.flagged ? 'flag' : ''}" title="vs ${esc(p.reference)}">${signed(p.delta)}</span>`;
 }
 
+/** Dumbbell chart: per pair, the reference score and the browser score on one 0..1 axis. */
+function parityChart(parity: ParityResult[], colors: Map<string, Series>): string {
+  const pairs = parity.filter((p) => p.score !== undefined && p.referenceScore !== undefined);
+  if (!pairs.length) return '';
+  const metric = pairs[0].metric;
+  // Each row: the pair's label on its own line (so long labels never collide with the marks), the track below it.
+  const W = 760, L = 16, R = 150, T = 8, ROW = 46, B = 46;
+  const H = T + pairs.length * ROW + B;
+  const X = (v: number) => L + Math.max(0, Math.min(1, v)) * (W - L - R);
+  const axisY = T + pairs.length * ROW + 6;
+  let svg = `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(`${metric} of each browser run next to its reference run`)}">`;
+  for (const v of [0, 0.25, 0.5, 0.75, 1]) {
+    svg += `<line class="gridline" x1="${X(v)}" x2="${X(v)}" y1="${T}" y2="${axisY}"/><text x="${X(v)}" y="${axisY + 18}" text-anchor="middle">${v.toFixed(2)}</text>`;
+  }
+  svg += `<line class="axis" x1="${L}" x2="${W - R}" y1="${axisY}" y2="${axisY}"/>`;
+  svg += `<text x="${(L + W - R) / 2}" y="${H - 4}" text-anchor="middle">${esc(metric)} (mean over the examples both runs attempted) →</text>`;
+  pairs.forEach((p, i) => {
+    const s = colors.get(p.key);
+    const r = colors.get(p.reference);
+    const label = `${s?.label ?? p.key} vs ${r?.label ?? p.reference}`;
+    const top = T + i * ROW;
+    const y = top + 32;
+    const xb = X(p.score!);
+    const xr = X(p.referenceScore!);
+    const tip = [
+      `${metric} ${score(p.score)} vs ${score(p.referenceScore)}`,
+      label,
+      `Δ ${p.delta === undefined ? '—' : signed(p.delta)}${p.flagged ? ' (flagged)' : ''}`,
+      p.compared ? `same output ${pct(p.agreement)} of ${p.compared} compared` : 'no example succeeded in both runs',
+      `mean |Δ| per example ${score(p.meanAbsDiff)}`,
+      `failed only here ${p.failedOnlyHere}`,
+    ];
+    svg += `<text class="lbl" x="${L}" y="${top + 13}">${esc(label)}</text>`;
+    svg += `<line class="link${p.flagged ? ' flagged' : ''}" x1="${xr}" x2="${xb}" y1="${y}" y2="${y}"/>`;
+    // The ring is larger than the dot, so it stays visible when both scores are the same.
+    svg += `<circle class="ref" cx="${xr}" cy="${y}" r="8" stroke="var(--s${r?.color ?? 1})"/>`;
+    svg += `<circle class="pt" cx="${xb}" cy="${y}" r="5" fill="var(--s${s?.color ?? 1})"/>`;
+    svg += `<text x="${W - R + 12}" y="${y + 4}">${esc(p.agreement === undefined ? 'none compared' : `${pct(p.agreement)} same`)}</text>`;
+    if (p.flagged) svg += `<text class="flag" x="${W - R + 12}" y="${top + 13}">flagged</text>`;
+    svg += `<rect class="hit" x="${L - 4}" y="${top}" width="${W - L}" height="${ROW - 4}" rx="4" tabindex="0" data-tip="${esc(JSON.stringify(tip))}"/>`;
+  });
+  svg += '</svg>';
+  const legend = `<ul class="legend"><li><span class="key ring"></span>reference run</li><li><span class="key" style="background:var(--muted)"></span>browser run</li><li><span class="flag">flagged</span>: |Δ| ≥ 0.05 or examples that only fail in the browser</li></ul>`;
+  return `${legend}${svg}<p class="meta">Each row is one model: the ring is its reference run, the dot its browser run; the longer the line, the bigger the gap. On the right, the share of examples where both runs wrote the same output.</p>`;
+}
+
 function parityTable(parity: ParityResult[], colors: Map<string, Series>): string {
   if (!parity.length) return '';
   const rows = parity.map((p) => {
@@ -303,8 +365,95 @@ function parityTable(parity: ParityResult[], colors: Map<string, Series>): strin
 </tr>`;
   });
   return `<div class="card"><h3>Browser vs reference</h3>
+${parityChart(parity, colors)}
 <div class="scroll"><table><thead><tr><th>Run</th><th>Reference</th><th class="n">${esc(parity[0].metric)}</th><th class="n">Reference</th><th class="n">Δ</th><th class="n">Same output</th><th class="n">Mean |Δ| per example</th><th class="n">Failed only here</th><th class="n">Compared</th></tr></thead><tbody>${rows.join('')}</tbody></table></div>
 <p class="meta">The same model run somewhere else, usually natively with the same weights and dtype. A gap here is caused by the browser build (kernels, precision, tokenizer, chat template), not by the model. Flagged: |Δ| ≥ 0.05, or examples that only fail in the browser.</p></div>`;
+}
+
+interface Calibration {
+  cell: CellResult;
+  bins: CalibrationBin[];
+  n: number;
+  ece?: number;
+  brier?: number;
+}
+
+/** The questions a Decisions API cell answered, and how to read an example's expected answers for them. */
+function decisionQuestions(cell: CellResult): { questions: DecisionQuestion[]; expected: (e: Example) => unknown } {
+  if (cell.task.type === 'decide') return { questions: cell.task.questions ?? [], expected: (e) => e.expected };
+  // A classify task is asked as one choice question over the labels (see the decision adapter).
+  const options = (cell.task.labels ?? []).map((label) => ({ label }));
+  return {
+    questions: [{ id: 'label', type: 'choice', prompt: '', options }],
+    expected: (e) => (e.expected === undefined ? undefined : { label: Array.isArray(e.expected) ? e.expected[0] : e.expected }),
+  };
+}
+
+/** Reliability bins for each Decisions API cell with structured results and known expected answers. */
+function calibrations(cells: CellResult[], examples: Record<string, Example[]> | undefined): Calibration[] {
+  const out: Calibration[] = [];
+  for (const cell of cells) {
+    if (cell.backend.kind !== 'decision' || (cell.task.type !== 'decide' && cell.task.type !== 'classify')) continue;
+    const byId = new Map((examples?.[cell.dataset.sha256] ?? []).map((e) => [e.id, e]));
+    if (!byId.size) continue;
+    const { questions, expected } = decisionQuestions(cell);
+    // Like the summary's aggregates: the first repeat of every attempted example.
+    const items = cell.results.flatMap((r) => {
+      const example = byId.get(r.exampleId);
+      if (!example || r.repeat !== 1 || r.status === 'unavailable' || !r.extra?.decision) return [];
+      return [{ example: { ...example, expected: expected(example) }, output: r.status === 'ok' ? r.output : undefined, extra: r.extra }];
+    });
+    const points = decisionConfidences(items, questions);
+    if (!points.length) continue;
+    const agg = aggregateDecisions(items.map((i) => ({ ...i, input: { text: '' }, score: undefined })), questions);
+    out.push({ cell, bins: calibrationBins(points), n: points.length, ece: agg.ece, brier: agg.brier });
+  }
+  return out;
+}
+
+/** Reliability diagram: accuracy against confidence per bin, one series per Decisions API cell. */
+function calibrationChart(cals: Calibration[], colors: Map<string, Series>): string {
+  if (!cals.length) return '';
+  const W = 560, H = 440, L = 56, R = 16, T = 16, B = 50;
+  const X = (v: number) => L + v * (W - L - R);
+  const Y = (v: number) => T + (1 - v) * (H - T - B);
+  const maxN = Math.max(...cals.flatMap((c) => c.bins.map((b) => b.n)));
+  const radius = (n: number) => 3 + 7 * Math.sqrt(n / maxN);
+  let svg = `<svg class="chart compact" viewBox="0 0 ${W} ${H}" role="img" aria-label="Calibration: accuracy against confidence in ten confidence bins per Decisions API backend">`;
+  for (const v of [0, 0.2, 0.4, 0.6, 0.8, 1]) {
+    svg += `<line class="gridline" x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}"/><text x="${L - 8}" y="${Y(v) + 4}" text-anchor="end">${v.toFixed(1)}</text>`;
+    svg += `<line class="axis" x1="${X(v)}" x2="${X(v)}" y1="${H - B}" y2="${H - B + 4}"/><text x="${X(v)}" y="${H - B + 18}" text-anchor="middle">${v.toFixed(1)}</text>`;
+  }
+  svg += `<line class="axis" x1="${L}" x2="${W - R}" y1="${H - B}" y2="${H - B}"/>`;
+  svg += `<line class="diag" x1="${X(0)}" y1="${Y(0)}" x2="${X(1)}" y2="${Y(1)}"/>`;
+  svg += `<text x="${(L + W - R) / 2}" y="${H - 6}" text-anchor="middle">confidence in the chosen answer →</text>`;
+  svg += `<text x="14" y="${(T + H - B) / 2}" text-anchor="middle" transform="rotate(-90 14 ${(T + H - B) / 2})">share answered right ↑</text>`;
+  for (const c of cals) {
+    const s = colors.get(c.cell.key)!;
+    const filled = c.bins.filter((b) => b.n > 0);
+    svg += `<polyline class="series" stroke="var(--s${s.color})" points="${filled.map((b) => `${X(b.confidence!).toFixed(1)},${Y(b.accuracy!).toFixed(1)}`).join(' ')}"/>`;
+    for (const b of filled) {
+      const tip = [
+        `${pct(b.accuracy)} right`,
+        s.label,
+        `confidence ${b.lo.toFixed(1)}–${b.hi.toFixed(1)} (mean ${score(b.confidence)})`,
+        `${b.n} answer${b.n === 1 ? '' : 's'} of ${c.n}`,
+      ];
+      const cx = X(b.confidence!), cy = Y(b.accuracy!);
+      svg += `<circle class="pt" cx="${cx}" cy="${cy}" r="${radius(b.n).toFixed(1)}" fill="var(--s${s.color})" fill-opacity="0.85"/>`;
+      svg += `<circle class="hit" cx="${cx}" cy="${cy}" r="${Math.max(10, radius(b.n) + 2).toFixed(1)}" tabindex="0" data-tip="${esc(JSON.stringify(tip))}"/>`;
+    }
+  }
+  svg += '</svg>';
+  const legend = `<ul class="legend">${cals
+    .map((c) => {
+      const s = colors.get(c.cell.key)!;
+      const stats = [c.ece !== undefined ? `ECE ${score(c.ece)}` : '', c.brier !== undefined ? `Brier ${score(c.brier)}` : '', `${c.n} answers`].filter(Boolean).join(' · ');
+      return `<li><span class="key" style="background:var(--s${s.color})"></span>${esc(s.label)} <span class="meta">${esc(stats)}</span></li>`;
+    })
+    .join('')}<li><span class="dash"></span>perfectly calibrated</li></ul>`;
+  return `<div class="card"><h3>Calibration</h3>${legend}${svg}
+<p class="meta">Every answer of the Decisions API (one per question and example) is put into one of ten bins by its confidence in the chosen option. Each dot is a bin: across, the mean confidence; up, the share answered right; bigger dots hold more answers. Dots on the dashed line mean the confidence can be taken at face value; below it, the backend is overconfident. ECE is the gap to the line, weighted by answers (lower is better); Brier is the mean squared error of the probabilities (lower is better).</p></div>`;
 }
 
 function examplesTable(cells: CellResult[], colors: Map<string, Series>, primary: string, max: number): string {
@@ -385,6 +534,7 @@ export function renderReport(runs: RunFile[], options: ReportOptions = {}): stri
 <div class="card">${scatter(dc, colors, primary)}</div>
 <div class="card">${summaryTable(dc, colors, parity.filter((p) => p.dataset === id))}
 <p class="meta">Scores are means over all examples; errors and timeouts count as 0. Latency is the median wall time per example after the first (warm). TTFT is the time to the first streamed text. Tokens/s is decode throughput after the first token; hover the column for how tokens were counted.</p></div>
+${calibrationChart(calibrations(dc, options.examples), colors)}
 ${parityTable(parity.filter((p) => p.dataset === id), colors)}
 ${examplesTable(dc, colors, primary, options.maxExamples ?? 60)}`;
   }

@@ -1,0 +1,224 @@
+# Backends
+
+A backend is one model behind one API: Chrome's Prompt API, the Summarizer,
+WebLLM with a given model, and so on. Each backend has a `kind`, which picks
+the adapter that calls it. Built-in AI and the in-page runtimes run inside
+the page in every configured browser; Transformers.js and the mock backend
+can also run natively in Node or Bun as a reference.
+
+Backends are listed in a config's `backends`, usually with the `backend.*`
+helpers; the [configuration reference](configuration.md#backends) has every
+helper and option. This page lists what each kind needs and which tasks it
+serves.
+
+## Overview
+
+| Kind | Helper | Runs in | Needs |
+|---|---|---|---|
+| `prompt-api` | `backend.promptApi()` | Chrome (Gemini Nano, Gemma 4), Edge (Phi-4-mini) | A machine that meets the built-in model's requirements; the `gemma4` preset for Gemma 4 |
+| `summarizer` | `backend.summarizer()` | Chrome | Same as Gemini Nano |
+| `writer` | `backend.writer()` | Chrome | `writing-apis` preset |
+| `rewriter` | `backend.rewriter()` | Chrome | `writing-apis` preset |
+| `translator` | `backend.translator()` | Chrome | A language pair on the task or example |
+| `classifier` | `backend.classifier()` | Chrome with the WebAI Studio extension | The extension installed in the profile |
+| `decision` | `backend.decisionModel()` | Chrome 158+ | `decisions` preset |
+| `webllm` | `backend.webllm(model)` | Any Chromium browser | A WebGPU adapter (with `shader-f16` for f16 models) |
+| `transformers` | `backend.transformers(model)` | Any Chromium browser, Node, Bun | WebGPU (`device: 'webgpu'`), nothing (`'wasm'`), WebNN (`'webnn'`); natively the `@huggingface/transformers` package |
+| `mock` | `backend.mock()` | Any browser, Node, Bun | Nothing |
+
+Every backend reports its availability before it loads (`available`,
+`downloadable`, `downloading` or `unavailable`, with a reason).
+`web-ai-evals doctor` prints it for every suite and backend, so you can see
+what a machine can run before you run it. A backend that is unavailable gets
+a cell with that reason instead of results.
+
+## Task support
+
+| Kind | `generate` | `summarize` | `write` | `rewrite` | `translate` | `classify` | `extract` | `decide` |
+|---|---|---|---|---|---|---|---|---|
+| `prompt-api` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| `summarizer` | | ✅ | | | | | | |
+| `writer` | | | ✅ | | | | | |
+| `rewriter` | | | | ✅ | | | | |
+| `translator` | | | | | ✅ | | | |
+| `classifier` | | | | | | ✅ | | |
+| `decision` | | | | | | ✅ | | ✅ |
+| `webllm` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| `transformers` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| `mock` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+
+A suite runs on every backend that supports its task, unless the suite lists
+`backends`. Unsupported pairs produce no cell.
+
+Chat models (`prompt-api`, `webllm`, `transformers`) get a prompt rendered
+from the task's template and answer every task type, `decide` included (as
+JSON). Task APIs get the text directly. The Decisions API gets the task's
+questions as its schema.
+
+## Built-in AI
+
+Chrome's built-in models need a GPU with 4 GB+ of VRAM, or 16 GB of RAM and 4
+CPU cores (with the `force-cpu` preset), and 22 GB of free disk space
+([Chrome's requirements](https://developer.chrome.com/docs/ai/get-started#hardware)).
+The model is downloaded once into the browser's persistent profile. Use
+Google Chrome, not Playwright's bundled Chromium, which has no built-in model;
+[Automating built-in AI with Playwright](browser-automation.md) has the
+details.
+
+### `prompt-api`
+
+The Prompt API (`LanguageModel`): Gemini Nano in Chrome, Gemma 4 in Chrome
+with the `gemma4` preset, Phi-4-mini in Edge (Edge Dev or Canary with
+"Prompt API for on-device language model" enabled in `edge://flags`; not
+available on Linux).
+
+- Each example gets a fresh context: the adapter clones a base session that
+  holds the task's `system` prompt.
+- Input and output languages default to English plus the task's languages;
+  set `options.inputLanguages` and `options.outputLanguage` to override.
+- With a JSON schema (`input.schema` or the task's `responseSchema`), the
+  output is constrained with `responseConstraint`. Turn it off with
+  `options: { responseConstraint: false }`.
+- `generation.samplingMode` needs the `sampling-mode` preset (or `mtp`).
+  `temperature` and `topK` are extension-only on the web and are passed only
+  with `options: { passSamplingParams: true }`.
+- `create` options go to `LanguageModel.create()`.
+
+```ts
+backend.promptApi({ id: 'gemini-nano', browsers: ['chrome'] }),
+backend.promptApi({ id: 'gemma4', browsers: ['chrome-gemma4'] }), // browser with presets: ['gemma4']
+backend.promptApi({ id: 'phi-4-mini', browsers: ['edge'] }),
+```
+
+### `summarizer`, `writer`, `rewriter`
+
+The [writing assistance APIs](https://github.com/webmachinelearning/writing-assistance-apis).
+Each serves one task type: `summarize`, `write` or `rewrite`. Writer and
+Rewriter need the `writing-apis` preset.
+
+- The example's `input.context` is passed as the API's `context`.
+- `create` options (for example `{ type: 'tldr', length: 'short', format: 'plain-text' }`)
+  and the task's `apiOptions` go to `create()`.
+- Languages default to English (`options.inputLanguages`,
+  `options.outputLanguage`).
+
+### `translator`
+
+The [Translator API](https://github.com/webmachinelearning/translation-api).
+Serves `translate` tasks; the task or each example needs `sourceLanguage` and
+`targetLanguage`. One translator is created per language pair and reused.
+The first use in a profile installs the translation runtime and can fail
+with misleading errors until it is ready; the runner retries the load every
+15 s ([details](browser-automation.md#known-api-issues-seen-during-runs-chrome-154-stable-linux-cpu-backend)).
+
+### `classifier`
+
+The Classifier API, as implemented by the WebAI Studio extension polyfill.
+Chrome has no native implementation. Serves `classify` tasks; install the
+extension in the browser's profile. `options.question` changes the question
+asked (default "Which label best describes the text?"). The label's
+confidence and probabilities are kept in `extra`.
+
+### `decision`
+
+The [Decisions API](https://github.com/explainers-by-googlers/decisions-api)
+(`DecisionModel`): single-pass, on-device scoring of developer-defined
+questions (`boolean`, `choice`, `score`), with calibrated probabilities and a
+confidence per question. In Chrome 158 it is behind
+`chrome://flags/#decisions-api`; the `decisions` preset enables just the API.
+
+- Serves `decide` tasks (the task's questions) and `classify` tasks (one
+  choice question over the labels, with `labelDescriptions` as option
+  descriptions).
+- `backend.decisionModel({ backend })` picks the DevTrial backend:
+  `'embedding-gemma-v1'` (the default) or `'language-model'` (the options
+  scored by the Prompt API's model).
+- The structured result is kept in `extra.decision`, so the
+  [`decisions` scorer](scorers.md#decisions) can measure calibration.
+
+## In-page runtimes
+
+### `webllm`
+
+[WebLLM](https://github.com/mlc-ai/web-llm) (MLC) on WebGPU, with a model id
+from WebLLM's `prebuiltAppConfig` (or your own `options.appConfig`).
+
+- Needs a WebGPU adapter with the features the model requires; `q4f16`
+  models need `shader-f16`. On Linux or with software adapters, the
+  `unsafe-webgpu` preset enables WebGPU, but SwiftShader loses the device.
+- `options.chatOpts` overrides the model's `mlc-chat-config.json`, for
+  example `{ sliding_window_size: -1 }`
+  ([why](browser-automation.md#webllm-gemma-3-1b-on-0285)).
+- With a JSON schema, output is constrained with WebLLM's `response_format`;
+  `options: { responseFormat: false }` turns that off.
+- `thinking: true` lets reasoning models think; see
+  [Thinking](configuration.md#thinking).
+- The model is cached per origin, which is why the page runtime has a fixed
+  port.
+
+### `transformers`
+
+[Transformers.js](https://huggingface.co/docs/transformers.js) on ONNX
+Runtime. The `device` picks where it runs:
+
+| Device | Runs in | Needs |
+|---|---|---|
+| `webgpu` (default in the browser) | The page | A WebGPU adapter; `shader-f16` for f16 dtypes (`q4f16`, `fp16`) |
+| `wasm` | The page | Nothing: runs on the CPU in any Chromium |
+| `webnn` | The page | WebNN (`navigator.ml`) |
+| `cpu` with `runtime: 'node'` | A Node.js child process | `@huggingface/transformers` installed in your project |
+| `cpu` with `runtime: 'bun'` | A Bun child process | Bun on the `PATH` (or `WAE_BUN`) and `@huggingface/transformers` |
+
+- In the browser, no single model file can exceed 2 GB (one `ArrayBuffer`);
+  pick a smaller dtype, for example `q4f16`. Natively there is no such limit.
+- `pipeline` picks the Transformers.js pipeline: `text-generation` (default,
+  chat models), `summarization`, `translation`, `text2text-generation` or
+  `zero-shot-classification`.
+- The in-page and native runs share the pipeline and timing code, so a native
+  run of the same model and dtype is a reference for what the browser build
+  should produce. `withNativeReference()` sets that up
+  ([details](configuration.md#native-backends-and-withnativereference)).
+- ONNX Runtime's Wasm is served from the runner's own origin, not a CDN.
+
+```ts
+backend.transformers('onnx-community/gemma-3-1b-it-ONNX-GQA', { device: 'webgpu', dtype: 'q4f16' }),
+...withNativeReference(backend.transformers('onnx-community/Qwen3-0.6B-ONNX', { device: 'wasm', dtype: 'q4' })),
+...withNativeReference(backend.transformers('onnx-community/Qwen3-0.6B-ONNX', { device: 'wasm' }), { runtime: 'bun' }),
+```
+
+## `mock`
+
+A deterministic backend for tests and dry runs, in the page or natively
+(`runtime: 'node'` or `'bun'`). It streams words with a fixed delay.
+Classification picks the first label mentioned in the text; everything else
+echoes the input (or `options.output`). Options simulate failures:
+`unavailable`, `failLoads` (with `loadError`), `loadDelayMs`, `delayMs`, and
+per-example `failOn`, `hangOn`, `stopOn`, `blockOn`, `exitOn` (lists of
+example ids). [`examples/smoke.config.ts`](../examples/smoke.config.ts) runs it
+in headless Chromium.
+
+## Status
+
+| Backend | Adapter | Verified end to end |
+|---|---|---|
+| Prompt API (Gemini Nano, Chrome) | `prompt-api` | ✅ Chrome 158 Stable (latest, 2026-11-30) and 154, Linux, CPU backend; Chrome 155–156 and 159, macOS, Apple M4 Pro GPU |
+| Prompt API (Phi-4-mini, Edge) | `prompt-api` | ⚠️ Edge Dev 160 on an Apple M4 Pro reported the Prompt API as available, then `create()` failed with "The device is unable to create a session"; not yet verified |
+| Prompt API (Gemma 4 2B, Chrome flag) | `prompt-api` + `gemma4` preset | ✅ Chrome 155–156 and 159, macOS, Apple M4 Pro GPU; crashes without a GPU ([details](browser-automation.md#gemma-4-as-the-built-in-model)) |
+| Summarizer / Writer / Rewriter | `summarizer`, `writer`, `rewriter` | ✅ Summarizer on Chrome 158 and 154 (the `plain-text` issue from 154 is fixed in 158); Writer and Rewriter need the `writing-apis` flag preset |
+| Translator | `translator` | ✅ Chrome 154 (fails on first use until Chrome installs the translation runtime; the runner retries — [details](browser-automation.md#known-api-issues-seen-during-runs-chrome-154-stable-linux-cpu-backend)); ⚠️ Chrome 158 on the CPU-only Linux VM: `create()` succeeds but every `translate()` fails with `UnknownError`, ✅ Chrome 159 on an Apple M4 Pro (chrF 0.812) |
+| Classifier (WebAI Studio extension polyfill) | `classifier` | ⚠️ needs the extension installed in the profile |
+| Decisions API (`DecisionModel`) | `decision` + `decisions` preset | ✅ Chrome 158 Stable, Linux, CPU backend: `embedding-gemma-v1` and `language-model` (Gemini Nano) backends ([results](../reports/2026-11-30-decisions-cpu/run.json)); Chrome 159, Apple M4 Pro: `embedding-gemma-v1` (`language-model` reports unavailable there) |
+| Multi-Token Prediction (Gemma 4) | `mtp` preset | ✅ Chrome 159, Apple M4 Pro: 1.5–1.9× faster decoding at the same quality ([diff](../reports/2026-11-30-m4-pro-2/mtp.md)); needs Gemma 4, so a GPU |
+| WebLLM | `webllm` | ✅ Chrome 159, macOS, Apple M4 Pro GPU: Gemma 4 E2B and Qwen3 1.7B (WebLLM 0.2.88) on every suite. ⚠️ Earlier, on Chrome 156, Gemma 3 1B only loaded with `chatOpts: { sliding_window_size: -1 }` on WebLLM 0.2.85 and then returned empty answers for most summaries, a fault in WebLLM's Gemma 3 build ([details](browser-automation.md#webllm-gemma-3-1b-on-0285)); SwiftShader loses the device |
+| Transformers.js WebGPU | `transformers` + `device: webgpu` | ✅ Chrome 156, macOS, Apple M4 Pro GPU (Gemma 3 1B q4f16); needs a WebGPU adapter with `shader-f16`; no single model file can exceed 2 GB (Qwen3 1.7B q4 can't load; use q4f16) |
+| Transformers.js Wasm | `transformers` + `device: wasm` | ✅ Chrome 154 (Qwen2.5-0.5B q4); Chrome 159, Apple M4 Pro (Qwen3 0.6B q4: identical answers to the Node reference on every example of every suite) |
+| Transformers.js native reference (Bun) | `transformers` + `runtime: 'bun'` | ✅ Bun 1.4.4 (Qwen2.5-0.5B q4: identical answers to the Node reference on 30 of 30 examples) |
+| Transformers.js native reference (Node) | `transformers` + `runtime: 'node'` | ✅ Node 24, ONNX Runtime for Node, CPU (Qwen2.5-0.5B q4: identical answers to Chromium 158 on Wasm on 30 of 30 examples, 7–11× faster) |
+| Mock (deterministic, for tests) | `mock` | ✅ CI, in the page and natively |
+
+"✅" means a full run on the browser and machine named in the row: the
+repository's development environment, a 4-core Linux VM with 16 GB RAM and
+**no GPU**, or an Apple M4 Pro (Metal GPU) for the GPU results. GPU backends are implemented against
+the current APIs and report "unavailable" with a reason when the device can't
+run them. See [the results log](results.md) and
+[Automating built-in AI with Playwright](browser-automation.md).

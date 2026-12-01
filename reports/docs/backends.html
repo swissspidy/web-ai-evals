@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Backends · web-ai-evals</title>
+<meta name="description" content="A backend is one model behind one API: Chrome's Prompt API, the Summarizer, WebLLM with a given model, and so on. Each backend has a kind, which picks the adapter that calls it. Built-in AI and the…">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="site">
+  <a class="home" href="../">web-ai-evals</a>
+  <a href="./">Docs</a>
+  <a href="https://github.com/swissspidy/web-ai-evals">GitHub</a>
+</header>
+<nav class="docs-nav" aria-label="Documentation">
+  <a href="configuration.html">Configuration</a>
+  <a href="backends.html" aria-current="page">Backends</a>
+  <a href="scorers.html">Scorers and metrics</a>
+  <a href="cli.html">CLI</a>
+  <a href="browser-automation.html">Browser automation</a>
+  <a href="self-hosted-runner.html">Self-hosted runner</a>
+  <a href="harbor.html">Harbor</a>
+  <a href="results.html">Results</a>
+</nav>
+<main class="doc">
+<h1 id="backends">Backends</h1>
+<p>A backend is one model behind one API: Chrome's Prompt API, the Summarizer,
+WebLLM with a given model, and so on. Each backend has a <code>kind</code>, which picks
+the adapter that calls it. Built-in AI and the in-page runtimes run inside
+the page in every configured browser; Transformers.js and the mock backend
+can also run natively in Node or Bun as a reference.</p>
+<p>Backends are listed in a config's <code>backends</code>, usually with the <code>backend.*</code>
+helpers; the <a href="configuration.html#backends">configuration reference</a> has every
+helper and option. This page lists what each kind needs and which tasks it
+serves.</p>
+<h2 id="overview">Overview <a class="anchor" href="#overview" aria-label="Link to this section">#</a></h2>
+<div class="scroll">
+<table>
+<thead><tr><th>Kind</th><th>Helper</th><th>Runs in</th><th>Needs</th></tr></thead>
+<tbody>
+<tr><td><code>prompt-api</code></td><td><code>backend.promptApi()</code></td><td>Chrome (Gemini Nano, Gemma 4), Edge (Phi-4-mini)</td><td>A machine that meets the built-in model's requirements; the <code>gemma4</code> preset for Gemma 4</td></tr>
+<tr><td><code>summarizer</code></td><td><code>backend.summarizer()</code></td><td>Chrome</td><td>Same as Gemini Nano</td></tr>
+<tr><td><code>writer</code></td><td><code>backend.writer()</code></td><td>Chrome</td><td><code>writing-apis</code> preset</td></tr>
+<tr><td><code>rewriter</code></td><td><code>backend.rewriter()</code></td><td>Chrome</td><td><code>writing-apis</code> preset</td></tr>
+<tr><td><code>translator</code></td><td><code>backend.translator()</code></td><td>Chrome</td><td>A language pair on the task or example</td></tr>
+<tr><td><code>classifier</code></td><td><code>backend.classifier()</code></td><td>Chrome with the WebAI Studio extension</td><td>The extension installed in the profile</td></tr>
+<tr><td><code>decision</code></td><td><code>backend.decisionModel()</code></td><td>Chrome 158+</td><td><code>decisions</code> preset</td></tr>
+<tr><td><code>webllm</code></td><td><code>backend.webllm(model)</code></td><td>Any Chromium browser</td><td>A WebGPU adapter (with <code>shader-f16</code> for f16 models)</td></tr>
+<tr><td><code>transformers</code></td><td><code>backend.transformers(model)</code></td><td>Any Chromium browser, Node, Bun</td><td>WebGPU (<code>device: 'webgpu'</code>), nothing (<code>'wasm'</code>), WebNN (<code>'webnn'</code>); natively the <code>@huggingface/transformers</code> package</td></tr>
+<tr><td><code>mock</code></td><td><code>backend.mock()</code></td><td>Any browser, Node, Bun</td><td>Nothing</td></tr>
+</tbody>
+</table>
+</div>
+<p>Every backend reports its availability before it loads (<code>available</code>,
+<code>downloadable</code>, <code>downloading</code> or <code>unavailable</code>, with a reason).
+<code>web-ai-evals doctor</code> prints it for every suite and backend, so you can see
+what a machine can run before you run it. A backend that is unavailable gets
+a cell with that reason instead of results.</p>
+<h2 id="task-support">Task support <a class="anchor" href="#task-support" aria-label="Link to this section">#</a></h2>
+<div class="scroll">
+<table>
+<thead><tr><th>Kind</th><th><code>generate</code></th><th><code>summarize</code></th><th><code>write</code></th><th><code>rewrite</code></th><th><code>translate</code></th><th><code>classify</code></th><th><code>extract</code></th><th><code>decide</code></th></tr></thead>
+<tbody>
+<tr><td><code>prompt-api</code></td><td>✅</td><td>✅</td><td>✅</td><td>✅</td><td>✅</td><td>✅</td><td>✅</td><td>✅</td></tr>
+<tr><td><code>summarizer</code></td><td></td><td>✅</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td><code>writer</code></td><td></td><td></td><td>✅</td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td><code>rewriter</code></td><td></td><td></td><td></td><td>✅</td><td></td><td></td><td></td><td></td></tr>
+<tr><td><code>translator</code></td><td></td><td></td><td></td><td></td><td>✅</td><td></td><td></td><td></td></tr>
+<tr><td><code>classifier</code></td><td></td><td></td><td></td><td></td><td></td><td>✅</td><td></td><td></td></tr>
+<tr><td><code>decision</code></td><td></td><td></td><td></td><td></td><td></td><td>✅</td><td></td><td>✅</td></tr>
+<tr><td><code>webllm</code></td><td>✅</td><td>✅</td><td>✅</td><td>✅</td><td>✅</td><td>✅</td><td>✅</td><td>✅</td></tr>
+<tr><td><code>transformers</code></td><td>✅</td><td>✅</td><td>✅</td><td>✅</td><td>✅</td><td>✅</td><td>✅</td><td>✅</td></tr>
+<tr><td><code>mock</code></td><td>✅</td><td>✅</td><td>✅</td><td>✅</td><td>✅</td><td>✅</td><td>✅</td><td>✅</td></tr>
+</tbody>
+</table>
+</div>
+<p>A suite runs on every backend that supports its task, unless the suite lists
+<code>backends</code>. Unsupported pairs produce no cell.</p>
+<p>Chat models (<code>prompt-api</code>, <code>webllm</code>, <code>transformers</code>) get a prompt rendered
+from the task's template and answer every task type, <code>decide</code> included (as
+JSON). Task APIs get the text directly. The Decisions API gets the task's
+questions as its schema.</p>
+<h2 id="built-in-ai">Built-in AI <a class="anchor" href="#built-in-ai" aria-label="Link to this section">#</a></h2>
+<p>Chrome's built-in models need a GPU with 4 GB+ of VRAM, or 16 GB of RAM and 4
+CPU cores (with the <code>force-cpu</code> preset), and 22 GB of free disk space
+(<a href="https://developer.chrome.com/docs/ai/get-started#hardware">Chrome's requirements</a>).
+The model is downloaded once into the browser's persistent profile. Use
+Google Chrome, not Playwright's bundled Chromium, which has no built-in model;
+<a href="browser-automation.html">Automating built-in AI with Playwright</a> has the
+details.</p>
+<h3 id="prompt-api"><code>prompt-api</code> <a class="anchor" href="#prompt-api" aria-label="Link to this section">#</a></h3>
+<p>The Prompt API (<code>LanguageModel</code>): Gemini Nano in Chrome, Gemma 4 in Chrome
+with the <code>gemma4</code> preset, Phi-4-mini in Edge (Edge Dev or Canary with
+&quot;Prompt API for on-device language model&quot; enabled in <code>edge://flags</code>; not
+available on Linux).</p>
+<ul>
+<li>Each example gets a fresh context: the adapter clones a base session that
+holds the task's <code>system</code> prompt.</li>
+<li>Input and output languages default to English plus the task's languages;
+set <code>options.inputLanguages</code> and <code>options.outputLanguage</code> to override.</li>
+<li>With a JSON schema (<code>input.schema</code> or the task's <code>responseSchema</code>), the
+output is constrained with <code>responseConstraint</code>. Turn it off with
+<code>options: { responseConstraint: false }</code>.</li>
+<li><code>generation.samplingMode</code> needs the <code>sampling-mode</code> preset (or <code>mtp</code>).
+<code>temperature</code> and <code>topK</code> are extension-only on the web and are passed only
+with <code>options: { passSamplingParams: true }</code>.</li>
+<li><code>create</code> options go to <code>LanguageModel.create()</code>.</li>
+</ul>
+<pre><code class="language-ts">backend.promptApi({ id: 'gemini-nano', browsers: ['chrome'] }),
+backend.promptApi({ id: 'gemma4', browsers: ['chrome-gemma4'] }), // browser with presets: ['gemma4']
+backend.promptApi({ id: 'phi-4-mini', browsers: ['edge'] }),</code></pre>
+<h3 id="summarizer-writer-rewriter"><code>summarizer</code>, <code>writer</code>, <code>rewriter</code> <a class="anchor" href="#summarizer-writer-rewriter" aria-label="Link to this section">#</a></h3>
+<p>The <a href="https://github.com/webmachinelearning/writing-assistance-apis">writing assistance APIs</a>.
+Each serves one task type: <code>summarize</code>, <code>write</code> or <code>rewrite</code>. Writer and
+Rewriter need the <code>writing-apis</code> preset.</p>
+<ul>
+<li>The example's <code>input.context</code> is passed as the API's <code>context</code>.</li>
+<li><code>create</code> options (for example <code>{ type: 'tldr', length: 'short', format: 'plain-text' }</code>)
+and the task's <code>apiOptions</code> go to <code>create()</code>.</li>
+<li>Languages default to English (<code>options.inputLanguages</code>,
+<code>options.outputLanguage</code>).</li>
+</ul>
+<h3 id="translator"><code>translator</code> <a class="anchor" href="#translator" aria-label="Link to this section">#</a></h3>
+<p>The <a href="https://github.com/webmachinelearning/translation-api">Translator API</a>.
+Serves <code>translate</code> tasks; the task or each example needs <code>sourceLanguage</code> and
+<code>targetLanguage</code>. One translator is created per language pair and reused.
+The first use in a profile installs the translation runtime and can fail
+with misleading errors until it is ready; the runner retries the load every
+15 s (<a href="browser-automation.html#known-api-issues-seen-during-runs-chrome-154-stable-linux-cpu-backend">details</a>).</p>
+<h3 id="classifier"><code>classifier</code> <a class="anchor" href="#classifier" aria-label="Link to this section">#</a></h3>
+<p>The Classifier API, as implemented by the WebAI Studio extension polyfill.
+Chrome has no native implementation. Serves <code>classify</code> tasks; install the
+extension in the browser's profile. <code>options.question</code> changes the question
+asked (default &quot;Which label best describes the text?&quot;). The label's
+confidence and probabilities are kept in <code>extra</code>.</p>
+<h3 id="decision"><code>decision</code> <a class="anchor" href="#decision" aria-label="Link to this section">#</a></h3>
+<p>The <a href="https://github.com/explainers-by-googlers/decisions-api">Decisions API</a>
+(<code>DecisionModel</code>): single-pass, on-device scoring of developer-defined
+questions (<code>boolean</code>, <code>choice</code>, <code>score</code>), with calibrated probabilities and a
+confidence per question. In Chrome 158 it is behind
+<code>chrome://flags/#decisions-api</code>; the <code>decisions</code> preset enables just the API.</p>
+<ul>
+<li>Serves <code>decide</code> tasks (the task's questions) and <code>classify</code> tasks (one
+choice question over the labels, with <code>labelDescriptions</code> as option
+descriptions).</li>
+<li><code>backend.decisionModel({ backend })</code> picks the DevTrial backend:
+<code>'embedding-gemma-v1'</code> (the default) or <code>'language-model'</code> (the options
+scored by the Prompt API's model).</li>
+<li>The structured result is kept in <code>extra.decision</code>, so the
+<a href="scorers.html#decisions"><code>decisions</code> scorer</a> can measure calibration.</li>
+</ul>
+<h2 id="in-page-runtimes">In-page runtimes <a class="anchor" href="#in-page-runtimes" aria-label="Link to this section">#</a></h2>
+<h3 id="webllm"><code>webllm</code> <a class="anchor" href="#webllm" aria-label="Link to this section">#</a></h3>
+<p><a href="https://github.com/mlc-ai/web-llm">WebLLM</a> (MLC) on WebGPU, with a model id
+from WebLLM's <code>prebuiltAppConfig</code> (or your own <code>options.appConfig</code>).</p>
+<ul>
+<li>Needs a WebGPU adapter with the features the model requires; <code>q4f16</code>
+models need <code>shader-f16</code>. On Linux or with software adapters, the
+<code>unsafe-webgpu</code> preset enables WebGPU, but SwiftShader loses the device.</li>
+<li><code>options.chatOpts</code> overrides the model's <code>mlc-chat-config.json</code>, for
+example <code>{ sliding_window_size: -1 }</code>
+(<a href="browser-automation.html#webllm-gemma-3-1b-on-0285">why</a>).</li>
+<li>With a JSON schema, output is constrained with WebLLM's <code>response_format</code>;
+<code>options: { responseFormat: false }</code> turns that off.</li>
+<li><code>thinking: true</code> lets reasoning models think; see
+<a href="configuration.html#thinking">Thinking</a>.</li>
+<li>The model is cached per origin, which is why the page runtime has a fixed
+port.</li>
+</ul>
+<h3 id="transformers"><code>transformers</code> <a class="anchor" href="#transformers" aria-label="Link to this section">#</a></h3>
+<p><a href="https://huggingface.co/docs/transformers.js">Transformers.js</a> on ONNX
+Runtime. The <code>device</code> picks where it runs:</p>
+<div class="scroll">
+<table>
+<thead><tr><th>Device</th><th>Runs in</th><th>Needs</th></tr></thead>
+<tbody>
+<tr><td><code>webgpu</code> (default in the browser)</td><td>The page</td><td>A WebGPU adapter; <code>shader-f16</code> for f16 dtypes (<code>q4f16</code>, <code>fp16</code>)</td></tr>
+<tr><td><code>wasm</code></td><td>The page</td><td>Nothing: runs on the CPU in any Chromium</td></tr>
+<tr><td><code>webnn</code></td><td>The page</td><td>WebNN (<code>navigator.ml</code>)</td></tr>
+<tr><td><code>cpu</code> with <code>runtime: 'node'</code></td><td>A Node.js child process</td><td><code>@huggingface/transformers</code> installed in your project</td></tr>
+<tr><td><code>cpu</code> with <code>runtime: 'bun'</code></td><td>A Bun child process</td><td>Bun on the <code>PATH</code> (or <code>WAE_BUN</code>) and <code>@huggingface/transformers</code></td></tr>
+</tbody>
+</table>
+</div>
+<ul>
+<li>In the browser, no single model file can exceed 2 GB (one <code>ArrayBuffer</code>);
+pick a smaller dtype, for example <code>q4f16</code>. Natively there is no such limit.</li>
+<li><code>pipeline</code> picks the Transformers.js pipeline: <code>text-generation</code> (default,
+chat models), <code>summarization</code>, <code>translation</code>, <code>text2text-generation</code> or
+<code>zero-shot-classification</code>.</li>
+<li>The in-page and native runs share the pipeline and timing code, so a native
+run of the same model and dtype is a reference for what the browser build
+should produce. <code>withNativeReference()</code> sets that up
+(<a href="configuration.html#native-backends-and-withnativereference">details</a>).</li>
+<li>ONNX Runtime's Wasm is served from the runner's own origin, not a CDN.</li>
+</ul>
+<pre><code class="language-ts">backend.transformers('onnx-community/gemma-3-1b-it-ONNX-GQA', { device: 'webgpu', dtype: 'q4f16' }),
+...withNativeReference(backend.transformers('onnx-community/Qwen3-0.6B-ONNX', { device: 'wasm', dtype: 'q4' })),
+...withNativeReference(backend.transformers('onnx-community/Qwen3-0.6B-ONNX', { device: 'wasm' }), { runtime: 'bun' }),</code></pre>
+<h2 id="mock"><code>mock</code> <a class="anchor" href="#mock" aria-label="Link to this section">#</a></h2>
+<p>A deterministic backend for tests and dry runs, in the page or natively
+(<code>runtime: 'node'</code> or <code>'bun'</code>). It streams words with a fixed delay.
+Classification picks the first label mentioned in the text; everything else
+echoes the input (or <code>options.output</code>). Options simulate failures:
+<code>unavailable</code>, <code>failLoads</code> (with <code>loadError</code>), <code>loadDelayMs</code>, <code>delayMs</code>, and
+per-example <code>failOn</code>, <code>hangOn</code>, <code>stopOn</code>, <code>blockOn</code>, <code>exitOn</code> (lists of
+example ids). <a href="https://github.com/swissspidy/web-ai-evals/blob/main/examples/smoke.config.ts"><code>examples/smoke.config.ts</code></a> runs it
+in headless Chromium.</p>
+<h2 id="status">Status <a class="anchor" href="#status" aria-label="Link to this section">#</a></h2>
+<div class="scroll">
+<table>
+<thead><tr><th>Backend</th><th>Adapter</th><th>Verified end to end</th></tr></thead>
+<tbody>
+<tr><td>Prompt API (Gemini Nano, Chrome)</td><td><code>prompt-api</code></td><td>✅ Chrome 158 Stable (latest, 2026-11-30) and 154, Linux, CPU backend; Chrome 155–156 and 159, macOS, Apple M4 Pro GPU</td></tr>
+<tr><td>Prompt API (Phi-4-mini, Edge)</td><td><code>prompt-api</code></td><td>⚠️ Edge Dev 160 on an Apple M4 Pro reported the Prompt API as available, then <code>create()</code> failed with &quot;The device is unable to create a session&quot;; not yet verified</td></tr>
+<tr><td>Prompt API (Gemma 4 2B, Chrome flag)</td><td><code>prompt-api</code> + <code>gemma4</code> preset</td><td>✅ Chrome 155–156 and 159, macOS, Apple M4 Pro GPU; crashes without a GPU (<a href="browser-automation.html#gemma-4-as-the-built-in-model">details</a>)</td></tr>
+<tr><td>Summarizer / Writer / Rewriter</td><td><code>summarizer</code>, <code>writer</code>, <code>rewriter</code></td><td>✅ Summarizer on Chrome 158 and 154 (the <code>plain-text</code> issue from 154 is fixed in 158); Writer and Rewriter need the <code>writing-apis</code> flag preset</td></tr>
+<tr><td>Translator</td><td><code>translator</code></td><td>✅ Chrome 154 (fails on first use until Chrome installs the translation runtime; the runner retries — <a href="browser-automation.html#known-api-issues-seen-during-runs-chrome-154-stable-linux-cpu-backend">details</a>); ⚠️ Chrome 158 on the CPU-only Linux VM: <code>create()</code> succeeds but every <code>translate()</code> fails with <code>UnknownError</code>, ✅ Chrome 159 on an Apple M4 Pro (chrF 0.812)</td></tr>
+<tr><td>Classifier (WebAI Studio extension polyfill)</td><td><code>classifier</code></td><td>⚠️ needs the extension installed in the profile</td></tr>
+<tr><td>Decisions API (<code>DecisionModel</code>)</td><td><code>decision</code> + <code>decisions</code> preset</td><td>✅ Chrome 158 Stable, Linux, CPU backend: <code>embedding-gemma-v1</code> and <code>language-model</code> (Gemini Nano) backends (<a href="../2026-11-30-decisions-cpu/run.json">results</a>); Chrome 159, Apple M4 Pro: <code>embedding-gemma-v1</code> (<code>language-model</code> reports unavailable there)</td></tr>
+<tr><td>Multi-Token Prediction (Gemma 4)</td><td><code>mtp</code> preset</td><td>✅ Chrome 159, Apple M4 Pro: 1.5–1.9× faster decoding at the same quality (<a href="../2026-11-30-m4-pro-2/mtp.md">diff</a>); needs Gemma 4, so a GPU</td></tr>
+<tr><td>WebLLM</td><td><code>webllm</code></td><td>✅ Chrome 159, macOS, Apple M4 Pro GPU: Gemma 4 E2B and Qwen3 1.7B (WebLLM 0.2.88) on every suite. ⚠️ Earlier, on Chrome 156, Gemma 3 1B only loaded with <code>chatOpts: { sliding_window_size: -1 }</code> on WebLLM 0.2.85 and then returned empty answers for most summaries, a fault in WebLLM's Gemma 3 build (<a href="browser-automation.html#webllm-gemma-3-1b-on-0285">details</a>); SwiftShader loses the device</td></tr>
+<tr><td>Transformers.js WebGPU</td><td><code>transformers</code> + <code>device: webgpu</code></td><td>✅ Chrome 156, macOS, Apple M4 Pro GPU (Gemma 3 1B q4f16); needs a WebGPU adapter with <code>shader-f16</code>; no single model file can exceed 2 GB (Qwen3 1.7B q4 can't load; use q4f16)</td></tr>
+<tr><td>Transformers.js Wasm</td><td><code>transformers</code> + <code>device: wasm</code></td><td>✅ Chrome 154 (Qwen2.5-0.5B q4); Chrome 159, Apple M4 Pro (Qwen3 0.6B q4: identical answers to the Node reference on every example of every suite)</td></tr>
+<tr><td>Transformers.js native reference (Bun)</td><td><code>transformers</code> + <code>runtime: 'bun'</code></td><td>✅ Bun 1.4.4 (Qwen2.5-0.5B q4: identical answers to the Node reference on 30 of 30 examples)</td></tr>
+<tr><td>Transformers.js native reference (Node)</td><td><code>transformers</code> + <code>runtime: 'node'</code></td><td>✅ Node 24, ONNX Runtime for Node, CPU (Qwen2.5-0.5B q4: identical answers to Chromium 158 on Wasm on 30 of 30 examples, 7–11× faster)</td></tr>
+<tr><td>Mock (deterministic, for tests)</td><td><code>mock</code></td><td>✅ CI, in the page and natively</td></tr>
+</tbody>
+</table>
+</div>
+<p>&quot;✅&quot; means a full run on the browser and machine named in the row: the
+repository's development environment, a 4-core Linux VM with 16 GB RAM and
+<strong>no GPU</strong>, or an Apple M4 Pro (Metal GPU) for the GPU results. GPU backends are implemented against
+the current APIs and report &quot;unavailable&quot; with a reason when the device can't
+run them. See <a href="results.html">the results log</a> and
+<a href="browser-automation.html">Automating built-in AI with Playwright</a>.</p>
+<footer>
+  <small>Source: <a href="https://github.com/swissspidy/web-ai-evals/blob/main/docs/backends.md">docs/backends.md</a>. Generated by <code>node reports/build-docs.mjs</code>.</small>
+</footer>
+</main>
+</body>
+</html>
