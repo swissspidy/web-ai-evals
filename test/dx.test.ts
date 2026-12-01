@@ -424,13 +424,13 @@ describe('amending a run', () => {
 
     // --rerun with a filter only touches the selected cells.
     const before = retried.run.cells[1];
-    const rerun = await runEvals(config(false, dir), {
-      log: () => {},
-      filter: { backends: ['a'] },
-      resume: { run: structuredClone(retried.run), file: first.file, retry: 'all' },
-    });
+    const base = config(false, dir);
+    const rerun = await runEvals(
+      { ...base, backends: [backend.mock({ id: 'a', runtime: 'node' as const, generation: { maxTokens: 16 } }), base.backends[1]] },
+      { log: () => {}, filter: { backends: ['a'] }, resume: { run: structuredClone(retried.run), file: first.file, retry: 'all' } },
+    );
     expect(rerun.run.cells[1]).toEqual(before);
-    expect(rerun.run.cells[0]).not.toBe(retried.run.cells[0]);
+    expect(rerun.run.cells[0].backend.generation).toEqual({ maxTokens: 16 });
     expect(rerun.run.cells).toHaveLength(2);
   });
 

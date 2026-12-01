@@ -128,7 +128,7 @@ DATE=$(date +%Y-%m-%d)
 PROFILES="$HOME/.cache/web-ai-evals/profiles"
 OUT=${OUT:-reports/$CHIP}
 case "$OUT" in
-  /*|../*) die "--out takes a folder inside the repository, relative to it (the results are committed)" ;;
+  /*|..|../*|*/..|*/../*) die "--out takes a folder inside the repository, relative to it (the results are committed)" ;;
 esac
 RUN_FILE="$OUT/run.json"
 # Where a --fresh run keeps the report it replaces until it finishes.
@@ -250,6 +250,13 @@ fi
 RESULTS=$(grep -Eo 'results: .*\.json' "$OUT/run.log" | tail -1 | sed 's/^results: //')
 if [ -z "$RESULTS" ] || [ ! -f "$RESULTS" ]; then
   die "the run stopped early (exit $STATUS); see $OUT/run.log. Continue it with: $(again)"
+fi
+CELLS=$(node -p 'JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")).cells.length' "$RESULTS")
+if [ "$CELLS" = 0 ] && [ "$AMEND" = 0 ]; then
+  # Nothing was measured (e.g. no browser launched): keep the report this run was to replace.
+  rm -f "$RESULTS"
+  [ -f "$PREVIOUS" ] && mv "$PREVIOUS" "$RUN_FILE"
+  die "the run measured nothing (exit $STATUS); see $OUT/run.log. Any previous report is unchanged"
 fi
 [ "$RESULTS" -ef "$RUN_FILE" ] || mv "$RESULTS" "$RUN_FILE"
 rm -f "$PREVIOUS"

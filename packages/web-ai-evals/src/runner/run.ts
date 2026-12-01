@@ -126,9 +126,11 @@ export function cellFailed(cell: CellResult): boolean {
   return cell.load.status !== 'ok' || !cell.results.some((r) => r.status === 'ok');
 }
 
-/** Whether a cell key (`suite/backend/browser`) is inside a run filter. */
-export function cellSelected(key: string, filter: RunFilter): boolean {
-  const [suite, backend, browser] = key.split('/');
+/** Whether a stored cell is inside a run filter (by its suite, backend and browser ids, which may contain slashes). */
+export function cellSelected(cell: CellResult, filter: RunFilter): boolean {
+  const suite = cell.dataset.id;
+  const backend = cell.backend.id;
+  const browser = cell.environment.browser.id;
   return (
     (!filter.suites?.length || filter.suites.includes(suite)) &&
     (!filter.backends?.length || filter.backends.includes(backend)) &&
@@ -197,13 +199,13 @@ export async function runEvals(input: EvalConfig | ResolvedConfig, options: RunE
   const retry = options.resume?.retry;
   const stale = new Map<string, string>();
   for (const c of run.cells) {
-    if (!cellSelected(c.key, filter)) continue;
+    if (!cellSelected(c, filter)) continue;
     const loaded = suites.find((s) => s.suite.id === c.dataset.id);
     const why = cellStale(c, loaded, loaded && backendsFor(config, loaded.suite, filter).find((b) => b.id === c.backend.id));
     if (why) stale.set(c.key, why);
   }
   const redo = new Set(
-    retry ? run.cells.filter((c) => cellSelected(c.key, filter) && (retry === 'all' || cellFailed(c) || stale.has(c.key))).map((c) => c.key) : [],
+    retry ? run.cells.filter((c) => cellSelected(c, filter) && (retry === 'all' || cellFailed(c) || stale.has(c.key))).map((c) => c.key) : [],
   );
   if (stale.size && !retry) {
     log(`warning: ${stale.size} cells no longer match the config and are kept as they are (--retry runs them again):`);
