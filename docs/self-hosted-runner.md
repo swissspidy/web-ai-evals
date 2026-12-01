@@ -84,8 +84,13 @@ summary. The job **fails (exit code 2)** when, compared with the previous night:
 
 It **fails with exit code 3** when a Chrome channel is a major version behind
 its latest release (see [Keeping Chrome current](#keeping-chrome-current)).
-It **fails with exit code 4** when a browser couldn't launch: the other
-browsers still run, and the run file and the log name the one that is missing.
+It **fails with exit code 4** when a browser couldn't launch (or relaunch
+after a crash): the other browsers still run, and the run file and the log name
+the one that is missing.
+
+When several apply, the first wins: 3 (a channel too far behind), 1 (no
+results at all), 2 (flagged changes with `--fail-on-flags`; a browser that
+didn't launch also shows up there as missing cells), then 4.
 
 Browser version changes are recorded but don't fail the job on their own. The
 channel comparison (Stable vs Beta vs Canary) is informational and shows what

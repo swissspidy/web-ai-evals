@@ -230,6 +230,15 @@ describe('builtInModelVersions', () => {
     ls.optimization_guide.model_execution.manifest_asset_ledger.ccc = { asset_id: 'proofreader_component', requested_version: '2026.6.3.1603' };
     await writeFile(path.join(dir, 'Local State'), JSON.stringify(ls));
     expect((await builtInModelVersions(dir))?.installedModels).toContain('proofreader@2026.6.3.1603');
+    // An auxiliary asset is never the active model, and the version is the folder that has the files.
+    const aux = await mkdtemp(path.join(os.tmpdir(), 'wae-aux-'));
+    await mkdir(path.join(aux, 'OptGuideManifestModel', 'ddd', '2026.6.3.1603'), { recursive: true });
+    await writeFile(path.join(aux, 'OptGuideManifestModel', 'ddd', '2026.6.3.1603', 'weights.bin'), 'x');
+    await writeFile(path.join(aux, 'Local State'), JSON.stringify({ optimization_guide: { model_execution: { manifest_asset_ledger: { ddd: { asset_id: 'proofreader_small_expert_model_component', requested_version: '2026.11.3.1140' } } } } }));
+    const auxOnly = await builtInModelVersions(aux);
+    expect(auxOnly?.baseModel).toBeUndefined();
+    expect(auxOnly?.onDeviceModel).toBeUndefined();
+    expect(auxOnly?.['asset:proofreader_small_expert_model_component']).toBe('2026.11.3.1140');
   });
 });
 

@@ -66,7 +66,10 @@ td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; white-space:
 .why { color: var(--muted); font-size: 12px; display: block; max-width: 40ch; }
 details > summary { cursor: pointer; color: var(--ink-2); margin: 8px 0; }
 .out { max-width: 36ch; white-space: pre-wrap; word-break: break-word; }
-details.out summary { cursor: pointer; }
+details.out summary { cursor: pointer; list-style: none; }
+details.out .more, details.out .less { color: var(--ink-2); font-size: .85em; text-decoration: underline; }
+details.out .less, details.out[open] .more, details.out[open] .pv { display: none; }
+details.out[open] .less { display: inline; }
 .sc { font-variant-numeric: tabular-nums; color: var(--muted); font-size: 12px; }
 .chart { width: 100%; max-width: 820px; height: auto; display: block; }
 .chart text { fill: var(--muted); font-size: 12px; }
@@ -320,7 +323,10 @@ function examplesTable(cells: CellResult[], colors: Map<string, Series>, primary
         if (r.status !== 'ok') return `<td><span class="status critical">${esc(r.status)}</span><span class="why">${esc(r.error ?? '')}</span></td>`;
         const out = r.output ?? '';
         // Long outputs open in a disclosure, which works with a keyboard and on touch screens.
-        const shown = out.length > 220 ? `<details class="out"><summary>${esc(out.slice(0, 220))}…</summary>${esc(out.slice(220))}</details>` : `<div class="out">${esc(out)}</div>`;
+        // Closed: a preview. Open: the whole output, unmodified (the preview is hidden).
+        const shown = out.length > 220
+          ? `<details class="out"><summary><span class="pv">${esc(out.slice(0, 220))}… </span><span class="more">show all</span><span class="less">show less</span></summary>${esc(out)}</details>`
+          : `<div class="out">${esc(out)}</div>`;
         return `<td>${shown}<span class="sc">${esc(primary)} ${score(r.scores[primary])} · ${ms(r.timings.totalMs)}</span></td>`;
       })
       .join('');

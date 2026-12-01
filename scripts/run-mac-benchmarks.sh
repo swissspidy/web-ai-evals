@@ -171,10 +171,17 @@ export WAE_BROWSERS="$BROWSERS"
 [ -n "$LIMIT" ] && export WAE_LIMIT="$LIMIT"
 # The run file is written straight into the report folder, so an interrupted run resumes from there.
 export WAE_OUT_DIR="$PWD/$OUT"
+# The command that continues this run: same browsers and --limit, with a shell-quoted path.
+resume_cmd() {
+  local cmd
+  cmd="scripts/run-mac-benchmarks.sh --resume $(printf '%q' "$1") --browsers $BROWSERS"
+  [ -n "$LIMIT" ] && cmd+=" --limit $(printf '%q' "$LIMIT")"
+  printf '%s' "$cmd"
+}
 resume_hint() {
   local partial
   partial=$(ls -t "$OUT"/*.json 2>/dev/null | grep -v '/run\.json$' | head -1 || true)
-  [ -n "$partial" ] && printf '\nInterrupted. Continue with:\n  scripts/run-mac-benchmarks.sh --resume %s\n' "$partial"
+  [ -n "$partial" ] && printf '\nInterrupted. Continue with:\n  %s\n' "$(resume_cmd "$partial")"
   exit 130
 }
 trap resume_hint INT TERM
@@ -195,11 +202,11 @@ if [ "$STATUS" = 3 ]; then
 fi
 RESULTS=$(grep -Eo 'results: .*\.json' "$OUT/run.log" | tail -1 | sed 's/^results: //')
 if [ -z "$RESULTS" ] || [ ! -f "$RESULTS" ]; then
-  [ -n "$PARTIAL" ] && die "the run stopped early (exit $STATUS). Continue it with: scripts/run-mac-benchmarks.sh --resume $PARTIAL"
+  [ -n "$PARTIAL" ] && die "the run stopped early (exit $STATUS). Continue it with: $(resume_cmd "$PARTIAL")"
   die "the run did not write a results file (exit $STATUS); see $OUT/run.log"
 fi
 [ "$RESULTS" -ef "$OUT/run.json" ] || mv "$RESULTS" "$OUT/run.json"
-[ "$STATUS" = 4 ] && warn "a browser failed to launch, so its rows are missing (see the warnings at the end of $OUT/run.log). Fix it and add them with: scripts/run-mac-benchmarks.sh --resume $OUT/run.json"
+[ "$STATUS" = 4 ] && warn "a browser failed to launch, so its rows are missing (see the warnings at the end of $OUT/run.log). Fix it and add them with: $(resume_cmd "$OUT/run.json")"
 
 # --- 4. Reports and commit --------------------------------------------------
 

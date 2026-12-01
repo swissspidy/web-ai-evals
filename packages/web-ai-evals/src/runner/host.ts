@@ -89,9 +89,11 @@ export async function builtInModelVersions(
     }
     // Only count models whose files are actually on disk.
     if (m.baseModel) installed.push({ component: found, asset: entry.asset_id, ...m });
-    else if (entry.asset_id && !entry.asset_id.startsWith('nano') && (await hasFiles(dir))) {
-      // Files are present but there is no readable manifest: name the model after its asset id.
-      installed.push({ component: version, asset: entry.asset_id, baseModel: entry.asset_id.replace(/_component$/, '') });
+    else if (entry.asset_id && !entry.asset_id.startsWith('nano')) {
+      // Files are present but there is no readable manifest: name the model after its asset id,
+      // with the version of the folder that holds the files.
+      const withFiles = (await hasFiles(path.join(dir, version))) ? version : await latestVersionWithFiles(dir);
+      if (withFiles) installed.push({ component: withFiles, asset: entry.asset_id, baseModel: entry.asset_id.replace(/_component$/, '') });
     }
   }
   // The legacy directory holds Nano; tag it with its asset id when the ledger has one.
@@ -108,7 +110,11 @@ export async function builtInModelVersions(
       installed.push({ component: requested.requested_version, asset: requested.asset_id, baseModel: requested.asset_id.replace(/_component$/, '') });
     }
   }
-  const active = installed.find((m) => (options.preferGemma4 ? isGemma4(m) : !isGemma4(m))) ?? installed[0];
+  // Only language models can be the active model: not auxiliary assets such as the proofreader
+  // or summarizer expert models, which are listed in installedModels only.
+  const isAuxiliary = (m: InstalledModel) => /expert|proofreader|speech|laya|translat|embedding/i.test(`${m.baseModel ?? ''} ${m.asset ?? ''}`);
+  const candidates = installed.filter((m) => !isAuxiliary(m));
+  const active = candidates.find((m) => (options.preferGemma4 ? isGemma4(m) : !isGemma4(m))) ?? candidates[0];
   if (active) {
     out.onDeviceModel = active.component;
     if (active.asset) out.activeAsset = active.asset;
@@ -117,6 +123,22 @@ export async function builtInModelVersions(
   }
   if (installed.length > 1) out.installedModels = installed.map((m) => `${m.baseModel ?? '?'}@${m.component}`).join(', ');
   return Object.keys(out).length ? out : undefined;
+}
+
+/** The newest version folder of an asset directory that holds files. */
+async function latestVersionWithFiles(dir: string): Promise<string | undefined> {
+  const entries = await readdir(dir, { withFileTypes: true }).catch(() => []);
+  const versions = entries.filter((e) => e.isDirectory() && /^\d+(\.\d+)*$/.test(e.name)).map((e) => e.name);
+  versions.sort((a, b) => compareVersions(b, a));
+  for (const v of versions) if (await hasFiles(path.join(dir, v))) return v;
+  return undefined;
+}
+
+function compareVersions(a: string, b: string): number {
+  const pa = a.split('.').map(Number);
+  const pb = b.split('.').map(Number);
+  for (let i = 0; i < Math.max(pa.length, pb.length); i++) if ((pa[i] ?? 0) !== (pb[i] ?? 0)) return (pa[i] ?? 0) - (pb[i] ?? 0);
+  return 0;
 }
 
 /** Whether a directory (searched a few levels deep) holds any non-empty file. */
@@ -133,12 +155,7 @@ async function hasFiles(dir: string, depth = 0): Promise<boolean> {
 async function latestVersionDir(dir: string): Promise<string | undefined> {
   const entries = await readdir(dir, { withFileTypes: true }).catch(() => []);
   const versions = entries.filter((e) => e.isDirectory() && /^\d+(\.\d+)*$/.test(e.name)).map((e) => e.name);
-  versions.sort((a, b) => {
-    const pa = a.split('.').map(Number);
-    const pb = b.split('.').map(Number);
-    for (let i = 0; i < Math.max(pa.length, pb.length); i++) if ((pa[i] ?? 0) !== (pb[i] ?? 0)) return (pa[i] ?? 0) - (pb[i] ?? 0);
-    return 0;
-  });
+  versions.sort(compareVersions);
   return versions.at(-1);
 }
 

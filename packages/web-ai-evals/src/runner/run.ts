@@ -198,6 +198,8 @@ export async function runEvals(input: EvalConfig | ResolvedConfig, options: RunE
                 const msg = (err as Error).message.split('\n')[0];
                 log(`could not relaunch ${browser.id}: ${msg}`);
                 run.notes = [...(run.notes ?? []), `browser ${browser.id} failed to relaunch after a crash: ${msg}`];
+                // Its remaining cells are missing: report it like a failed launch (the CLI exits 4).
+                record.skipped = `failed to launch after a crash: ${msg}`;
                 if (cell && reusable(cell)) run.cells.push(cell);
                 await save();
                 break browserCells;
