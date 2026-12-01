@@ -101,20 +101,22 @@ export async function builtInModelVersions(
   if (legacy && installed[0] && !installed[0].asset && nanoAsset?.asset_id) installed[0].asset = nanoAsset.asset_id;
 
   const isGemma4 = (m: InstalledModel) => /gemma4/i.test(`${m.baseModel ?? ''} ${m.asset ?? ''}`);
+  // The Gemma 4 files may not be found on disk (the layout changes between Chrome versions),
+  // but the ledger says which Gemma 4 asset the browser requested. Use it as the active model
+  // when the Gemma 4 flag is on, without listing it as installed.
+  let requestedGemma4: InstalledModel | undefined;
   if (options.preferGemma4 && !installed.some(isGemma4)) {
-    // The Gemma 4 files weren't found on disk (the layout changes between Chrome
-    // versions), but the ledger says which Gemma 4 asset the browser requested.
     const requested = Object.values(ledger).find((e) => /^gemma4_component$/i.test(e.asset_id ?? '') && e.requested_version)
       ?? Object.values(ledger).find((e) => /gemma4/i.test(e.asset_id ?? '') && e.requested_version);
     if (requested?.asset_id && requested.requested_version) {
-      installed.push({ component: requested.requested_version, asset: requested.asset_id, baseModel: requested.asset_id.replace(/_component$/, '') });
+      requestedGemma4 = { component: requested.requested_version, asset: requested.asset_id, baseModel: requested.asset_id.replace(/_component$/, '') };
     }
   }
   // Only language models can be the active model: not auxiliary assets such as the proofreader
   // or summarizer expert models, which are listed in installedModels only.
   const isAuxiliary = (m: InstalledModel) => /expert|proofreader|speech|laya|translat|embedding/i.test(`${m.baseModel ?? ''} ${m.asset ?? ''}`);
   const candidates = installed.filter((m) => !isAuxiliary(m));
-  const active = candidates.find((m) => (options.preferGemma4 ? isGemma4(m) : !isGemma4(m))) ?? candidates[0];
+  const active = requestedGemma4 ?? candidates.find((m) => (options.preferGemma4 ? isGemma4(m) : !isGemma4(m))) ?? candidates[0];
   if (active) {
     out.onDeviceModel = active.component;
     if (active.asset) out.activeAsset = active.asset;

@@ -222,7 +222,10 @@ describe('builtInModelVersions', () => {
       }),
     );
     expect(await builtInModelVersions(dir)).toMatchObject({ baseModel: 'v3Nano' });
-    expect(await builtInModelVersions(dir, { preferGemma4: true })).toMatchObject({ baseModel: 'gemma4', onDeviceModel: '2026.11.3.1140', activeAsset: 'gemma4_component' });
+    const viaLedger = await builtInModelVersions(dir, { preferGemma4: true });
+    expect(viaLedger).toMatchObject({ baseModel: 'gemma4', onDeviceModel: '2026.11.3.1140', activeAsset: 'gemma4_component' });
+    // The requested (not confirmed installed) Gemma 4 isn't listed as installed.
+    expect(viaLedger?.installedModels).toBeUndefined();
     // An asset folder with model files but no readable manifest is named after its asset id.
     await mkdir(path.join(dir, 'OptGuideManifestModel', 'ccc', '2026.6.3.1603'), { recursive: true });
     await writeFile(path.join(dir, 'OptGuideManifestModel', 'ccc', '2026.6.3.1603', 'weights.bin'), 'x');
