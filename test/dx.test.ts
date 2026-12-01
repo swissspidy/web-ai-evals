@@ -12,11 +12,13 @@ import {
   NativeSession,
   latestChromeVersions,
   loadSuite,
+  mergeRuns,
   resolveConfig,
   runEvals,
   STARTER_CONFIG,
   withNativeReference,
   type CellResult,
+  type EvalConfig,
 } from 'web-ai-evals';
 import { renderMarkdown, renderReport } from 'web-ai-evals/report';
 import { classification } from 'web-ai-evals/scorers';
@@ -385,6 +387,112 @@ describe('native runtime e2e (mock backend)', () => {
       { log: () => {} },
     );
     expect(nativeOnly.run.cells.map((c) => c.key)).toEqual(['sentiment/mock-native/node']);
+  });
+});
+
+describe('amending a run', () => {
+  const config = (unavailable: boolean, dir: string) => ({
+    browsers: [],
+    backends: [backend.mock({ id: 'a', runtime: 'node' as const }), backend.mock({ id: 'b', runtime: 'node' as const, options: { unavailable } })],
+    suites: [{ ...sentiment, limit: 2 }],
+    run: { outDir: dir, port: 0 },
+  });
+
+  it('retries failed cells in place and keeps the others', async () => {
+    const dir = await mkdtemp(path.join(os.tmpdir(), 'wae-amend-'));
+    const first = await runEvals(config(true, dir), { log: () => {} });
+    expect(first.run.cells.map((c) => [c.key, c.load.status])).toEqual([
+      ['sentiment/a/node', 'ok'],
+      ['sentiment/b/node', 'unavailable'],
+    ]);
+    const kept = first.run.cells[0].results;
+
+    // A plain resume has nothing to do: the failed cell is there.
+    const resumed = await runEvals(config(false, dir), { log: () => {}, resume: { run: structuredClone(first.run), file: first.file } });
+    expect(resumed.run.cells[1].load.status).toBe('unavailable');
+
+    // --retry runs the failed cell again; the result replaces it in the same file and place.
+    const retried = await runEvals(config(false, dir), { log: () => {}, resume: { run: structuredClone(first.run), file: first.file, retry: 'failed' } });
+    expect(retried.file).toBe(first.file);
+    expect(retried.run.runId).toBe(first.run.runId);
+    expect(retried.run.cells.map((c) => [c.key, c.load.status])).toEqual([
+      ['sentiment/a/node', 'ok'],
+      ['sentiment/b/node', 'ok'],
+    ]);
+    expect(retried.run.cells[0].results).toEqual(kept);
+    expect(JSON.parse(await readFile(first.file, 'utf8')).cells[1].summary.ok).toBe(2);
+
+    // --rerun with a filter only touches the selected cells.
+    const before = retried.run.cells[1];
+    const base = config(false, dir);
+    const rerun = await runEvals(
+      { ...base, backends: [backend.mock({ id: 'a', runtime: 'node' as const, generation: { maxTokens: 16 } }), base.backends[1]] },
+      { log: () => {}, filter: { backends: ['a'] }, resume: { run: structuredClone(retried.run), file: first.file, retry: 'all' } },
+    );
+    expect(rerun.run.cells[1]).toEqual(before);
+    expect(rerun.run.cells[0].backend.generation).toEqual({ maxTokens: 16 });
+    expect(rerun.run.cells).toHaveLength(2);
+  });
+
+  it('runs cells that no longer match the config again with --retry, and only lists them without', async () => {
+    const dir = await mkdtemp(path.join(os.tmpdir(), 'wae-stale-'));
+    const first = await runEvals(config(false, dir), { log: () => {} });
+    const base = config(false, dir);
+    const changed = { ...base, backends: [backend.mock({ id: 'a', runtime: 'node' as const, generation: { maxTokens: 8 } }), base.backends[1]] };
+    const logs: string[] = [];
+    const kept = await runEvals(changed, { log: (m) => logs.push(m), resume: { run: structuredClone(first.run), file: first.file } });
+    expect(kept.run.cells[0].backend.generation).toBeUndefined();
+    expect(logs.join('\n')).toMatch(/1 cells no longer match the config[\s\S]*sentiment\/a\/node: the backend settings changed/);
+
+    const retried = await runEvals(changed, { log: () => {}, resume: { run: structuredClone(first.run), file: first.file, retry: 'failed' } });
+    expect(retried.run.cells[0].backend.generation).toEqual({ maxTokens: 8 });
+    expect(retried.run.cells[1]).toEqual(first.run.cells[1]);
+
+    // So do changed task settings.
+    const relabeled = { ...changed, suites: [{ ...sentiment, limit: 2, task: { ...sentiment.task, system: 'Answer in one word.' } }] };
+    const logs2: string[] = [];
+    await runEvals(relabeled, { log: (m) => logs2.push(m), resume: { run: structuredClone(retried.run), file: first.file } });
+    expect(logs2.join('\n')).toMatch(/2 cells no longer match the config[\s\S]*the task settings changed/);
+
+    // A different number of examples (e.g. --limit) also makes a cell stale.
+    const limited = await runEvals(changed, { log: () => {}, filter: { limit: 1 }, resume: { run: structuredClone(retried.run), file: first.file, retry: 'failed' } });
+    expect(limited.run.cells.map((c) => c.dataset.examples)).toEqual([1, 1]);
+  });
+
+  it('does not launch a browser whose cells are all there', async () => {
+    const dir = await mkdtemp(path.join(os.tmpdir(), 'wae-skip-'));
+    const cfg: EvalConfig = {
+      browsers: [{ id: 'chromium', channel: 'chromium', headless: true, proxy: false }],
+      // The Translator can't classify: that pair never produces a cell, and must not force a launch.
+      backends: [backend.mock({ options: { delayMs: 1 } }), backend.translator({ id: 'tr' })],
+      suites: [{ ...sentiment, limit: 2 }],
+      run: { outDir: dir, profilesDir: path.join(dir, 'profiles'), port: 0, timeoutMs: 5000, retries: 0 },
+    };
+    const first = await runEvals(cfg, { log: () => {} });
+    expect(first.run.cells.map((c) => c.key)).toEqual(['sentiment/mock/chromium']);
+    const logs: string[] = [];
+    await runEvals(cfg, { log: (m) => logs.push(m), resume: { run: structuredClone(first.run), file: first.file } });
+    expect(logs).toContain('chromium: nothing to run');
+    expect(logs.some((m) => m.startsWith('launching'))).toBe(false);
+  });
+
+  it('merges runs: later cells replace earlier ones, new ones are added', async () => {
+    const dir = await mkdtemp(path.join(os.tmpdir(), 'wae-merge-'));
+    const one = (await runEvals(config(true, dir), { log: () => {} })).run;
+    const two = (await runEvals({ ...config(false, dir), backends: [backend.mock({ id: 'b', runtime: 'node' as const }), backend.mock({ id: 'c', runtime: 'node' as const })] }, { log: () => {} })).run;
+    const warnings: string[] = [];
+    const merged = mergeRuns([one, { ...two, notes: ['n'] }], { warn: (m) => warnings.push(m) });
+    expect(merged.runId).toBe(one.runId);
+    expect(merged.cells.map((c) => [c.key, c.load.status])).toEqual([
+      ['sentiment/a/node', 'ok'],
+      ['sentiment/b/node', 'ok'],
+      ['sentiment/c/node', 'ok'],
+    ]);
+    expect(merged.notes).toEqual(['n']);
+    expect(warnings).toEqual([]);
+    expect(one.cells[1].load.status).toBe('unavailable');
+    mergeRuns([one, { ...two, host: { ...two.host, cpuModel: 'other' } }], { warn: (m) => warnings.push(m) });
+    expect(warnings[0]).toMatch(/not comparable/);
   });
 });
 

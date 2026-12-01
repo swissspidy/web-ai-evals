@@ -25,48 +25,40 @@ those.
 
 ## Reports
 
+One report per machine. Each folder holds the run file and what is built from
+it; the report grows as models and browsers are added or re-run (see
+[Amending a run](../docs/cli.md#amending-a-run)).
+
 | Report | Machine | Backends |
 |---|---|---|
-| [2026-12-01-m4-pro-decisions-cpu](2026-12-01-m4-pro-decisions-cpu/index.html) ([summary](2026-12-01-m4-pro-decisions-cpu/summary.md), [run file](2026-12-01-m4-pro-decisions-cpu/run.json)) | Apple M4 Pro, Chrome 159.0.8154.34, `force-cpu` + `decisions` presets | Decisions API `language-model` backend; triage and sentiment suites |
-| [2026-11-30-m4-pro-2](2026-11-30-m4-pro-2/index.html) ([summary](2026-11-30-m4-pro-2/summary.md), [MTP diff](2026-11-30-m4-pro-2/mtp.html), [doctor](2026-11-30-m4-pro-2/doctor.txt), [run file](2026-11-30-m4-pro-2/run.json)) | Apple M4 Pro, 48 GB, Metal GPU, Chrome 159.0.8154.34, Edge Dev 160.0.4416.0, full suites, made with `scripts/run-mac-benchmarks.sh` | Gemini Nano and Gemma 4 (GPU), Gemma 4 + MTP, Summarizer, Translator and Decisions APIs, Gemma 4 E2B and Qwen3 1.7B on WebLLM, Qwen3 0.6B on Transformers.js Wasm and natively |
-| [2026-11-30-decisions-cpu](2026-11-30-decisions-cpu/index.html) ([run file](2026-11-30-decisions-cpu/run.json)) | Linux VM, 4-core Xeon, 16 GB, **no GPU**, Chrome 158.0.8127.88 Stable, `force-cpu` + `decisions` presets | Decisions API (`embedding-gemma-v1`, `language-model`), Gemini Nano via the Prompt API; triage and sentiment suites |
-| [2026-11-30-chrome158-cpu](2026-11-30-chrome158-cpu/index.html) ([run file](2026-11-30-chrome158-cpu/run.json)) | Linux VM, 4-core Xeon, 16 GB, **no GPU**, Chrome 158.0.8127.88 Stable (latest that day), full suites | Gemini Nano (CPU), Summarizer API, Translator API |
-| [2026-09-29-cpu](2026-09-29-cpu/index.html) ([full generated report](2026-09-29-cpu/full-report.html), run files: [CPU](2026-09-29-cpu/run.json), M4 Pro [built-in](2026-09-29-cpu/run-m4pro-full.json), [Transformers.js](2026-09-29-cpu/run-m4pro-gemma3.json), [WebLLM](2026-09-29-cpu/run-m4pro-webllm.json), WebLLM diagnostics: [window settings](2026-09-29-cpu/run-m4pro-webllm-diag.json), [Gemma 2 control](2026-09-29-cpu/run-m4pro-webllm-gemma2.json)) | Linux VM, 4-core Xeon, 16 GB, **no GPU**, Chrome 154 | Gemini Nano (CPU), Summarizer API, Translator API, Qwen2.5-0.5B on Transformers.js Wasm |
-| | Apple M4 Pro, 48 GB, Metal GPU, Chrome 156 (2026-10-08), full suites | Gemini Nano (GPU), Gemma 4 2B (`gemma4` preset); Gemma 3 1B on Transformers.js WebGPU and WebLLM (2026-10-09) |
+| [m4-pro](m4-pro/index.html) ([summary](m4-pro/summary.md), [MTP diff](m4-pro/mtp.html), [doctor](m4-pro/doctor.txt), [run file](m4-pro/run.json)) | Apple M4 Pro, 48 GB, Metal GPU, Chrome 159.0.8154.34, Edge Dev 160.0.4416.0, full suites, made with `scripts/run-mac-benchmarks.sh` | Gemini Nano and Gemma 4 (GPU), Gemma 4 + MTP, Summarizer, Translator and Decisions APIs (`language-model` on the `chrome-cpu` browser), Gemma 4 E2B and Qwen3 1.7B on WebLLM, Qwen3 on Transformers.js and natively, Phi-4-mini (Edge) |
+| [linux-cpu](linux-cpu/index.html) ([summary](linux-cpu/summary.md), [run file](linux-cpu/run.json)) | Linux VM, 4-core Xeon, 16 GB, **no GPU**, Chrome 158.0.8127.88 Stable, `force-cpu` preset | Gemini Nano, Summarizer and Translator APIs, Decisions API (`embedding-gemma-v1`, `language-model`) |
 
-`index.html` and `full-report.html` are built from the run files:
+The first report (Chrome 154 and 156, 2026-09-29) is in the repository's
+history:
+[`reports/2026-09-29-cpu`](https://github.com/swissspidy/web-ai-evals/tree/2234bfb/reports/2026-09-29-cpu).
+
+Build a report folder from its run file:
 
 ```sh
-node reports/build-showcase.mjs reports/2026-09-29-cpu/run.json reports/2026-09-29-cpu/run-m4pro-full.json reports/2026-09-29-cpu/run-m4pro-gemma3.json reports/2026-09-29-cpu/run-m4pro-webllm.json > reports/2026-09-29-cpu/index.html
-pnpm wae report reports/2026-09-29-cpu/run.json reports/2026-09-29-cpu/run-m4pro-full.json reports/2026-09-29-cpu/run-m4pro-gemma3.json reports/2026-09-29-cpu/run-m4pro-webllm.json --out reports/2026-09-29-cpu/full-report.html
+pnpm wae report reports/m4-pro/run.json --out reports/m4-pro/index.html --title "Built-in AI vs in-page models (Apple M4 Pro)"
+pnpm wae report reports/m4-pro/run.json --markdown --out reports/m4-pro/summary.md
 ```
 
-`results/` is gitignored, so copy a run file next to the report before
-building from it. With more than one run file, every row is labelled with its
-machine.
+When you add a machine, also link its report from `index.html`.
 
-It writes a standalone HTML document. Pass `--fragment` for hosts that add their
-own document wrapper. When you add a report, also link it from `index.html`.
+## Updating a report
 
-## Adding the GPU backends
+On a Mac, `scripts/run-mac-benchmarks.sh` runs the showcase into
+`reports/<chip>/`. Run it again to amend that report: it adds missing cells,
+runs failed ones and ones that no longer match `showcase.config.ts` again,
+rebuilds the pages and commits them on a new branch. Pass `--browsers`,
+`--backends` or `--suites` to limit what it touches, `--rerun` to measure
+those again from scratch, and `--fresh` to start over.
 
-The comparison plan also covers Phi-4-mini (Edge's Prompt API). Gemma 3 1B
-through WebLLM and through Transformers.js on WebGPU was measured on the M4 Pro
-(2026-10-09); Phi-4-mini still needs Edge Dev or Canary on a GPU machine.
+Elsewhere, the same with the CLI:
 
-1. **Run the showcase on a GPU machine:**
-   ```sh
-   pnpm install && pnpm build
-   pnpm wae doctor --config showcase.config.ts   # confirm availability
-   pnpm wae run --config showcase.config.ts
-   ```
-   The machine should be a Mac with Apple silicon, or a Windows PC with a
-   discrete GPU. For Phi-4-mini, use Windows or macOS with Edge Dev or
-   Canary, and enable "Prompt API for on-device language model" in
-   `edge://flags`.
-2. **Merge that run with the CPU run into one report:**
-   ```sh
-   pnpm wae report reports/2026-09-29-cpu/run.json results/<gpu-run>.json --out report.html
-   node reports/build-showcase.mjs reports/2026-09-29-cpu/run.json results/<gpu-run>.json > index.html
-   ```
-   Cells that exist on both machines get the host appended to their label.
+```sh
+pnpm wae run --config showcase.config.ts --resume reports/<machine>/run.json --retry --no-report
+pnpm wae merge reports/<machine>/run.json results/<separate-run>.json   # fold in a run made separately
+```

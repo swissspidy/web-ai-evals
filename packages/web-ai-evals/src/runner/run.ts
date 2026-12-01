@@ -2,6 +2,7 @@ import {
   parseJsonl,
   resolveInput,
   SCHEMA_VERSION,
+  supportsTask,
   type BackendSpec,
   type CellResult,
   type DatasetRef,
@@ -101,7 +102,16 @@ export interface RunEvalsOptions {
    * Continue an interrupted run: keep its cells (except ones damaged by a browser
    * crash) and only run the missing ones. Results go to the same file.
    */
-  resume?: { run: RunFile; file: string };
+  resume?: {
+    run: RunFile;
+    file: string;
+    /**
+     * Also run again, in place, cells the run already has that match the filter: 'failed'
+     * (the model did not load, no example ran, or the cell no longer matches the config's
+     * dataset, task or backend settings) or 'all'. Without it only missing cells run.
+     */
+    retry?: 'failed' | 'all';
+  };
 }
 
 const BROWSER_GONE = /Target page, context or browser has been closed|Browser has been closed|browser has disconnected/i;
@@ -109,6 +119,43 @@ const BROWSER_GONE = /Target page, context or browser has been closed|Browser ha
 /** A cell from an interrupted run is reusable unless the browser died under it. */
 function reusable(cell: CellResult): boolean {
   return !cell.results.some((r) => BROWSER_GONE.test(r.error ?? '')) && !BROWSER_GONE.test(cell.load.error ?? '');
+}
+
+/** A cell that produced nothing to compare: the model did not load, or no example ran. */
+export function cellFailed(cell: CellResult): boolean {
+  return cell.load.status !== 'ok' || !cell.results.some((r) => r.status === 'ok');
+}
+
+/** Whether a stored cell is inside a run filter (by its suite, backend and browser ids, which may contain slashes). */
+export function cellSelected(cell: CellResult, filter: RunFilter): boolean {
+  const suite = cell.dataset.id;
+  const backend = cell.backend.id;
+  const browser = cell.environment.browser.id;
+  return (
+    (!filter.suites?.length || filter.suites.includes(suite)) &&
+    (!filter.backends?.length || filter.backends.includes(backend)) &&
+    (!filter.browsers?.length || filter.browsers.includes(browser))
+  );
+}
+
+/** JSON with sorted keys, so equal settings compare equal whatever order they were written in. */
+const canonical = (v: unknown): string =>
+  JSON.stringify(v, (_, x) => (x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.entries(x).sort(([a], [b]) => a.localeCompare(b))) : x));
+
+/** The settings of a backend that change its results (not its id or browser filter). */
+const specSettings = (b: BackendSpec) =>
+  canonical({ kind: b.kind, model: b.model, device: b.device, dtype: b.dtype, options: b.options, generation: b.generation, runtime: b.runtime ?? 'browser' });
+
+/**
+ * Why a stored cell no longer matches what the config would run now (a different dataset,
+ * number of examples, task settings or backend settings), or undefined if it still does.
+ */
+export function cellStale(cell: CellResult, loaded: LoadedSuite | undefined, spec: BackendSpec | undefined): string | undefined {
+  if (loaded && loaded.ref.sha256 !== cell.dataset.sha256) return 'the dataset changed';
+  if (loaded && loaded.ref.examples !== cell.dataset.examples) return `${cell.dataset.examples} examples, the config has ${loaded.ref.examples}`;
+  if (loaded && canonical(loaded.suite.task) !== canonical(cell.task)) return 'the task settings changed';
+  if (spec && specSettings(spec) !== specSettings(cell.backend)) return 'the backend settings changed';
+  return undefined;
 }
 
 /**
@@ -147,8 +194,34 @@ export async function runEvals(input: EvalConfig | ResolvedConfig, options: RunE
         cells: [],
         notes: config.notes,
       };
-  const done = new Set(run.cells.map((c) => c.key));
-  if (options.resume) log(`resuming ${run.runId}: ${done.size} cells kept`);
+  // Cells to run again keep their place (and their old result, should the retry produce none)
+  // until the new result replaces them.
+  const retry = options.resume?.retry;
+  const stale = new Map<string, string>();
+  for (const c of run.cells) {
+    if (!cellSelected(c, filter)) continue;
+    const loaded = suites.find((s) => s.suite.id === c.dataset.id);
+    const why = cellStale(c, loaded, loaded && backendsFor(config, loaded.suite, filter).find((b) => b.id === c.backend.id));
+    if (why) stale.set(c.key, why);
+  }
+  const redo = new Set(
+    retry ? run.cells.filter((c) => cellSelected(c, filter) && (retry === 'all' || cellFailed(c) || stale.has(c.key))).map((c) => c.key) : [],
+  );
+  if (stale.size && !retry) {
+    log(`warning: ${stale.size} cells no longer match the config and are kept as they are (--retry runs them again):`);
+    for (const [key, why] of stale) log(`  ${key}: ${why}`);
+  } else if (stale.size) {
+    for (const [key, why] of stale) log(`running ${key} again: ${why}`);
+  }
+  const done = new Set(run.cells.map((c) => c.key).filter((k) => !redo.has(k)));
+  const ran = new Set<string>();
+  const record = (cell: CellResult) => {
+    const i = run.cells.findIndex((c) => c.key === cell.key);
+    if (i >= 0) run.cells[i] = cell;
+    else run.cells.push(cell);
+    ran.add(cell.key);
+  };
+  if (options.resume) log(`resuming ${run.runId}: ${done.size} cells kept${redo.size ? `, ${redo.size} to run again` : ''}`);
   await mkdir(config.run.outDir, { recursive: true });
   const file = options.resume?.file ?? path.join(config.run.outDir, `${runId}.json`);
   const save = async () => {
@@ -160,29 +233,52 @@ export async function runEvals(input: EvalConfig | ResolvedConfig, options: RunE
   try {
     // One browser at a time, one backend at a time: no GPU contention between measurements.
     for (const browser of browsers) {
+      // When resuming, a browser whose cells are all kept is not launched at all.
+      // Pairs a backend can't run at all (e.g. the Translator on summaries) produce no cell on purpose.
+      const wanted = suites.flatMap((loaded) =>
+        backendsFor(config, loaded.suite, filter)
+          .filter((b) => !isNative(b) && (!b.browsers || b.browsers.includes(browser.id)) && supportsTask(b.kind, loaded.suite.task.type))
+          .map((spec) => `${loaded.suite.id}/${spec.id}/${browser.id}`),
+      );
+      if (options.resume && wanted.every((k) => done.has(k))) {
+        log(`${browser.id}: nothing to run`);
+        continue;
+      }
       const open = () => BrowserSession.open({ browser, profilesDir: config.run.profilesDir, serverUrl: server.url, log });
       log(`launching ${browser.id} (${browser.channel}${browser.headless ? ', headless' : ''})`);
       let session: BrowserSession;
-      const record: RunBrowser = { id: browser.id, channel: browser.channel };
-      run.browsers = [...(run.browsers ?? []).filter((b) => b.id !== browser.id), record];
+      const entry: RunBrowser = { id: browser.id, channel: browser.channel };
+      const previous = run.browsers?.findIndex((b) => b.id === browser.id) ?? -1;
+      run.browsers = [...(run.browsers ?? [])];
+      if (previous >= 0) run.browsers[previous] = entry;
+      else run.browsers.push(entry);
+      // An earlier attempt's notes about this browser (failed launch, skipped) no longer apply.
+      if (run.notes) run.notes = run.notes.filter((n) => !n.startsWith(`browser ${browser.id} `));
       try {
         session = await open();
       } catch (err) {
         log(`could not launch ${browser.id}: ${(err as Error).message.split('\n')[0]}`);
-        record.skipped = `failed to launch: ${(err as Error).message.split('\n')[0]}`;
+        entry.skipped = `failed to launch: ${(err as Error).message.split('\n')[0]}`;
         run.notes = [...(run.notes ?? []), `browser ${browser.id} failed to launch: ${(err as Error).message.split('\n')[0]}`];
         continue;
       }
-      record.version = session.browser.version;
+      entry.version = session.browser.version;
+      // Cells kept from an earlier run of this browser ran on the version recorded then.
+      const before = options.resume?.run.browsers?.find((b) => b.id === browser.id)?.version;
+      if (before && before !== entry.version && run.cells.some((c) => c.key.endsWith(`/${browser.id}`) && done.has(c.key))) {
+        const note = `${browser.id} was updated from ${before} to ${entry.version} between runs: its cells ran on either version (see each cell's environment)`;
+        log(`warning: ${note}`);
+        run.notes = [...(run.notes ?? []), note];
+      }
       if (config.run.checkLatest || config.run.requireLatest) {
         session.freshness = await checkFreshness(browser.channel, session.browser.version);
-        record.freshness = session.freshness;
+        entry.freshness = session.freshness;
         if (session.freshness) {
           const line = describeFreshness(browser.id, session.browser.version, session.freshness);
           log(session.freshness.status === 'latest' ? line : `warning: ${line}; update it for current numbers`);
           if (config.run.requireLatest && session.freshness.status === 'behind-major') {
-            record.skipped = `${line} (requireLatest)`;
-            run.notes = [...(run.notes ?? []), `browser ${browser.id} skipped: ${record.skipped}`];
+            entry.skipped = `${line} (requireLatest)`;
+            run.notes = [...(run.notes ?? []), `browser ${browser.id} skipped: ${entry.skipped}`];
             await session.close();
             continue;
           }
@@ -191,15 +287,8 @@ export async function runEvals(input: EvalConfig | ResolvedConfig, options: RunE
       // A backend that failed to load (timeout or error) in this browser is not retried for
       // every suite: later cells reuse the failure instead of waiting out the load timeout again.
       const failedLoads = new Map<string, LoadReport>();
-      // The cells this browser has to run (pairs its backends support), to tell whether a
-      // failed relaunch left any out. Unsupported pairs produce no cell on purpose.
-      const pairs = suites.flatMap((loaded) =>
-        backendsFor(config, loaded.suite, filter)
-          .filter((b) => !isNative(b) && (!b.browsers || b.browsers.includes(browser.id)))
-          .map((spec) => ({ key: `${loaded.suite.id}/${spec.id}/${browser.id}`, kind: spec.kind, type: loaded.suite.task.type })),
-      );
-      const supported = await session.supports(pairs.map((p) => [p.kind, p.type])).catch(() => pairs.map(() => true));
-      const todo = pairs.filter((_, i) => supported[i]).map((p) => p.key);
+      // The cells this browser has to run, to tell whether a failed relaunch left any out.
+      const todo = wanted;
       try {
         browserCells: for (const loaded of suites) {
           for (const spec of backendsFor(config, loaded.suite, filter).filter((b) => !isNative(b) && (!b.browsers || b.browsers.includes(browser.id)))) {
@@ -230,16 +319,15 @@ export async function runEvals(input: EvalConfig | ResolvedConfig, options: RunE
                 const msg = (err as Error).message.split('\n')[0];
                 log(`could not relaunch ${browser.id}: ${msg}`);
                 run.notes = [...(run.notes ?? []), `browser ${browser.id} failed to relaunch after a crash: ${msg}`];
-                if (cell && reusable(cell)) run.cells.push(cell);
+                if (cell && reusable(cell)) record(cell);
                 // If cells are now missing, report it like a failed launch (the CLI exits 4).
-                const have = new Set(run.cells.map((c) => c.key));
-                if (todo.some((k) => !have.has(k))) record.skipped = `failed to launch after a crash: ${msg}`;
+                if (todo.some((k) => !done.has(k) && !ran.has(k))) entry.skipped = `failed to launch after a crash: ${msg}`;
                 await save();
                 break browserCells;
               }
             }
             if (!cell) continue;
-            run.cells.push(cell);
+            record(cell);
             await save();
             options.onCell?.(cell, run);
           }
@@ -262,7 +350,7 @@ export async function runEvals(input: EvalConfig | ResolvedConfig, options: RunE
               log(`cell failed: ${(err as Error).message.split('\n')[0]}`);
             }
             if (!cell) continue;
-            run.cells.push(cell);
+            record(cell);
             await save();
             options.onCell?.(cell, run);
           }

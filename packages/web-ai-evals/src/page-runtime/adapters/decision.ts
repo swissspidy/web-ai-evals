@@ -1,4 +1,4 @@
-import type { AvailabilityReport, BackendSpec, DecisionQuestion, ExampleInput, TaskDefinition } from '../../core/index.js';
+import { BACKEND_TASKS, type AvailabilityReport, type BackendSpec, type DecisionQuestion, type ExampleInput, type TaskDefinition } from '../../core/index.js';
 import { errorMessage, g, type BackendAdapter, type LoadedBackend } from './types.js';
 
 /**
@@ -50,7 +50,7 @@ function schemaFor(spec: BackendSpec, task: TaskDefinition, input?: ExampleInput
 
 export const decisionAdapter: BackendAdapter = {
   kind: 'decision',
-  tasks: ['decide', 'classify'],
+  tasks: BACKEND_TASKS.decision,
 
   async availability(spec, task): Promise<AvailabilityReport> {
     if (typeof g.DecisionModel === 'undefined') {

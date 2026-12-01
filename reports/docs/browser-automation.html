@@ -146,7 +146,7 @@ zero).</li>
 <li>Gemini Nano reaches the first token sooner (136 ms vs 866 ms on sentiment).
 Gemma 4 streams faster once it starts (106 vs 55 tokens/s on summaries).</li>
 </ul>
-<p>The numbers are in the <a href="https://swissspidy.github.io/web-ai-evals/2026-09-29-cpu/">first report</a>.</p>
+<p>The numbers are in the <a href="https://github.com/swissspidy/web-ai-evals/tree/2234bfb/reports/2026-09-29-cpu">first report</a>.</p>
 <h2 id="headless">Headless <a class="anchor" href="#headless" aria-label="Link to this section">#</a></h2>
 <p>Checked with Chrome 154 on Linux. Once the model is in the profile, the Prompt
 API and Summarizer work in Chrome's new headless mode (<code>headless: true</code>, no X
@@ -235,7 +235,7 @@ Sentiment and translation scores are lower too.</p>
 template token for token, and Transformers.js, given the same template,
 summarizes all 60 articles.</li>
 <li><strong>The window setting.</strong> A diagnostic run
-(<a href="../2026-09-29-cpu/run-m4pro-webllm-diag.json"><code>run-m4pro-webllm-diag.json</code></a>,
+(<a href="https://github.com/swissspidy/web-ai-evals/blob/2234bfb/reports/2026-09-29-cpu/run-m4pro-webllm-diag.json"><code>run-m4pro-webllm-diag.json</code></a>,
 summaries only) tried two other settings. Keeping the 512-token sliding window
 (<code>context_window_size: -1, attention_sink_size: 0</code>) and matching the <code>cs1k</code>
 model library's 1k prefill chunks (<code>prefill_chunk_size: 1024</code>; the model
@@ -243,7 +243,7 @@ config says 8192) both give the same 46 empty answers.</li>
 <li><strong>WebLLM in general.</strong> Gemma 2 2B on WebLLM uses the same chat format
 and needs no window override. Through the same harness it summarizes all 60
 articles (ROUGE-L 0.303, level with Gemma 3 on Transformers.js at 0.304)
-(<a href="../2026-09-29-cpu/run-m4pro-webllm-gemma2.json"><code>run-m4pro-webllm-gemma2.json</code></a>).</li>
+(<a href="https://github.com/swissspidy/web-ai-evals/blob/2234bfb/reports/2026-09-29-cpu/run-m4pro-webllm-gemma2.json"><code>run-m4pro-webllm-gemma2.json</code></a>).</li>
 </ul>
 <p>The same run recorded Gemma 3's real first-token probabilities. Where it ends
 its answer at once, <code>&lt;end_of_turn&gt;</code> gets a median probability of 0.93 (0.50 to

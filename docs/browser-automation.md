@@ -131,7 +131,7 @@ Chrome 155 and 156, same model and component versions as above:
 - Gemini Nano reaches the first token sooner (136 ms vs 866 ms on sentiment).
   Gemma 4 streams faster once it starts (106 vs 55 tokens/s on summaries).
 
-The numbers are in the [first report](https://swissspidy.github.io/web-ai-evals/2026-09-29-cpu/).
+The numbers are in the [first report](https://github.com/swissspidy/web-ai-evals/tree/2234bfb/reports/2026-09-29-cpu).
 
 ## Headless
 
@@ -221,7 +221,7 @@ What's been ruled out:
   template token for token, and Transformers.js, given the same template,
   summarizes all 60 articles.
 - **The window setting.** A diagnostic run
-  ([`run-m4pro-webllm-diag.json`](../reports/2026-09-29-cpu/run-m4pro-webllm-diag.json),
+  ([`run-m4pro-webllm-diag.json`](https://github.com/swissspidy/web-ai-evals/blob/2234bfb/reports/2026-09-29-cpu/run-m4pro-webllm-diag.json),
   summaries only) tried two other settings. Keeping the 512-token sliding window
   (`context_window_size: -1, attention_sink_size: 0`) and matching the `cs1k`
   model library's 1k prefill chunks (`prefill_chunk_size: 1024`; the model
@@ -229,7 +229,7 @@ What's been ruled out:
 - **WebLLM in general.** Gemma 2 2B on WebLLM uses the same chat format
   and needs no window override. Through the same harness it summarizes all 60
   articles (ROUGE-L 0.303, level with Gemma 3 on Transformers.js at 0.304)
-  ([`run-m4pro-webllm-gemma2.json`](../reports/2026-09-29-cpu/run-m4pro-webllm-gemma2.json)).
+  ([`run-m4pro-webllm-gemma2.json`](https://github.com/swissspidy/web-ai-evals/blob/2234bfb/reports/2026-09-29-cpu/run-m4pro-webllm-gemma2.json)).
 
 The same run recorded Gemma 3's real first-token probabilities. Where it ends
 its answer at once, `<end_of_turn>` gets a median probability of 0.93 (0.50 to

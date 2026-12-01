@@ -1,4 +1,4 @@
-import { renderPrompt } from '../../core/index.js';
+import { BACKEND_TASKS, renderPrompt } from '../../core/index.js';
 import type { AvailabilityReport, BackendSpec, TaskDefinition } from '../../core/index.js';
 import { errorMessage, g, pipeStream, type BackendAdapter, type LoadedBackend } from './types.js';
 
@@ -22,7 +22,7 @@ function coreOptions(spec: BackendSpec, task: TaskDefinition) {
 
 export const promptApiAdapter: BackendAdapter = {
   kind: 'prompt-api',
-  tasks: ['generate', 'summarize', 'write', 'rewrite', 'translate', 'classify', 'extract', 'decide'],
+  tasks: BACKEND_TASKS['prompt-api'],
 
   async availability(spec, task): Promise<AvailabilityReport> {
     if (typeof g.LanguageModel === 'undefined') {

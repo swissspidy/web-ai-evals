@@ -47,7 +47,7 @@ it writes <code>evals.config.mts</code> instead, so Node loads it as an ES modul
 prints the <code>doctor</code> and <code>run</code> commands to try next.</p>
 <h2 id="run">run <a class="anchor" href="#run" aria-label="Link to this section">#</a></h2>
 <pre><code>web-ai-evals run [--config evals.config.ts] [--browsers a,b] [--backends a,b] [--suites a,b] [--limit N] [--no-report]
-                 [--resume results/&lt;runId&gt;.json] [--require-latest]</code></pre>
+                 [--resume results/&lt;runId&gt;.json [--retry | --rerun]] [--require-latest]</code></pre>
 <p>Runs every suite × backend × browser in the config and writes
 <code>results/&lt;runId&gt;.json</code> (after every cell, so a crash keeps what finished) plus
 an HTML report next to it.</p>
@@ -61,12 +61,38 @@ an HTML report next to it.</p>
 <tr><td><code>--suites a,b</code></td><td>Only these suite ids</td></tr>
 <tr><td><code>--limit N</code></td><td>Only the first N examples of each suite</td></tr>
 <tr><td><code>--no-report</code></td><td>Don't write the HTML report</td></tr>
-<tr><td><code>--resume &lt;run.json&gt;</code></td><td>Continue an interrupted run: keep its finished cells (except those the browser died under) and run the rest into the same file</td></tr>
+<tr><td><code>--resume &lt;run.json&gt;</code></td><td>Add to an existing run: keep its cells (except those the browser died under) and run the ones it is missing into the same file: an interrupted run's rest, or browsers, backends and suites added to the config since</td></tr>
+<tr><td><code>--retry</code></td><td>With <code>--resume</code>: also run the selected cells that failed (the model did not load, or no example ran) or no longer match the config again, replacing them in place</td></tr>
+<tr><td><code>--rerun</code></td><td>With <code>--resume</code>: run all selected cells again, replacing them in place</td></tr>
 <tr><td><code>--require-latest</code></td><td>Skip any Chrome channel that is a major version behind its latest release and exit 3, so stale numbers are never published (same as <code>run.requireLatest</code>)</td></tr>
 </tbody>
 </table>
 </div>
 <p>In GitHub Actions, a Markdown summary is appended to the job summary.</p>
+<h3 id="amending-a-run">Amending a run <a class="anchor" href="#amending-a-run" aria-label="Link to this section">#</a></h3>
+<p>A run file can be the one place where every model on a machine is compared,
+grown over several sessions instead of redone:</p>
+<pre><code class="language-sh"># Edge's model failed to load: fix that, then run just its cells again.
+web-ai-evals run --resume reports/m4-pro/run.json --retry --browsers edge
+# A backend was added to the config: only its cells run.
+web-ai-evals run --resume reports/m4-pro/run.json --backends my-new-backend
+# Measure a backend again from scratch.
+web-ai-evals run --resume reports/m4-pro/run.json --rerun --backends gemini-nano</code></pre>
+<p>A cell no longer matches the config when its dataset changed, it ran a
+different number of examples (<code>--limit</code>), its task settings changed (prompt,
+labels, questions), or its backend's settings (model,
+device, dtype, options, generation) differ. A plain <code>--resume</code> keeps such
+cells and lists them; <code>--retry</code> runs them again. A browser with nothing left
+to run is not launched. If a browser was updated since the cells it kept were
+measured, the run notes it, and each cell's environment records its version.</p>
+<h2 id="merge">merge <a class="anchor" href="#merge" aria-label="Link to this section">#</a></h2>
+<pre><code>web-ai-evals merge &lt;run.json&gt; &lt;more.json...&gt; [--out merged.json]</code></pre>
+<p>Folds the later run files into the first and writes it back (or to <code>--out</code>):
+a cell with the same key (suite/backend/browser) is replaced in place, new
+cells are added, browsers are merged by id and notes are kept once. The result
+keeps the first run's id and machine; merging a run from a different machine
+prints a warning, as its numbers aren't comparable. Use it to combine runs
+made separately on the same machine into one report.</p>
 <h2 id="doctor">doctor <a class="anchor" href="#doctor" aria-label="Link to this section">#</a></h2>
 <pre><code>web-ai-evals doctor [--config evals.config.ts] [--browsers a,b]</code></pre>
 <p>Launches each browser and prints its environment and each backend's

@@ -202,33 +202,35 @@ The architecture and the run file schema are in
 
 ## Results
 
-All reports are on **[GitHub Pages](https://swissspidy.github.io/web-ai-evals/)**
-(sources in [`reports/`](reports)); [docs/results.md](docs/results.md) logs
-every run. The latest:
+Each machine has **one report** that grows as models and browsers are added or
+re-run, so everything in it compares on the same examples (on
+**[GitHub Pages](https://swissspidy.github.io/web-ai-evals/)**, sources in
+[`reports/`](reports); [docs/results.md](docs/results.md) logs every run):
 
-- **[Apple M4 Pro, Chrome 159](https://swissspidy.github.io/web-ai-evals/2026-11-30-m4-pro-2/)**
-  (2026-11-30): Gemini Nano and Gemma 4 on the GPU, Multi-Token Prediction,
-  the Summarizer, Translator and Decisions APIs, Gemma 4 E2B and Qwen3 in the
-  page.
+- **[Apple M4 Pro](https://swissspidy.github.io/web-ai-evals/m4-pro/)**
+  (Chrome 159, Edge Dev 160): Gemini Nano and Gemma 4 on the GPU,
+  Multi-Token Prediction, the Summarizer, Translator and Decisions APIs,
+  Gemma 4 E2B and Qwen3 in the page, with native references.
   - Gemini Nano leads on sentiment (0.933) and translation (chrF 0.820);
     Gemma 4 decodes about twice as fast (~95 vs ~50 tokens/s) and extracts
     better (0.982 vs 0.970).
   - Multi-Token Prediction makes Gemma 4 1.5–1.9× faster at the same quality
     (scores within 0.007, Summarizer +0.022), though many answers are worded
     differently, e.g. 51 of 60 summaries
-    ([diff](reports/2026-11-30-m4-pro-2/mtp.md)).
+    ([diff](reports/m4-pro/mtp.md)).
+  - The Decisions API: EmbeddingGemma answers in ~30 ms but scores well below
+    the Prompt API (sentiment 0.763, triage 0.483); the `language-model`
+    backend matches it on sentiment (0.897) and only runs on Chrome's CPU
+    backend.
   - Qwen3 0.6B on Transformers.js Wasm gives the same answer as in Node on
     every example: the browser build keeps the model's quality.
-- **[Decisions API](https://swissspidy.github.io/web-ai-evals/2026-11-30-decisions-cpu/)**
-  (Chrome 158, CPU): EmbeddingGemma answers in ~90 ms but well below the
-  Prompt API on multi-question triage (0.49 vs 0.72); on single-label
-  sentiment the `language-model` backend matches the Prompt API (0.903). That
-  backend needs Chrome's CPU backend (`force-cpu`): on an Apple M4 Pro it is
-  unavailable on the GPU and scores the same on the CPU
-  ([report](https://swissspidy.github.io/web-ai-evals/2026-12-01-m4-pro-decisions-cpu/)).
-- **[Chrome 158 Stable](https://swissspidy.github.io/web-ai-evals/2026-11-30-chrome158-cpu/)**
-  (CPU): the same Gemini Nano as Chrome 154, and the Summarizer's
-  `plain-text` problem fixed (ROUGE-L 0.143 → 0.317).
+- **[CPU-only Linux VM](https://swissspidy.github.io/web-ai-evals/linux-cpu/)**
+  (Chrome 158 Stable): Gemini Nano, the Summarizer and Translator APIs and the
+  Decisions API without a GPU.
+
+To fill in or redo part of a report, resume it: `wae run --resume
+reports/<machine>/run.json --retry` runs what is missing, what failed and what
+no longer matches the config, in place ([CLI](docs/cli.md#amending-a-run)).
 
 ## Integrations
 

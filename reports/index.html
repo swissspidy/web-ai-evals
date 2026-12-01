@@ -142,39 +142,25 @@ npx web-ai-evals diff results/run.json --browsers chrome:chrome-canary</code></p
     <li><a class="title" href="docs/scorers.html">Scorers and metrics</a>
       <small>Accuracy, ROUGE-L, chrF, JSON, decisions and calibration, LLM judge, custom scorers; time to first token, latency, tokens/s and cold starts.</small></li>
     <li><a class="title" href="docs/cli.html">CLI</a>
-      <small><code>init</code>, <code>run</code>, <code>doctor</code>, <code>report</code>, <code>diff</code>, <code>nightly</code>, <code>rescore</code> and <code>serve</code>, their flags, and the exit codes.</small></li>
+      <small><code>init</code>, <code>run</code>, <code>doctor</code>, <code>report</code>, <code>diff</code>, <code>merge</code>, <code>nightly</code>, <code>rescore</code> and <code>serve</code>, their flags, and the exit codes.</small></li>
     <li><a class="title" href="docs/">Guides</a>
       <small><a href="docs/browser-automation.html">Automating built-in AI with Playwright</a> · <a href="docs/self-hosted-runner.html">Self-hosted GPU runner</a> · <a href="docs/harbor.html">Harbor assessment</a> · <a href="docs/results.html">Results log</a></small></li>
   </ul>
 
   <h2 id="reports">Reports</h2>
-  <p>Newest first. <a href="docs/results.html">The results log</a>
-    says what each run measured and found.</p>
+  <p>One report per machine, amended as models and browsers are added or re-run, so
+    everything in it compares on the same examples. <a href="docs/results.html">The results log</a>
+    says when each part was measured and what it found.</p>
   <ul class="reports">
     <li>
-      <a class="title" href="2026-12-01-m4-pro-decisions-cpu/">Decisions API on an M4 Pro's CPU backend</a>
-      <small>2026-12-01 · Apple M4 Pro, Chrome 159 with the <code>force-cpu</code> preset · the Decisions API's language-model backend (unavailable on the GPU) on the triage and sentiment suites ·
-        <a href="2026-12-01-m4-pro-decisions-cpu/summary.md">summary</a> · <a href="2026-12-01-m4-pro-decisions-cpu/run.json">run file</a></small>
+      <a class="title" href="m4-pro/">Apple M4 Pro</a>
+      <small>Chrome 159 and Edge Dev 160 · Gemini Nano and Gemma 4 on the GPU, Multi-Token Prediction, the Summarizer, Translator and Decisions APIs (the language-model backend on Chrome's CPU backend), Gemma 4 E2B and Qwen3 on WebLLM and Transformers.js with native references ·
+        <a href="m4-pro/mtp.html">MTP diff</a> · <a href="m4-pro/summary.md">summary</a> · <a href="m4-pro/run.json">run file</a></small>
     </li>
     <li>
-      <a class="title" href="2026-11-30-m4-pro-2/">Built-in AI vs in-page models on an M4 Pro</a>
-      <small>2026-11-30 · Apple M4 Pro, Chrome 159 and Edge Dev 160 · Gemini Nano and Gemma 4 on the GPU, Multi-Token Prediction, the Summarizer, Translator and Decisions APIs, Gemma 4 E2B and Qwen3 on WebLLM and Transformers.js with native references ·
-        <a href="2026-11-30-m4-pro-2/mtp.html">MTP diff</a> · <a href="2026-11-30-m4-pro-2/summary.md">summary</a> · <a href="2026-11-30-m4-pro-2/run.json">run file</a></small>
-    </li>
-    <li>
-      <a class="title" href="2026-11-30-decisions-cpu/">Decisions API on Chrome 158 Stable</a>
-      <small>2026-11-30 · Chrome 158.0.8127.88 · CPU-only Linux VM · the Decisions API's EmbeddingGemma and language-model backends against the Prompt API on the triage and sentiment suites, with per-question accuracy and calibration ·
-        <a href="2026-11-30-decisions-cpu/run.json">run file</a></small>
-    </li>
-    <li>
-      <a class="title" href="2026-11-30-chrome158-cpu/">Built-in AI on Chrome 158 Stable</a>
-      <small>2026-11-30 · Chrome 158.0.8127.88, the latest Stable release that day · CPU-only Linux VM · full suites: Gemini Nano, Summarizer and Translator APIs · the Summarizer's plain-text issue from Chrome 154 is fixed; the Translator API failed every example on this machine ·
-        <a href="2026-11-30-chrome158-cpu/run.json">run file</a></small>
-    </li>
-    <li>
-      <a class="title" href="2026-09-29-cpu/">Built-in AI vs in-page models</a>
-      <small>2026-09-29, updated 2026-10-09 · CPU-only Linux VM (Chrome 154) and Apple M4 Pro (Chrome 156) · Gemini Nano, Gemma 4, Summarizer and Translator APIs, Gemma 3 1B on Transformers.js WebGPU and WebLLM, Qwen2.5-0.5B on Transformers.js Wasm ·
-        <a href="2026-09-29-cpu/full-report.html">full generated report</a> · run files: <a href="2026-09-29-cpu/run.json">CPU</a>, <a href="2026-09-29-cpu/run-m4pro-full.json">M4 Pro built-in</a>, <a href="2026-09-29-cpu/run-m4pro-gemma3.json">M4 Pro Transformers.js</a>, <a href="2026-09-29-cpu/run-m4pro-webllm.json">M4 Pro WebLLM</a>, WebLLM diagnostics (<a href="2026-09-29-cpu/run-m4pro-webllm-diag.json">window settings</a>, <a href="2026-09-29-cpu/run-m4pro-webllm-gemma2.json">Gemma 2 control</a>)</small>
+      <a class="title" href="linux-cpu/">CPU-only Linux VM</a>
+      <small>Chrome 158.0.8127.88 Stable · 4-core Xeon, no GPU · Gemini Nano, the Summarizer and Translator APIs, and the Decisions API's EmbeddingGemma and language-model backends ·
+        <a href="linux-cpu/summary.md">summary</a> · <a href="linux-cpu/run.json">run file</a></small>
     </li>
     <li>
       <a class="title" href="nightly-example/report.html">Nightly drift check (example)</a>
