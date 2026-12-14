@@ -33,6 +33,12 @@ function questionsFor(task: TaskDefinition, input?: ExampleInput): DecisionQuest
   ];
 }
 
+function effectiveDecisionBackend(spec: BackendSpec): string | undefined {
+  const create = spec.options?.create as Record<string, unknown> | undefined;
+  const raw = create && 'devTrialBackend' in create ? create.devTrialBackend : spec.options?.backend;
+  return typeof raw === 'string' && raw ? raw : undefined;
+}
+
 function schemaFor(spec: BackendSpec, task: TaskDefinition, input?: ExampleInput): Record<string, unknown> {
   const languages = (spec.options?.inputLanguages as string[] | undefined) ?? ['en'];
   return {
@@ -62,7 +68,7 @@ export const decisionAdapter: BackendAdapter = {
       if (availability !== 'unavailable') return { availability };
       // Chrome 158–159: the language-model backend is unavailable while the on-device model runs
       // on the GPU (Apple M4 Pro) and available on Chrome's CPU backend (Linux, and the same Mac).
-      const hint = spec.options?.backend === 'language-model' ? '; the language-model backend needs Chrome\'s CPU backend: add the `force-cpu` preset' : '';
+      const hint = effectiveDecisionBackend(spec) === 'language-model' ? '; the language-model backend needs Chrome\'s CPU backend: add the `force-cpu` preset' : '';
       return { availability, reason: `DecisionModel.availability() returned "unavailable"${hint}` };
     } catch (err) {
       return { availability: 'unavailable', reason: errorMessage(err) };
@@ -89,10 +95,11 @@ export const decisionAdapter: BackendAdapter = {
       return models.get(key)!;
     };
     const first = await get();
+    const backend = effectiveDecisionBackend(spec);
     return {
       info: {
-        model: `DecisionModel (${(spec.options?.backend as string | undefined) ?? 'default backend'})`,
-        details: { backend: spec.options?.backend ?? 'default', preference: first.preference, inputQuota: first.inputQuota },
+        model: `DecisionModel (${backend ?? 'default backend'})`,
+        details: { backend: backend ?? 'default', preference: first.preference, inputQuota: first.inputQuota },
       },
       async run(request, rctx) {
         const model = await get(request.input);

@@ -1,6 +1,7 @@
 import {
   parseJsonl,
   resolveInput,
+  resolveTask,
   SCHEMA_VERSION,
   supportsTask,
   type BackendSpec,
@@ -148,12 +149,22 @@ const specSettings = (b: BackendSpec) =>
 
 /**
  * Why a stored cell no longer matches what the config would run now (a different dataset,
- * number of examples, task settings or backend settings), or undefined if it still does.
+ * number of examples, prompt, task settings or backend settings), or undefined if it still does.
  */
 export function cellStale(cell: CellResult, loaded: LoadedSuite | undefined, spec: BackendSpec | undefined): string | undefined {
   if (loaded && loaded.ref.sha256 !== cell.dataset.sha256) return 'the dataset changed';
   if (loaded && loaded.ref.examples !== cell.dataset.examples) return `${cell.dataset.examples} examples, the config has ${loaded.ref.examples}`;
-  if (loaded && canonical(loaded.suite.task) !== canonical(cell.task)) return 'the task settings changed';
+  if (loaded) {
+    const expected = resolveTask(loaded.suite.task);
+    if (canonical(expected) !== canonical(cell.task)) {
+      const { prompt: _ep, ...eRest } = expected;
+      const { prompt: _cp, ...cRest } = cell.task;
+      if (canonical(eRest) === canonical(cRest)) {
+        return cell.task.prompt === undefined ? 'the prompt was not recorded' : 'the prompt changed';
+      }
+      return 'the task settings changed';
+    }
+  }
   if (spec && specSettings(spec) !== specSettings(cell.backend)) return 'the backend settings changed';
   return undefined;
 }
@@ -198,11 +209,14 @@ export async function runEvals(input: EvalConfig | ResolvedConfig, options: RunE
   // until the new result replaces them.
   const retry = options.resume?.retry;
   const stale = new Map<string, string>();
+  const verified = new Set<string>();
   for (const c of run.cells) {
     if (!cellSelected(c, filter)) continue;
     const loaded = suites.find((s) => s.suite.id === c.dataset.id);
-    const why = cellStale(c, loaded, loaded && backendsFor(config, loaded.suite, filter).find((b) => b.id === c.backend.id));
+    const spec = loaded && backendsFor(config, loaded.suite, filter).find((b) => b.id === c.backend.id);
+    const why = cellStale(c, loaded, spec);
     if (why) stale.set(c.key, why);
+    else if (loaded && spec) verified.add(c.key);
   }
   const redo = new Set(
     retry ? run.cells.filter((c) => cellSelected(c, filter) && (retry === 'all' || cellFailed(c) || stale.has(c.key))).map((c) => c.key) : [],
@@ -214,12 +228,35 @@ export async function runEvals(input: EvalConfig | ResolvedConfig, options: RunE
     for (const [key, why] of stale) log(`running ${key} again: ${why}`);
   }
   const done = new Set(run.cells.map((c) => c.key).filter((k) => !redo.has(k)));
+  const keptNotePrefix = (key: string) => `kept previous result for ${key} (`;
+  const clearKeptNote = (key: string) => {
+    const prefix = keptNotePrefix(key);
+    if (!run.notes?.some((n) => n.startsWith(prefix))) return;
+    const next = run.notes.filter((n) => !n.startsWith(prefix));
+    run.notes = next.length ? next : undefined;
+  };
+  for (const c of run.cells) {
+    if (verified.has(c.key) && !cellFailed(c)) clearKeptNote(c.key);
+  }
   const ran = new Set<string>();
-  const record = (cell: CellResult) => {
+  const record = (cell: CellResult): CellResult => {
     const i = run.cells.findIndex((c) => c.key === cell.key);
+    // Under --retry, keep a previously usable measurement if the retry produced none
+    // (e.g. a transient load failure on a stale cell), so good data is not overwritten.
+    if (i >= 0 && retry === 'failed' && !cellFailed(run.cells[i]) && cellFailed(cell)) {
+      const detail = (cell.load.error ?? cell.load.status).split('\n')[0];
+      const note = `${keptNotePrefix(cell.key)}retry produced no ok examples: ${detail})`;
+      log(`warning: ${note}`);
+      clearKeptNote(cell.key);
+      run.notes = [...(run.notes ?? []), note];
+      ran.add(cell.key);
+      return run.cells[i];
+    }
+    clearKeptNote(cell.key);
     if (i >= 0) run.cells[i] = cell;
     else run.cells.push(cell);
     ran.add(cell.key);
+    return cell;
   };
   if (options.resume) log(`resuming ${run.runId}: ${done.size} cells kept${redo.size ? `, ${redo.size} to run again` : ''}`);
   await mkdir(config.run.outDir, { recursive: true });
@@ -327,9 +364,9 @@ export async function runEvals(input: EvalConfig | ResolvedConfig, options: RunE
               }
             }
             if (!cell) continue;
-            record(cell);
+            const recorded = record(cell);
             await save();
-            options.onCell?.(cell, run);
+            options.onCell?.(recorded, run);
           }
         }
       } finally {
@@ -350,9 +387,9 @@ export async function runEvals(input: EvalConfig | ResolvedConfig, options: RunE
               log(`cell failed: ${(err as Error).message.split('\n')[0]}`);
             }
             if (!cell) continue;
-            record(cell);
+            const recorded = record(cell);
             await save();
-            options.onCell?.(cell, run);
+            options.onCell?.(recorded, run);
           }
         }
       } finally {
@@ -375,7 +412,7 @@ export async function runCell(
   previousFailure?: LoadReport,
 ): Promise<CellResult | undefined> {
   const { suite, examples, byId } = loaded;
-  const task = suite.task;
+  const task = resolveTask(suite.task);
   const key = `${suite.id}/${spec.id}/${session.id}`;
   // A task API that cannot do this task at all (e.g. Translator on summarization) is not a result.
   const pre = await session.availability(spec, task);

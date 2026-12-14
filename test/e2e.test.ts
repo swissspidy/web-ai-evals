@@ -87,6 +87,50 @@ describe('session load retries (mock backend)', () => {
       expect(broken).toMatchObject({ status: 'error', error: 'Error: something else' });
       // Task support comes from the page's adapters, without touching a model.
       expect(await session.supports([['mock', 'translate'], ['translator', 'summarize'], ['decision', 'decide']])).toEqual([true, false, true]);
+
+      // Profile with Gemini Nano + TranslateKit: translator must not be labeled as v3Nano,
+      // while DecisionModel tracks language-model vs embedding backends separately.
+      const { mkdir, writeFile } = await import('node:fs/promises');
+      const profile = session.browser.profileDir;
+      await mkdir(path.join(profile, 'OptGuideOnDeviceModel', '2025.8.8.1141'), { recursive: true });
+      await writeFile(
+        path.join(profile, 'OptGuideOnDeviceModel', '2025.8.8.1141', 'manifest.json'),
+        JSON.stringify({ BaseModelSpec: { name: 'v3Nano', version: '2025.06.30.1229' } }),
+      );
+      await mkdir(path.join(profile, 'OptimizationGuideModelsManifest', '1.20261112.1'), { recursive: true });
+      await mkdir(path.join(profile, 'TranslateKit', '2025.11.24.0'), { recursive: true });
+
+      const trEnv = await session.environment({ id: 'chrome-translator', kind: 'translator' });
+      expect(trEnv.backend.model).toBe('TranslateKit');
+      expect(trEnv.backend.modelVersion).toBe('2025.11.24.0');
+
+      const decLmEnv = await session.environment(
+        { id: 'decisions-language-model', kind: 'decision', options: { backend: 'language-model' } },
+        { model: 'DecisionModel (language-model)' },
+      );
+      expect(decLmEnv.backend.model).toBe('DecisionModel (language-model)');
+      expect(decLmEnv.backend.modelVersion).toBe('2025.06.30.1229 (component 2025.8.8.1141)');
+
+      const decEmbEnv = await session.environment(
+        { id: 'decisions-embedding-gemma-v1', kind: 'decision', options: { backend: 'embedding-gemma-v1' } },
+        { model: 'DecisionModel (embedding-gemma-v1)' },
+      );
+      expect(decEmbEnv.backend.model).toBe('DecisionModel (embedding-gemma-v1)');
+      expect(decEmbEnv.backend.modelVersion).toBeUndefined();
+      expect(decEmbEnv.backend.details?.builtInComponents).toEqual({ modelsManifest: '1.20261112.1' });
+
+      // options.create.devTrialBackend overrides options.backend (matching decision adapter schemaFor).
+      const decCreateLm = await session.environment(
+        { id: 'decisions-create-lm', kind: 'decision', options: { create: { devTrialBackend: 'language-model' } } },
+        { model: 'DecisionModel (language-model)' },
+      );
+      expect(decCreateLm.backend.modelVersion).toBe('2025.06.30.1229 (component 2025.8.8.1141)');
+      const decCreateEmb = await session.environment(
+        { id: 'decisions-create-emb', kind: 'decision', options: { backend: 'language-model', create: { devTrialBackend: 'embedding-gemma-v1' } } },
+        { model: 'DecisionModel (embedding-gemma-v1)' },
+      );
+      expect(decCreateEmb.backend.modelVersion).toBeUndefined();
+      expect(decCreateEmb.backend.details?.builtInComponents).toEqual({ modelsManifest: '1.20261112.1' });
     } finally {
       await session.close();
     }

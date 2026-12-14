@@ -70,7 +70,7 @@ export function renderInitConfig(choices: InitChoices): string {
           "    ...withNativeReference(backend.transformers('onnx-community/Qwen3-0.6B-ONNX', { device: 'wasm', dtype: 'q4' })),",
         ]
       : choices.openWeight === 'webllm'
-        ? ['', '    // Qwen3 1.7B in the page on WebLLM (needs WebGPU). Needs `npm install -D @mlc-ai/web-llm`.', "    backend.webllm('Qwen3-1.7B-q4f16_1-MLC'),"]
+        ? ['', '    // Qwen3 1.7B in the page on WebLLM (needs WebGPU).', "    backend.webllm('Qwen3-1.7B-q4f16_1-MLC'),"]
         : [
             '',
             '    // An open-weight model in the page, checked against the same model run',

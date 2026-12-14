@@ -1,6 +1,6 @@
 import { computeParity, type RunFile } from '../core/index.js';
 import { comparedOutputs, type RunDiff } from './diff.js';
-import { cellStatus, ms, modelLabel, num, pct, score, signed } from './format.js';
+import { cellStatus, cellTokensPerSecond, ms, modelLabel, num, pct, score, signed } from './format.js';
 
 /** Escape a value for a Markdown table cell. */
 const cell = (v: unknown) => String(v ?? '').replace(/\|/g, '\\|').replace(/\r?\n/g, ' ');
@@ -22,7 +22,7 @@ export function renderMarkdown(runs: RunFile[]): string {
     lines.push(`## ${id}`, '', `| Backend | Model | Browser | Status | ${cell(primary)} | TTFT p50 | Latency p50 | Tokens/s p50 |`, '|---|---|---|---|---:|---:|---:|---:|');
     for (const c of dc) {
       lines.push(
-        `| ${cell(c.backend.id)} | ${cell(modelLabel(c))} | ${cell(`${c.environment.browser.id} ${c.environment.browser.version}`)} | ${cell(cellStatus(c).label)} | ${score(c.summary.scores[primary])} | ${ms(c.summary.ttftMs?.p50)} | ${ms(c.summary.warm?.totalMs?.p50 ?? c.summary.totalMs?.p50)} | ${num(c.summary.tokensPerSecond?.p50)} |`,
+        `| ${cell(c.backend.id)} | ${cell(modelLabel(c))} | ${cell(`${c.environment.browser.id} ${c.environment.browser.version}`)} | ${cell(cellStatus(c).label)} | ${score(c.summary.scores[primary])} | ${ms(c.summary.ttftMs?.p50)} | ${ms(c.summary.warm?.totalMs?.p50 ?? c.summary.totalMs?.p50)} | ${num(cellTokensPerSecond(c))} |`,
       );
     }
     lines.push('');

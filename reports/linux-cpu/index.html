@@ -90,7 +90,7 @@ ol.ranked .v { margin-left: auto; font-variant-numeric: tabular-nums; white-spac
 <body>
 <main>
 <h1>Built-in AI on Chrome 158 (CPU-only Linux VM)</h1>
-<p class="meta">run <code>2026-11-30T11-21-37-eaeb2a</code> · 2026-11-30 11:21 UTC · linux Intel(R) Xeon(R) Processor @ 2.30GHz</p><ul><li>Google Chrome 158.0.8127.88 Stable (the latest release when run), CPU-only Linux VM (4 cores, 16 GB), force-cpu preset, full suites.</li><li>Translator API: Translator.create() succeeds but every translate() call fails with &quot;UnknownError: Other generic failures occurred.&quot;, also in a second run after the language pack had installed. Not yet reproduced elsewhere; on Chrome 154 the same VM type got chrF 0.854.</li><li>The Decisions API cells (and Gemini Nano on triage) come from a second run on the same VM type and Chrome version later that day, merged into this one.</li></ul><h2>sentiment</h2>
+<p class="meta">run <code>2026-11-30T11-21-37-eaeb2a</code> · 2026-11-30 11:21 UTC · linux Intel(R) Xeon(R) Processor @ 2.30GHz</p><ul><li>Google Chrome 158.0.8127.88 Stable (the latest release when run), CPU-only Linux VM (4 cores, 16 GB), force-cpu preset, full suites.</li><li>Translator API: Translator.create() succeeds but every translate() call fails with &quot;UnknownError: Other generic failures occurred.&quot;, also in a second run after the language pack had installed. Not yet reproduced elsewhere; on Chrome 154 the same VM type got chrF 0.854.</li><li>The Decisions API cells (and Gemini Nano on triage) come from a second run on the same VM type and Chrome version later that day, merged into this one.</li><li>Corrected after the run: chrome-translator no longer shows Gemini Nano’s v3Nano label (Chrome’s Translator API uses TranslateKit).</li></ul><h2>sentiment</h2>
 <p class="meta">task <code>classify</code> · 300 examples · primary metric <code>accuracy</code> · data license CC0-1.0 · sha256 4a4deac5eb25</p>
 <div class="card"><ul class="legend"><li><span class="key" style="background:var(--s1)"></span>built-in AI (browser API)</li></ul><svg class="chart" viewBox="0 0 760 340" role="img" aria-label="Quality (accuracy) against median latency per backend"><line class="gridline" x1="56" x2="736" y1="296" y2="296"/><text x="48" y="300" text-anchor="end">0.75</text><line class="gridline" x1="56" x2="736" y1="225.99999999999997" y2="225.99999999999997"/><text x="48" y="229.99999999999997" text-anchor="end">0.80</text><line class="gridline" x1="56" x2="736" y1="155.99999999999994" y2="155.99999999999994"/><text x="48" y="159.99999999999994" text-anchor="end">0.85</text><line class="gridline" x1="56" x2="736" y1="85.99999999999987" y2="85.99999999999987"/><text x="48" y="89.99999999999987" text-anchor="end">0.90</text><line class="gridline" x1="56" x2="736" y1="15.999999999999876" y2="15.999999999999876"/><text x="48" y="19.999999999999876" text-anchor="end">0.95</text><line class="axis" x1="56" x2="56" y1="296" y2="300"/><text x="56" y="314" text-anchor="middle">10 ms</text><line class="axis" x1="124.23346568383576" x2="124.23346568383576" y1="296" y2="300"/><text x="124.23346568383576" y="314" text-anchor="middle">20 ms</text><line class="axis" x1="214.4332009828309" x2="214.4332009828309" y1="296" y2="300"/><text x="214.4332009828309" y="314" text-anchor="middle">50 ms</text><line class="axis" x1="282.66666666666663" x2="282.66666666666663" y1="296" y2="300"/><text x="282.66666666666663" y="314" text-anchor="middle">100 ms</text><line class="axis" x1="350.9001323505024" x2="350.9001323505024" y1="296" y2="300"/><text x="350.9001323505024" y="314" text-anchor="middle">200 ms</text><line class="axis" x1="441.0998676494976" x2="441.0998676494976" y1="296" y2="300"/><text x="441.0998676494976" y="314" text-anchor="middle">500 ms</text><line class="axis" x1="509.3333333333333" x2="509.3333333333333" y1="296" y2="300"/><text x="509.3333333333333" y="314" text-anchor="middle">1.00 s</text><line class="axis" x1="577.5667990171692" x2="577.5667990171692" y1="296" y2="300"/><text x="577.5667990171692" y="314" text-anchor="middle">2.00 s</text><line class="axis" x1="667.7665343161643" x2="667.7665343161643" y1="296" y2="300"/><text x="667.7665343161643" y="314" text-anchor="middle">5.00 s</text><line class="axis" x1="736" x2="736" y1="296" y2="300"/><text x="736" y="314" text-anchor="middle">10.0 s</text><line class="axis" x1="56" x2="736" y1="296" y2="296"/><text x="396" y="334" text-anchor="middle">median latency per example (warm, log scale) →</text><text x="14" y="156" text-anchor="middle" transform="rotate(-90 14 156)">accuracy ↑</text><circle class="pt" cx="269.76902121480657" cy="272.6666666666666" r="9" fill="var(--s1)"/><text class="num" x="269.76902121480657" y="276.1666666666666" style="fill:var(--on-s1)">3</text><circle class="hit" cx="269.76902121480657" cy="272.6666666666666" r="14" tabindex="0" data-tip="[&quot;3. accuracy 0.767&quot;,&quot;decisions-embedding-gemma-v1&quot;,&quot;DecisionModel (embedding-gemma-v1)&quot;,&quot;median latency 88 ms&quot;,&quot;TTFT p50 88 ms&quot;,&quot;tokens/s p50 —&quot;,&quot;300/300 ok&quot;]"/><circle class="pt" cx="521.7122923662279" cy="86.00000000000003" r="9" fill="var(--s1)"/><text class="num" x="521.7122923662279" y="89.50000000000003" style="fill:var(--on-s1)">2</text><circle class="hit" cx="521.7122923662279" cy="86.00000000000003" r="14" tabindex="0" data-tip="[&quot;2. accuracy 0.900&quot;,&quot;gemini-nano&quot;,&quot;v3Nano&quot;,&quot;median latency 1.13 s&quot;,&quot;TTFT p50 1.10 s&quot;,&quot;tokens/s p50 70.4&quot;,&quot;300/300 ok&quot;]"/><circle class="pt" cx="559.6777027254558" cy="81.33333333333341" r="9" fill="var(--s1)"/><text class="num" x="559.6777027254558" y="84.83333333333341" style="fill:var(--on-s1)">1</text><circle class="hit" cx="559.6777027254558" cy="81.33333333333341" r="14" tabindex="0" data-tip="[&quot;1. accuracy 0.903&quot;,&quot;decisions-language-model&quot;,&quot;DecisionModel (language-model)&quot;,&quot;median latency 1.67 s&quot;,&quot;TTFT p50 1.67 s&quot;,&quot;tokens/s p50 —&quot;,&quot;300/300 ok&quot;]"/></svg><ol class="ranked"><li><span class="n" style="background:var(--s1);color:var(--on-s1)">1</span>decisions-language-model<span class="v">0.903 · 1.67 s</span></li><li><span class="n" style="background:var(--s1);color:var(--on-s1)">2</span>gemini-nano<span class="v">0.900 · 1.13 s</span></li><li><span class="n" style="background:var(--s1);color:var(--on-s1)">3</span>decisions-embedding-gemma-v1<span class="v">0.767 · 88 ms</span></li></ol><p class="meta">The accuracy axis is zoomed to 0.75–0.95 so close scores stay apart.</p></div>
 <div class="card"><div class="scroll"><table><thead><tr><th>Backend</th><th>Model</th><th>Browser</th><th>Status</th><th class="n">accuracy</th><th class="n">accuracy.macroF1</th><th class="n">accuracy.invalidLabelRate</th><th class="n">TTFT p50</th><th class="n">Latency p50</th><th class="n">Latency p95</th><th class="n">Tokens/s p50</th><th class="n">Load</th></tr></thead><tbody><tr>
@@ -117,7 +117,7 @@ ol.ranked .v { margin-left: auto; font-variant-numeric: tabular-nums; white-spac
 <td class="n">88 ms</td>
 <td class="n">88 ms</td>
 <td class="n">118 ms</td>
-<td class="n" title="token counts: chunks">—</td>
+<td class="n" title="token counts: n/a">—</td>
 <td class="n">500 ms</td>
 </tr><tr>
 <td><span class="key" style="background:var(--s1)"></span>decisions-language-model</td>
@@ -130,7 +130,7 @@ ol.ranked .v { margin-left: auto; font-variant-numeric: tabular-nums; white-spac
 <td class="n">1.67 s</td>
 <td class="n">1.67 s</td>
 <td class="n">1.98 s</td>
-<td class="n" title="token counts: chunks">—</td>
+<td class="n" title="token counts: n/a">—</td>
 <td class="n">56 ms</td>
 </tr></tbody></table></div>
 <p class="meta">Scores are means over all examples; errors and timeouts count as 0. Latency is the median wall time per example after the first (warm). TTFT is the time to the first streamed text. Tokens/s is decode throughput after the first token; hover the column for how tokens were counted.</p></div>
@@ -425,7 +425,7 @@ ol.ranked .v { margin-left: auto; font-variant-numeric: tabular-nums; white-spac
 <td class="n">87 ms</td>
 </tr><tr>
 <td><span class="key" style="background:var(--s1)"></span>chrome-translator</td>
-<td>v3Nano<span class="why">version 2025.08.14.1358 (component 2025.8.21.1028)</span></td>
+<td>TranslateKit</td>
 <td>chrome 158.0.8127.88</td>
 <td><span class="status critical">0/200 ok</span></td>
 <td class="n">0.000</td><td class="n">0.000</td>
@@ -488,7 +488,7 @@ ol.ranked .v { margin-left: auto; font-variant-numeric: tabular-nums; white-spac
 <td class="n">92 ms</td>
 <td class="n">92 ms</td>
 <td class="n">116 ms</td>
-<td class="n" title="token counts: chunks">—</td>
+<td class="n" title="token counts: n/a">—</td>
 <td class="n">22.5 s (download)</td>
 </tr><tr>
 <td><span class="key" style="background:var(--s1)"></span>decisions-language-model</td>
@@ -501,7 +501,7 @@ ol.ranked .v { margin-left: auto; font-variant-numeric: tabular-nums; white-spac
 <td class="n">4.39 s</td>
 <td class="n">4.37 s</td>
 <td class="n">5.22 s</td>
-<td class="n" title="token counts: chunks">—</td>
+<td class="n" title="token counts: n/a">—</td>
 <td class="n">10.2 s</td>
 </tr><tr>
 <td><span class="key" style="background:var(--s1)"></span>gemini-nano</td>
@@ -567,7 +567,7 @@ ol.ranked .v { margin-left: auto; font-variant-numeric: tabular-nums; white-spac
 <td>linux 6.18.44-fc-v880 x64</td>
 <td>Intel(R) Xeon(R) Processor @ 2.30GHz<span class="why">4 cores, 16 GiB</span></td>
 <td>no WebGPU adapter</td>
-<td>translator 2025.08.14.1358 (component 2025.8.21.1028)<span class="why">modelsManifest: 1.20261108.2, performanceClass: 8, vramMb: 0, modelCrashCount: 0, asset:nano_v3_cpu_component: 2025.8.21.1028, onDeviceModel: 2025.8.21.1028, activeAsset: nano_v3_cpu_component, baseModel: v3Nano, baseModelVersion: 2025.08.14.1358</span></td>
+<td>translator</td>
 <td><details><summary>2 args</summary><code>--disable-features=AvoidUnnecessaryBeforeUnloadCheckSync,DestroyProfileOnBrowserClose,DialMediaRouteProvider,GlobalMediaControls,MediaRouter,LensOverlay,msForceBrowserSignIn --enable-features=CDPScreenshotNewSurface,OnDeviceModelForceCpuBackend</code></details></td>
 </tr><tr>
 <td>triage/decisions-embedding-gemma-v1/chrome</td>

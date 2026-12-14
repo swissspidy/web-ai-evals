@@ -45,7 +45,10 @@ model isn't available on Linux.
    pnpm wae doctor --config nightly.config.ts
    pnpm wae nightly --config nightly.config.ts --history ~/web-ai-evals-history
    ```
-6. Optional: set the repository variable `WAE_HISTORY` to change where run
+6. Uncomment the `schedule:` trigger in `.github/workflows/nightly.yml` (it is
+   disabled by default so GitHub Actions does not queue and cancel daily runs
+   before a runner exists).
+7. Optional: set the repository variable `WAE_HISTORY` to change where run
    history is kept. The default is `~/web-ai-evals-history`.
 
 ### Keeping Chrome current

@@ -153,7 +153,9 @@ Recorded for each example:
   before its first text doesn't inflate the rate. `tokensPerSecondBasis` says
   whether tokens or only chunks were counted, and `tokenCountSource` whether
   the token count was reported by the backend, re-tokenized, or taken from
-  chunk counts
+  chunk counts. Chunk-only rates from a tiny share of examples (e.g. a
+  sentence-chunked translator emitting two chunks on a handful of inputs) are
+  suppressed from cell summaries and reports
 - status (`ok`, `error`, `timeout` or `unavailable`) and attempts
 - JS heap
 

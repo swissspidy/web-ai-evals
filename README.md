@@ -219,10 +219,11 @@ re-run, so everything in it compares on the same examples (on
   - Gemini Nano leads on sentiment (0.933) and translation (chrF 0.820);
     Gemma 4 decodes about twice as fast (~95 vs ~50 tokens/s) and extracts
     better (0.982 vs 0.970).
-  - Phi-4-mini (Edge) writes the best summaries (ROUGE-L 0.376) and decodes
-    faster than Gemini Nano and Gemma 4 without Multi-Token Prediction (~110
-    tokens/s; Gemma 4 with MTP reaches 128–180), but trails Gemini Nano on sentiment (0.850),
-    translation (0.730) and triage (0.611).
+  - Phi-4-mini (Edge) has the highest summarization ROUGE-L (0.376 on the 60
+    short blurbs; ROUGE-L measures lexical overlap, not overall summary
+    quality) and decodes faster than Gemini Nano and Gemma 4 without
+    Multi-Token Prediction (~110 tokens/s; Gemma 4 with MTP reaches 128–180),
+    but trails Gemini Nano on sentiment (0.850) and translation (0.730).
   - Multi-Token Prediction makes Gemma 4 1.5–1.9× faster at the same quality
     (scores within 0.007, Summarizer +0.022), though many answers are worded
     differently, e.g. 51 of 60 summaries

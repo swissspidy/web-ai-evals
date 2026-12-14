@@ -62,6 +62,9 @@ LaunchDaemon, so it runs inside the GUI session:
 <pre><code class="language-sh">pnpm install &amp;&amp; pnpm build
 pnpm wae doctor --config nightly.config.ts
 pnpm wae nightly --config nightly.config.ts --history ~/web-ai-evals-history</code></pre></li>
+<li>Uncomment the <code>schedule:</code> trigger in <code>.github/workflows/nightly.yml</code> (it is
+disabled by default so GitHub Actions does not queue and cancel daily runs
+before a runner exists).</li>
 <li>Optional: set the repository variable <code>WAE_HISTORY</code> to change where run
 history is kept. The default is <code>~/web-ai-evals-history</code>.</li>
 </ol>

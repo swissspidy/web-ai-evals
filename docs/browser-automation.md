@@ -57,6 +57,12 @@ the profile:
 - `Local State` → `optimization_guide.on_device`: the performance class, VRAM
   and the requested asset, for example
   `nano_v3_cpu_component 2025.8.21.1028`.
+- `TranslateKit/<version>/` (and `TranslateKit<Pair>/<version>/` language packs)
+  for the Translator API, which does not run on Gemini Nano.
+- For the Decisions API, the `language-model` backend tracks the foundational
+  on-device language model above, while embedding backends track
+  `OptimizationGuideModelsManifest` and any embedding/decision assets in the
+  manifest ledger.
 
 All of this is recorded in `environment.backend` for every cell. Run diffs
 flag changes to it.

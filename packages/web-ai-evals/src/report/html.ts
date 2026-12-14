@@ -1,7 +1,7 @@
 import { computeParity, type CellResult, type DecisionQuestion, type Example, type ParityResult, type RunFile } from '../core/index.js';
 import { aggregateDecisions, calibrationBins, decisionConfidences, type CalibrationBin } from '../scorers/decision.js';
 import { comparedOutputs, type RunDiff } from './diff.js';
-import { cellStatus, esc, ms, modelLabel, num, pct, score, signed } from './format.js';
+import { cellStatus, cellTokensPerSecond, esc, ms, modelLabel, num, pct, score, signed } from './format.js';
 
 export interface ReportOptions {
   title?: string;
@@ -299,7 +299,7 @@ function scatter(cells: CellResult[], colors: Map<string, Series>, primary: stri
       modelLabel(p.c),
       `median latency ${ms(p.x)}`,
       `TTFT p50 ${ms(p.c.summary.ttftMs?.p50)}`,
-      `tokens/s p50 ${num(p.c.summary.tokensPerSecond?.p50)}`,
+      `tokens/s p50 ${num(cellTokensPerSecond(p.c))}`,
       `${p.c.summary.ok}/${p.c.summary.total} ok`,
     ];
     const mark =
@@ -338,7 +338,8 @@ function summaryTable(cells: CellResult[], colors: Map<string, Series>, parity: 
     const st = cellStatus(c);
     const why = c.load.status !== 'ok' && c.load.error ? `<span class="why">${esc(c.load.error)}</span>` : '';
     const load = c.load.loadMs !== undefined ? `${ms(c.load.loadMs)}${c.load.downloaded ? ' (download)' : ''}` : '—';
-    const tpsSource = c.results.find((r) => r.timings.tokenCountSource)?.timings.tokenCountSource;
+    const tps = cellTokensPerSecond(c);
+    const tpsSource = tps !== undefined ? c.results.find((r) => r.timings.tokenCountSource)?.timings.tokenCountSource : undefined;
     return `<tr>
 <td><span class="key" style="background:var(--s${s.color})"></span>${esc(c.backend.id)}</td>
 <td>${esc(modelLabel(c))}${c.environment.backend.modelVersion ? `<span class="why">version ${esc(c.environment.backend.modelVersion)}</span>` : ''}</td>
@@ -350,7 +351,7 @@ ${parity.length ? `<td class="n">${parityCell(byKey.get(c.key))}</td>` : ''}
 <td class="n">${ms(c.summary.ttftMs?.p50)}</td>
 <td class="n">${ms(latencyOf(c))}</td>
 <td class="n">${ms(c.summary.totalMs?.p95)}</td>
-<td class="n" title="token counts: ${esc(tpsSource ?? 'n/a')}">${num(c.summary.tokensPerSecond?.p50)}</td>
+<td class="n" title="token counts: ${esc(tpsSource ?? 'n/a')}">${num(tps)}</td>
 <td class="n">${load}</td>
 </tr>`;
   });

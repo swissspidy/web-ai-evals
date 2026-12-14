@@ -4,8 +4,11 @@ name: Nightly built-in AI drift
 # Canary installed (see docs/self-hosted-runner.md). Profiles and history live
 # on the runner so models are not re-downloaded and nights can be compared.
 on:
-  schedule:
-    - cron: '17 3 * * *'
+  # Uncomment once a self-hosted GPU runner with labels [self-hosted, gpu, web-ai-evals]
+  # is registered (see docs/self-hosted-runner.md); otherwise GitHub queues and cancels
+  # a run every night.
+  # schedule:
+  #   - cron: '17 3 * * *'
   workflow_dispatch:
     inputs:
       channels:

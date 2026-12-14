@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { distribution, extractJson, matchLabel, parseJsonl, renderPrompt, resolveInput } from 'web-ai-evals';
+import { DEFAULT_PROMPTS, distribution, extractJson, matchLabel, parseJsonl, renderPrompt, resolveInput, resolveTask, tokensPerSecondDistribution } from 'web-ai-evals';
 
 describe('parseJsonl', () => {
   it('parses examples, skips blanks and comments, defaults ids', () => {
@@ -24,6 +24,11 @@ describe('prompts', () => {
     expect(renderPrompt(task, input)).toContain('from English to German');
     expect(renderPrompt({ type: 'generate', prompt: '{{text}} / {{unknown}}' }, input)).toBe('Hello / {{unknown}}');
   });
+  it('stamps DEFAULT_PROMPTS into tasks without an explicit prompt', () => {
+    const task = { type: 'decide' as const };
+    expect(resolveTask(task)).toEqual({ type: 'decide', prompt: DEFAULT_PROMPTS.decide });
+    expect(resolveTask({ type: 'decide', prompt: 'Custom: {{text}}' })).toEqual({ type: 'decide', prompt: 'Custom: {{text}}' });
+  });
   it('matches labels in free-form answers', () => {
     const labels = ['positive', 'negative', 'neutral'];
     expect(matchLabel('Positive.', labels)).toBe('positive');
@@ -46,5 +51,29 @@ describe('distribution', () => {
     expect(d.max).toBe(5);
     expect(d.mean).toBe(3);
     expect(distribution([])).toBeUndefined();
+  });
+
+  it('suppresses chunk-based tokens/s on tiny n while keeping full chunk coverage and token-based rates', () => {
+    const single = () => ({ timings: { totalMs: 4 } });
+    const chunked = (tps: number) => ({ timings: { totalMs: 6, tokensPerSecond: tps, tokensPerSecondBasis: 'chunks' as const } });
+    const tokenized = (tps: number) => ({ timings: { totalMs: 6, tokensPerSecond: tps, tokensPerSecondBasis: 'tokens' as const } });
+
+    // 6 chunk-based samples out of 200 (e.g. chrome-translator): suppressed.
+    const sparseChunks = [...Array.from({ length: 6 }, () => chunked(427)), ...Array.from({ length: 194 }, single)];
+    expect(tokensPerSecondDistribution(sparseChunks)).toBeUndefined();
+
+    // 2 chunk-based samples out of 6: also suppressed.
+    expect(tokensPerSecondDistribution([chunked(300), chunked(400), single(), single(), single(), single()])).toBeUndefined();
+
+    // Full chunk coverage (e.g. WebLLM streaming one token per chunk): kept.
+    const fullChunks = Array.from({ length: 60 }, () => chunked(80));
+    expect(tokensPerSecondDistribution(fullChunks)?.p50).toBe(80);
+
+    // Small dataset with 100% chunk coverage: kept.
+    expect(tokensPerSecondDistribution([chunked(50), chunked(60), chunked(70)])?.p50).toBe(60);
+
+    // Token-based samples are kept even when only a few examples exceed one token.
+    const sparseTokens = [...Array.from({ length: 3 }, () => tokenized(55)), ...Array.from({ length: 297 }, single)];
+    expect(tokensPerSecondDistribution(sparseTokens)?.p50).toBe(55);
   });
 });

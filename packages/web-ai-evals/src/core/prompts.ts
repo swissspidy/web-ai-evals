@@ -27,6 +27,15 @@ export const DEFAULT_PROMPTS: Record<TaskType, string> = {
     'Extract the requested information from the text as JSON matching this schema:\n{{schema}}\nReply with JSON only.\n\nText: {{text}}',
 };
 
+/**
+ * Task definition with its effective prompt template filled in
+ * (`task.prompt ?? DEFAULT_PROMPTS[task.type]`). Stamped into every run cell so
+ * changes to `DEFAULT_PROMPTS` are recorded and detected as stale.
+ */
+export function resolveTask(task: TaskDefinition): TaskDefinition {
+  return task.prompt !== undefined ? task : { ...task, prompt: DEFAULT_PROMPTS[task.type] };
+}
+
 /** Render a task's prompt template for a chat/completion backend. */
 export function renderPrompt(task: TaskDefinition, input: ExampleInput): string {
   const template = task.prompt ?? DEFAULT_PROMPTS[task.type];

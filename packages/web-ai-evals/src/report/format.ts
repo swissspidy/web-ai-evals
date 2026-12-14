@@ -1,4 +1,4 @@
-import type { CellResult } from '../core/index.js';
+import { tokensPerSecondDistribution, type CellResult } from '../core/index.js';
 
 export function esc(s: unknown): string {
   return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
@@ -25,6 +25,19 @@ export function pct(v: number | undefined): string {
 
 export function signed(v: number, digits = 3): string {
   return `${v >= 0 ? '+' : ''}${v.toFixed(digits)}`;
+}
+
+/**
+ * Median decode throughput (tokens/s) for a cell. Re-evaluates per-example
+ * timings when present so stored runs from before chunk-rate suppression still
+ * hide chunk-only rates derived from tiny `n`.
+ */
+export function cellTokensPerSecond(cell: CellResult): number | undefined {
+  if (!cell.summary.tokensPerSecond) return undefined;
+  const ok = cell.results.filter((r) => r.status === 'ok');
+  const hasSamples = ok.some((r) => typeof r.timings.tokensPerSecond === 'number' && Number.isFinite(r.timings.tokensPerSecond));
+  if (!hasSamples) return cell.summary.tokensPerSecond.p50;
+  return tokensPerSecondDistribution(ok)?.p50;
 }
 
 /** Human label for the model behind a cell. */

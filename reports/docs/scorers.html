@@ -169,7 +169,9 @@ already in the first chunk left out, so a streamer that buffers tokens
 before its first text doesn't inflate the rate. <code>tokensPerSecondBasis</code> says
 whether tokens or only chunks were counted, and <code>tokenCountSource</code> whether
 the token count was reported by the backend, re-tokenized, or taken from
-chunk counts</li>
+chunk counts. Chunk-only rates from a tiny share of examples (e.g. a
+sentence-chunked translator emitting two chunks on a handful of inputs) are
+suppressed from cell summaries and reports</li>
 <li>status (<code>ok</code>, <code>error</code>, <code>timeout</code> or <code>unavailable</code>) and attempts</li>
 <li>JS heap</li>
 </ul>

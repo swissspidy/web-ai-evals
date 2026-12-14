@@ -1,4 +1,4 @@
-import { distribution, mean, resolveInput, type CellSummary, type Example, type ExampleResult, type TaskDefinition } from '../core/index.js';
+import { distribution, mean, resolveInput, tokensPerSecondDistribution, type CellSummary, type Example, type ExampleResult, type TaskDefinition } from '../core/index.js';
 import type { Scorer } from '../scorers/index.js';
 
 /** Score results in place. Scorer exceptions are recorded, not thrown. */
@@ -77,11 +77,11 @@ export function summarize(
     aggregates,
     ttftMs: distribution(ok.map((r) => r.timings.ttftMs)),
     totalMs: distribution(ok.map((r) => r.timings.totalMs)),
-    tokensPerSecond: distribution(ok.map((r) => r.timings.tokensPerSecond)),
+    tokensPerSecond: tokensPerSecondDistribution(ok),
     warm: {
       ttftMs: distribution(warm.map((r) => r.timings.ttftMs)),
       totalMs: distribution(warm.map((r) => r.timings.totalMs)),
-      tokensPerSecond: distribution(warm.map((r) => r.timings.tokensPerSecond)),
+      tokensPerSecond: tokensPerSecondDistribution(warm),
     },
   };
 }

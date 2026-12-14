@@ -143,6 +143,10 @@ describe('config', () => {
     expect(text).toContain('{ ...triage, limit: 20 }');
     // Choosing the Translator API suggests the translation suite.
     expect((await promptInitChoices(answers(['3', '', '', '', '']))).suites).toEqual(['sentiment', 'summarization', 'translation']);
+    // Choosing WebLLM does not tell users to install @mlc-ai/web-llm (it is bundled in the page runtime).
+    const webllmText = renderInitConfig({ ...DEFAULT_INIT_CHOICES, openWeight: 'webllm' });
+    expect(webllmText).toContain("backend.webllm('Qwen3-1.7B-q4f16_1-MLC')");
+    expect(webllmText).not.toContain('@mlc-ai/web-llm');
     // The written config resolves.
     // Inside the repository (results/ is gitignored), so the config's `web-ai-evals` import resolves.
     const { mkdir } = await import('node:fs/promises');
@@ -457,6 +461,66 @@ describe('amending a run', () => {
     // A different number of examples (e.g. --limit) also makes a cell stale.
     const limited = await runEvals(changed, { log: () => {}, filter: { limit: 1 }, resume: { run: structuredClone(retried.run), file: first.file, retry: 'failed' } });
     expect(limited.run.cells.map((c) => c.dataset.examples)).toEqual([1, 1]);
+
+    // Every new cell stamps its resolved prompt template so DEFAULT_PROMPTS drift is detected.
+    const { DEFAULT_PROMPTS } = await import('web-ai-evals');
+    expect(first.run.cells[0].task.prompt).toBe(DEFAULT_PROMPTS.classify);
+
+    // Simulating an older stored cell with a different default prompt or no recorded prompt:
+    const oldPromptRun = structuredClone(first.run);
+    oldPromptRun.cells[0].task = { ...oldPromptRun.cells[0].task, prompt: 'Old prompt: {{text}}' };
+    oldPromptRun.cells[1].task = { ...oldPromptRun.cells[1].task, prompt: undefined };
+    const logs3: string[] = [];
+    await runEvals(base, { log: (m) => logs3.push(m), resume: { run: oldPromptRun, file: first.file } });
+    expect(logs3.join('\n')).toMatch(/sentiment\/a\/node: the prompt changed/);
+    expect(logs3.join('\n')).toMatch(/sentiment\/b\/node: the prompt was not recorded/);
+
+    // --retry preserves a previously usable stale cell if the retry fails to load,
+    // passes the retained cell to onCell, and records a carried-forward warning in run.notes.
+    const failingRetryLogs: string[] = [];
+    const seenOnFailedRetry: string[] = [];
+    const failedRetryStatuses: Record<string, string> = {};
+    const preserved = await runEvals(
+      { ...base, backends: [backend.mock({ id: 'a', runtime: 'node' as const, options: { unavailable: true } }), base.backends[1]] },
+      {
+        log: (m) => failingRetryLogs.push(m),
+        onCell: (c) => {
+          seenOnFailedRetry.push(c.key);
+          failedRetryStatuses[c.key] = c.load.status;
+        },
+        resume: { run: structuredClone(oldPromptRun), file: first.file, retry: 'failed' },
+      },
+    );
+    expect(preserved.run.cells[0].load.status).toBe('ok');
+    expect(preserved.run.cells[0].results).toEqual(oldPromptRun.cells[0].results);
+    expect(preserved.run.cells[1].task.prompt).toBe(DEFAULT_PROMPTS.classify);
+    expect(seenOnFailedRetry).toEqual(['sentiment/a/node', 'sentiment/b/node']);
+    expect(failedRetryStatuses).toEqual({ 'sentiment/a/node': 'ok', 'sentiment/b/node': 'ok' });
+    expect(failingRetryLogs.join('\n')).toMatch(/kept previous result for sentiment\/a\/node/);
+    expect(preserved.run.notes).toEqual([expect.stringMatching(/^kept previous result for sentiment\/a\/node \(retry produced no ok examples:/)]);
+
+    // Removing backend `a` from config and resuming must keep the persisted warning
+    // because freshness cannot be verified without the backend definition (even when
+    // the cell's task matches the current suite).
+    const taskMatchedButKept = structuredClone(preserved.run);
+    taskMatchedButKept.cells[0].task = { ...taskMatchedButKept.cells[0].task, prompt: DEFAULT_PROMPTS.classify };
+    const withoutA = await runEvals(
+      { ...base, backends: [base.backends[1]] },
+      { log: () => {}, resume: { run: taskMatchedButKept, file: first.file } },
+    );
+    expect(withoutA.run.notes).toEqual(preserved.run.notes);
+
+    // A subsequent successful --retry replaces the stale cell, passes the replacement to onCell,
+    // stamps the current prompt back in, and clears the carried-forward note.
+    const seenOnSuccess: Array<{ key: string; prompt?: string }> = [];
+    const refreshed = await runEvals(base, {
+      log: () => {},
+      onCell: (c) => seenOnSuccess.push({ key: c.key, prompt: c.task.prompt }),
+      resume: { run: structuredClone(preserved.run), file: first.file, retry: 'failed' },
+    });
+    expect(seenOnSuccess).toEqual([{ key: 'sentiment/a/node', prompt: DEFAULT_PROMPTS.classify }]);
+    expect(refreshed.run.cells.map((c) => c.task.prompt)).toEqual([DEFAULT_PROMPTS.classify, DEFAULT_PROMPTS.classify]);
+    expect(refreshed.run.notes).toBeUndefined();
   });
 
   it('does not launch a browser whose cells are all there', async () => {
@@ -481,7 +545,10 @@ describe('amending a run', () => {
     const one = (await runEvals(config(true, dir), { log: () => {} })).run;
     const two = (await runEvals({ ...config(false, dir), backends: [backend.mock({ id: 'b', runtime: 'node' as const }), backend.mock({ id: 'c', runtime: 'node' as const })] }, { log: () => {} })).run;
     const warnings: string[] = [];
-    const merged = mergeRuns([one, { ...two, notes: ['n'] }], { warn: (m) => warnings.push(m) });
+    const merged = mergeRuns(
+      [{ ...one, notes: ['kept previous result for sentiment/b/node (retry produced no ok examples: unavailable)'] }, { ...two, notes: ['n'] }],
+      { warn: (m) => warnings.push(m) },
+    );
     expect(merged.runId).toBe(one.runId);
     expect(merged.cells.map((c) => [c.key, c.load.status])).toEqual([
       ['sentiment/a/node', 'ok'],
