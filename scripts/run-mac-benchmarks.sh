@@ -278,7 +278,9 @@ if (Array.isArray(run.notes) && run.notes.some((n) => n.startsWith("Triage promp
   if (allRecorded && noKeptTriage && new Set(triage.map((c) => c.task.prompt)).size === 1) {
     run.notes = run.notes.filter((n) => !n.startsWith("Triage prompt note:"));
     if (run.notes.length === 0) delete run.notes;
-    fs.writeFileSync(file, JSON.stringify(run, null, 2));
+    const tmp = `${file}.tmp.${process.pid}`;
+    fs.writeFileSync(tmp, JSON.stringify(run, null, 2));
+    fs.renameSync(tmp, file);
   }
 }
 ' "$RUN_FILE"
