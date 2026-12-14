@@ -90,10 +90,10 @@
     }
   },
   "devDependencies": {
-    "@anthropic-ai/sdk": "1.9.0",
+    "@anthropic-ai/sdk": "1.15.0",
     "@huggingface/transformers": "^4.3.2",
     "@mlc-ai/web-llm": "^0.2.89",
-    "@types/node": "^26.6.6",
+    "@types/node": "^26.6.11",
     "@webgpu/types": "^0.1.74",
     "esbuild": "^0.28.2",
     "typescript": "^7.0.2"
