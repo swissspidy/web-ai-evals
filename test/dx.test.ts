@@ -500,10 +500,13 @@ describe('amending a run', () => {
     expect(preserved.run.notes).toEqual([expect.stringMatching(/^kept previous result for sentiment\/a\/node \(retry produced no ok examples:/)]);
 
     // Removing backend `a` from config and resuming must keep the persisted warning
-    // because freshness cannot be verified without the backend definition.
+    // because freshness cannot be verified without the backend definition (even when
+    // the cell's task matches the current suite).
+    const taskMatchedButKept = structuredClone(preserved.run);
+    taskMatchedButKept.cells[0].task = { ...taskMatchedButKept.cells[0].task, prompt: DEFAULT_PROMPTS.classify };
     const withoutA = await runEvals(
       { ...base, backends: [base.backends[1]] },
-      { log: () => {}, resume: { run: structuredClone(preserved.run), file: first.file } },
+      { log: () => {}, resume: { run: taskMatchedButKept, file: first.file } },
     );
     expect(withoutA.run.notes).toEqual(preserved.run.notes);
 
