@@ -209,11 +209,14 @@ export async function runEvals(input: EvalConfig | ResolvedConfig, options: RunE
   // until the new result replaces them.
   const retry = options.resume?.retry;
   const stale = new Map<string, string>();
+  const verified = new Set<string>();
   for (const c of run.cells) {
     if (!cellSelected(c, filter)) continue;
     const loaded = suites.find((s) => s.suite.id === c.dataset.id);
-    const why = cellStale(c, loaded, loaded && backendsFor(config, loaded.suite, filter).find((b) => b.id === c.backend.id));
+    const spec = loaded && backendsFor(config, loaded.suite, filter).find((b) => b.id === c.backend.id);
+    const why = cellStale(c, loaded, spec);
     if (why) stale.set(c.key, why);
+    else if (loaded && spec) verified.add(c.key);
   }
   const redo = new Set(
     retry ? run.cells.filter((c) => cellSelected(c, filter) && (retry === 'all' || cellFailed(c) || stale.has(c.key))).map((c) => c.key) : [],
@@ -233,7 +236,7 @@ export async function runEvals(input: EvalConfig | ResolvedConfig, options: RunE
     run.notes = next.length ? next : undefined;
   };
   for (const c of run.cells) {
-    if (cellSelected(c, filter) && !stale.has(c.key) && !cellFailed(c)) clearKeptNote(c.key);
+    if (verified.has(c.key) && !cellFailed(c)) clearKeptNote(c.key);
   }
   const ran = new Set<string>();
   const record = (cell: CellResult): CellResult => {

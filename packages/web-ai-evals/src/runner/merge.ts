@@ -31,6 +31,13 @@ export function mergeRuns(runs: RunFile[], options: MergeOptions = {}): RunFile 
       const i = merged.cells.findIndex((c) => c.key === cell.key);
       if (i >= 0) merged.cells[i] = cell;
       else merged.cells.push(cell);
+      // Drop any earlier carried-forward retry note for a cell replaced by this run;
+      // if this run also carries one, the loop below adds the newer note.
+      const prefix = `kept previous result for ${cell.key} (`;
+      if (merged.notes?.some((n) => n.startsWith(prefix))) {
+        const next = merged.notes.filter((n) => !n.startsWith(prefix));
+        merged.notes = next.length ? next : undefined;
+      }
     }
     for (const browser of run.browsers ?? []) {
       merged.browsers ??= [];

@@ -499,6 +499,14 @@ describe('amending a run', () => {
     expect(failingRetryLogs.join('\n')).toMatch(/kept previous result for sentiment\/a\/node/);
     expect(preserved.run.notes).toEqual([expect.stringMatching(/^kept previous result for sentiment\/a\/node \(retry produced no ok examples:/)]);
 
+    // Removing backend `a` from config and resuming must keep the persisted warning
+    // because freshness cannot be verified without the backend definition.
+    const withoutA = await runEvals(
+      { ...base, backends: [base.backends[1]] },
+      { log: () => {}, resume: { run: structuredClone(preserved.run), file: first.file } },
+    );
+    expect(withoutA.run.notes).toEqual(preserved.run.notes);
+
     // A subsequent successful --retry replaces the stale cell, passes the replacement to onCell,
     // stamps the current prompt back in, and clears the carried-forward note.
     const seenOnSuccess: Array<{ key: string; prompt?: string }> = [];
@@ -534,7 +542,10 @@ describe('amending a run', () => {
     const one = (await runEvals(config(true, dir), { log: () => {} })).run;
     const two = (await runEvals({ ...config(false, dir), backends: [backend.mock({ id: 'b', runtime: 'node' as const }), backend.mock({ id: 'c', runtime: 'node' as const })] }, { log: () => {} })).run;
     const warnings: string[] = [];
-    const merged = mergeRuns([one, { ...two, notes: ['n'] }], { warn: (m) => warnings.push(m) });
+    const merged = mergeRuns(
+      [{ ...one, notes: ['kept previous result for sentiment/b/node (retry produced no ok examples: unavailable)'] }, { ...two, notes: ['n'] }],
+      { warn: (m) => warnings.push(m) },
+    );
     expect(merged.runId).toBe(one.runId);
     expect(merged.cells.map((c) => [c.key, c.load.status])).toEqual([
       ['sentiment/a/node', 'ok'],
