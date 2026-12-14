@@ -143,6 +143,10 @@ describe('config', () => {
     expect(text).toContain('{ ...triage, limit: 20 }');
     // Choosing the Translator API suggests the translation suite.
     expect((await promptInitChoices(answers(['3', '', '', '', '']))).suites).toEqual(['sentiment', 'summarization', 'translation']);
+    // Choosing WebLLM does not tell users to install @mlc-ai/web-llm (it is bundled in the page runtime).
+    const webllmText = renderInitConfig({ ...DEFAULT_INIT_CHOICES, openWeight: 'webllm' });
+    expect(webllmText).toContain("backend.webllm('Qwen3-1.7B-q4f16_1-MLC')");
+    expect(webllmText).not.toContain('@mlc-ai/web-llm');
     // The written config resolves.
     // Inside the repository (results/ is gitignored), so the config's `web-ai-evals` import resolves.
     const { mkdir } = await import('node:fs/promises');
@@ -457,6 +461,23 @@ describe('amending a run', () => {
     // A different number of examples (e.g. --limit) also makes a cell stale.
     const limited = await runEvals(changed, { log: () => {}, filter: { limit: 1 }, resume: { run: structuredClone(retried.run), file: first.file, retry: 'failed' } });
     expect(limited.run.cells.map((c) => c.dataset.examples)).toEqual([1, 1]);
+
+    // Every new cell stamps its resolved prompt template so DEFAULT_PROMPTS drift is detected.
+    const { DEFAULT_PROMPTS } = await import('web-ai-evals');
+    expect(first.run.cells[0].task.prompt).toBe(DEFAULT_PROMPTS.classify);
+
+    // Simulating an older stored cell with a different default prompt or no recorded prompt:
+    const oldPromptRun = structuredClone(first.run);
+    oldPromptRun.cells[0].task = { ...oldPromptRun.cells[0].task, prompt: 'Old prompt: {{text}}' };
+    oldPromptRun.cells[1].task = { ...oldPromptRun.cells[1].task, prompt: undefined };
+    const logs3: string[] = [];
+    await runEvals(base, { log: (m) => logs3.push(m), resume: { run: oldPromptRun, file: first.file } });
+    expect(logs3.join('\n')).toMatch(/sentiment\/a\/node: the prompt changed/);
+    expect(logs3.join('\n')).toMatch(/sentiment\/b\/node: the prompt was not recorded/);
+
+    // --retry re-runs both stale cells and stamps the current prompt back in.
+    const refreshed = await runEvals(base, { log: () => {}, resume: { run: oldPromptRun, file: first.file, retry: 'failed' } });
+    expect(refreshed.run.cells.map((c) => c.task.prompt)).toEqual([DEFAULT_PROMPTS.classify, DEFAULT_PROMPTS.classify]);
   });
 
   it('does not launch a browser whose cells are all there', async () => {

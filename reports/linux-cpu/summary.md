@@ -6,6 +6,8 @@
 
 > The Decisions API cells (and Gemini Nano on triage) come from a second run on the same VM type and Chrome version later that day, merged into this one.
 
+> Corrected after the run: chrome-translator no longer shows Gemini Nano’s v3Nano label (Chrome’s Translator API uses TranslateKit).
+
 ## sentiment
 
 | Backend | Model | Browser | Status | accuracy | TTFT p50 | Latency p50 | Tokens/s p50 |
@@ -32,7 +34,7 @@
 | Backend | Model | Browser | Status | chrF | TTFT p50 | Latency p50 | Tokens/s p50 |
 |---|---|---|---|---:|---:|---:|---:|
 | gemini-nano | v3Nano | chrome 158.0.8127.88 | ok | 0.772 | 1.03 s | 2.18 s | 15.6 |
-| chrome-translator | v3Nano | chrome 158.0.8127.88 | 0/200 ok | 0.000 | — | — | — |
+| chrome-translator | Google Chrome built-in | chrome 158.0.8127.88 | 0/200 ok | 0.000 | — | — | — |
 
 ## triage
 

@@ -1,6 +1,7 @@
 import {
   parseJsonl,
   resolveInput,
+  resolveTask,
   SCHEMA_VERSION,
   supportsTask,
   type BackendSpec,
@@ -148,12 +149,22 @@ const specSettings = (b: BackendSpec) =>
 
 /**
  * Why a stored cell no longer matches what the config would run now (a different dataset,
- * number of examples, task settings or backend settings), or undefined if it still does.
+ * number of examples, prompt, task settings or backend settings), or undefined if it still does.
  */
 export function cellStale(cell: CellResult, loaded: LoadedSuite | undefined, spec: BackendSpec | undefined): string | undefined {
   if (loaded && loaded.ref.sha256 !== cell.dataset.sha256) return 'the dataset changed';
   if (loaded && loaded.ref.examples !== cell.dataset.examples) return `${cell.dataset.examples} examples, the config has ${loaded.ref.examples}`;
-  if (loaded && canonical(loaded.suite.task) !== canonical(cell.task)) return 'the task settings changed';
+  if (loaded) {
+    const expected = resolveTask(loaded.suite.task);
+    if (canonical(expected) !== canonical(cell.task)) {
+      const { prompt: _ep, ...eRest } = expected;
+      const { prompt: _cp, ...cRest } = cell.task;
+      if (canonical(eRest) === canonical(cRest)) {
+        return cell.task.prompt === undefined ? 'the prompt was not recorded' : 'the prompt changed';
+      }
+      return 'the task settings changed';
+    }
+  }
   if (spec && specSettings(spec) !== specSettings(cell.backend)) return 'the backend settings changed';
   return undefined;
 }
@@ -375,7 +386,7 @@ export async function runCell(
   previousFailure?: LoadReport,
 ): Promise<CellResult | undefined> {
   const { suite, examples, byId } = loaded;
-  const task = suite.task;
+  const task = resolveTask(suite.task);
   const key = `${suite.id}/${spec.id}/${session.id}`;
   // A task API that cannot do this task at all (e.g. Translator on summarization) is not a result.
   const pre = await session.availability(spec, task);

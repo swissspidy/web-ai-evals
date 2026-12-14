@@ -128,6 +128,99 @@ export async function builtInModelVersions(
   return Object.keys(out).length ? out : undefined;
 }
 
+/**
+ * Model versions for Chrome's Translator API. It uses TranslateKit and language
+ * pack components (`TranslateKit/<version>/`, `TranslateKit<Pair>/<version>/`),
+ * not Gemini Nano or Gemma 4. Returns undefined when nothing is installed.
+ */
+export async function translatorModelVersions(profileDir: string): Promise<Record<string, string> | undefined> {
+  const out: Record<string, string> = {};
+  const runtime = await latestVersionDir(path.join(profileDir, 'TranslateKit'));
+  if (runtime) {
+    out.translateKit = runtime;
+    out.baseModel = 'TranslateKit';
+  }
+  const entries = await readdir(profileDir, { withFileTypes: true }).catch(() => []);
+  const packs = entries
+    .filter((e) => e.isDirectory() && /^TranslateKit.+/.test(e.name))
+    .map((e) => e.name)
+    .sort();
+  for (const name of packs) {
+    const version = await latestVersionDir(path.join(profileDir, name));
+    if (version) out[`pack:${name}`] = version;
+  }
+  return Object.keys(out).length ? out : undefined;
+}
+
+/**
+ * Model versions for the Decisions API (`DecisionModel`).
+ * - `backend: 'language-model'` runs on the browser's foundational on-device
+ *   language model, so it tracks the same model and component versions as the
+ *   Prompt API.
+ * - Other backends (e.g. `'embedding-gemma-v1'`, the default) do not use
+ *   Gemini Nano or Gemma 4; they track `OptimizationGuideModelsManifest` and
+ *   any embedding/decision assets recorded in the profile's manifest ledger.
+ */
+export async function decisionModelVersions(
+  profileDir: string,
+  options: { backend?: string; preferGemma4?: boolean } = {},
+): Promise<Record<string, string> | undefined> {
+  if (options.backend === 'language-model') {
+    return builtInModelVersions(profileDir, { preferGemma4: options.preferGemma4 });
+  }
+  const out: Record<string, string> = {};
+  const manifestVersion = await latestVersionDir(path.join(profileDir, 'OptimizationGuideModelsManifest'));
+  if (manifestVersion) out.modelsManifest = manifestVersion;
+
+  let ledger: Record<string, { asset_id?: string; requested_version?: string }> = {};
+  const localState = await readFile(path.join(profileDir, 'Local State'), 'utf8').catch(() => undefined);
+  if (localState) {
+    try {
+      const og = (JSON.parse(localState) as { optimization_guide?: Record<string, any> }).optimization_guide;
+      ledger = og?.model_execution?.manifest_asset_ledger ?? {};
+    } catch {
+      /* ignore */
+    }
+  }
+  const backendNeedle = options.backend?.toLowerCase().replace(/[^a-z0-9]+/g, '');
+  const matchesDecision = (id: string) =>
+    /embedding|decision/i.test(id) || (!!backendNeedle && id.toLowerCase().replace(/[^a-z0-9]+/g, '').includes(backendNeedle));
+
+  const matched: InstalledModel[] = [];
+  for (const [hash, entry] of Object.entries(ledger)) {
+    if (!entry.asset_id || !matchesDecision(entry.asset_id)) continue;
+    out[`asset:${entry.asset_id}`] = entry.requested_version ?? '';
+    const dir = path.join(profileDir, 'OptGuideManifestModel', hash);
+    const version = entry.requested_version ?? (await latestVersionDir(dir));
+    if (!version) continue;
+    let found = version;
+    let m = await readManifest(path.join(dir, version));
+    if (!m.baseModel) m = await readManifest(dir);
+    if (!m.baseModel) {
+      const latest = await latestVersionDir(dir);
+      if (latest && latest !== version) {
+        m = await readManifest(path.join(dir, latest));
+        if (m.baseModel) found = latest;
+      }
+    }
+    if (m.baseModel) {
+      matched.push({ component: found, asset: entry.asset_id, ...m });
+    } else {
+      const withFiles = (await hasFiles(path.join(dir, version))) ? version : await latestVersionWithFiles(dir);
+      if (withFiles) matched.push({ component: withFiles, asset: entry.asset_id, baseModel: entry.asset_id.replace(/_component$/, '') });
+      else if (entry.requested_version) matched.push({ component: entry.requested_version, asset: entry.asset_id, baseModel: entry.asset_id.replace(/_component$/, '') });
+    }
+  }
+  const active = matched[0];
+  if (active) {
+    out.onDeviceModel = active.component;
+    if (active.asset) out.activeAsset = active.asset;
+    if (active.baseModel) out.baseModel = active.baseModel;
+    if (active.baseModelVersion) out.baseModelVersion = active.baseModelVersion;
+  }
+  return Object.keys(out).length ? out : undefined;
+}
+
 /** The newest version folder of an asset directory that holds files. */
 async function latestVersionWithFiles(dir: string): Promise<string | undefined> {
   const entries = await readdir(dir, { withFileTypes: true }).catch(() => []);

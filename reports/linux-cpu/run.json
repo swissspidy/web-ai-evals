@@ -22759,22 +22759,9 @@
         "crossOriginIsolated": true,
         "backend": {
           "kind": "translator",
-          "model": "v3Nano",
-          "modelVersion": "2025.08.14.1358 (component 2025.8.21.1028)",
           "details": {
             "sourceLanguage": "en",
-            "targetLanguage": "de",
-            "builtInComponents": {
-              "modelsManifest": "1.20261108.2",
-              "performanceClass": "8",
-              "vramMb": "0",
-              "modelCrashCount": "0",
-              "asset:nano_v3_cpu_component": "2025.8.21.1028",
-              "onDeviceModel": "2025.8.21.1028",
-              "activeAsset": "nano_v3_cpu_component",
-              "baseModel": "v3Nano",
-              "baseModelVersion": "2025.08.14.1358"
-            }
+            "targetLanguage": "de"
           }
         },
         "flags": [
@@ -62311,6 +62298,7 @@
   "notes": [
     "Google Chrome 158.0.8127.88 Stable (the latest release when run), CPU-only Linux VM (4 cores, 16 GB), force-cpu preset, full suites.",
     "Translator API: Translator.create() succeeds but every translate() call fails with \"UnknownError: Other generic failures occurred.\", also in a second run after the language pack had installed. Not yet reproduced elsewhere; on Chrome 154 the same VM type got chrF 0.854.",
-    "The Decisions API cells (and Gemini Nano on triage) come from a second run on the same VM type and Chrome version later that day, merged into this one."
+    "The Decisions API cells (and Gemini Nano on triage) come from a second run on the same VM type and Chrome version later that day, merged into this one.",
+    "Corrected after the run: chrome-translator no longer shows Gemini Nano’s v3Nano label (Chrome’s Translator API uses TranslateKit)."
   ]
 }

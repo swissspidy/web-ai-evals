@@ -75,6 +75,14 @@ describe('diffRuns', () => {
     (other.environment.backend.details!.builtInComponents as Record<string, string>).onDeviceModel = '2026.12.1.1';
     expect(diffRuns(r, run('b', [other]), { browsers: { before: 'chrome-gemma4', after: 'chrome-gemma4-mtp' } }).flags.join()).toContain('builtInComponents changed');
   });
+  it('flags prompt changes between runs', () => {
+    const a = cell('chrome', '154', 'v1', 1, 100);
+    a.task = { ...a.task, prompt: 'Old prompt: {{text}}' };
+    const b = cell('chrome', '154', 'v1', 1, 100);
+    b.task = { ...b.task, prompt: 'New prompt: {{text}}' };
+    const d = diffRuns(run('a', [a]), run('b', [b]));
+    expect(d.flags.join('\n')).toContain('task.prompt changed');
+  });
   it('reports no flags for identical runs', () => {
     const r = run('a', [cell('chrome', '154', 'v1', 1, 100)]);
     expect(diffRuns(r, r).flags).toEqual([]);
@@ -91,6 +99,43 @@ describe('rendering', () => {
     const diff = renderDiff(diffRuns(run('a', [cell('chrome', '154', 'v1', 1, 100)]), run('b', [cell('chrome', '154', 'v2', 1, 100)])));
     expect(diff).toContain('need attention');
     expect(renderMarkdown([run('a', [cell('chrome', '154', 'v1', 1, 100)])])).toContain('| nano |');
+  });
+
+  it('suppresses chunk-based tokens/s from tiny n in Markdown, HTML and diffs', () => {
+    const c = cell('chrome', '159', 'v1', 0.812, 4);
+    c.backend = { id: 'chrome-translator', kind: 'translator' };
+    c.results = [
+      ...Array.from({ length: 6 }, (_, i) => ({
+        exampleId: `e${i}`,
+        phase: 'warm' as const,
+        repeat: 1,
+        status: 'ok' as const,
+        output: 'ok',
+        attempts: 1,
+        timings: { totalMs: 5, ttftMs: 4, tokensPerSecond: 427.4, tokensPerSecondBasis: 'chunks' as const, tokenCountSource: 'chunks' as const, chunks: 2 },
+        scores: { accuracy: 1 },
+      })),
+      ...Array.from({ length: 194 }, (_, i) => ({
+        exampleId: `s${i}`,
+        phase: 'warm' as const,
+        repeat: 1,
+        status: 'ok' as const,
+        output: 'ok',
+        attempts: 1,
+        timings: { totalMs: 4, ttftMs: 4, chunks: 1 },
+        scores: { accuracy: 1 },
+      })),
+    ];
+    c.summary = {
+      ...c.summary,
+      total: 200,
+      ok: 200,
+      tokensPerSecond: { n: 6, mean: 427.4, p50: 427.4, p90: 427.4, p95: 427.4, min: 427.4, max: 427.4 },
+    };
+    expect(renderMarkdown([run('a', [c])])).not.toContain('427.4');
+    expect(renderReport([run('a', [c])])).not.toContain('427.4');
+    const d = diffRuns(run('a', [c]), run('b', [c]));
+    expect(d.cells[0].latency.find((l) => l.metric === 'tokensPerSecond.p50')?.before).toBeUndefined();
   });
 });
 
@@ -250,6 +295,76 @@ describe('builtInModelVersions', () => {
     await writeFile(path.join(lm, 'Local State'), JSON.stringify({ optimization_guide: { model_execution: { manifest_asset_ledger: { eee: { asset_id: 'gemma4_component', requested_version: '2026.11.3.1140' } } } } }));
     const found = await builtInModelVersions(lm);
     expect(found).toMatchObject({ onDeviceModel: '2026.6.3.1603', baseModel: 'gemma4', 'asset:gemma4_component': '2026.11.3.1140' });
+  });
+
+  it('tracks TranslateKit versions without picking up Gemini Nano', async () => {
+    const { mkdtemp, mkdir, writeFile } = await import('node:fs/promises');
+    const os = await import('node:os');
+    const path = await import('node:path');
+    const { translatorModelVersions } = await import('web-ai-evals');
+    const dir = await mkdtemp(path.join(os.tmpdir(), 'wae-translate-'));
+    await mkdir(path.join(dir, 'OptGuideOnDeviceModel', '2025.8.8.1141'), { recursive: true });
+    await writeFile(path.join(dir, 'OptGuideOnDeviceModel', '2025.8.8.1141', 'manifest.json'), JSON.stringify({ BaseModelSpec: { name: 'v3Nano', version: '2025.06.30.1229' } }));
+    // Without TranslateKit directories, returns undefined rather than falling back to v3Nano.
+    expect(await translatorModelVersions(dir)).toBeUndefined();
+    await mkdir(path.join(dir, 'TranslateKit', '2025.11.24.0'), { recursive: true });
+    await mkdir(path.join(dir, 'TranslateKitDeEn', '2024.10.8.1'), { recursive: true });
+    expect(await translatorModelVersions(dir)).toEqual({
+      translateKit: '2025.11.24.0',
+      baseModel: 'TranslateKit',
+      'pack:TranslateKitDeEn': '2024.10.8.1',
+    });
+  });
+
+  it('tracks DecisionModel versions for language-model and embedding backends separately', async () => {
+    const { mkdtemp, mkdir, writeFile } = await import('node:fs/promises');
+    const os = await import('node:os');
+    const path = await import('node:path');
+    const { decisionModelVersions } = await import('web-ai-evals');
+    const dir = await mkdtemp(path.join(os.tmpdir(), 'wae-decision-'));
+    await mkdir(path.join(dir, 'OptimizationGuideModelsManifest', '1.20261112.1'), { recursive: true });
+    await mkdir(path.join(dir, 'OptGuideOnDeviceModel', '2025.8.8.1141'), { recursive: true });
+    await writeFile(path.join(dir, 'OptGuideOnDeviceModel', '2025.8.8.1141', 'manifest.json'), JSON.stringify({ BaseModelSpec: { name: 'v3Nano', version: '2025.06.30.1229' } }));
+    await mkdir(path.join(dir, 'OptGuideManifestModel', 'emb1', '2026.9.1.100'), { recursive: true });
+    await writeFile(path.join(dir, 'OptGuideManifestModel', 'emb1', '2026.9.1.100', 'manifest.json'), JSON.stringify({ BaseModelSpec: { name: 'embedding-gemma-v1', version: '2026.08.01.0000' } }));
+    await writeFile(
+      path.join(dir, 'Local State'),
+      JSON.stringify({
+        optimization_guide: {
+          model_execution: {
+            manifest_asset_ledger: {
+              nano1: { asset_id: 'nano_v3_gpu_component', requested_version: '2025.8.8.1141' },
+              emb1: { asset_id: 'embedding_gemma_v1_component', requested_version: '2026.9.1.100' },
+            },
+          },
+        },
+      }),
+    );
+
+    // language-model backend delegates to the foundational on-device model.
+    expect(await decisionModelVersions(dir, { backend: 'language-model' })).toMatchObject({
+      baseModel: 'v3Nano',
+      onDeviceModel: '2025.8.8.1141',
+    });
+
+    // embedding-gemma-v1 tracks the embedding asset and modelsManifest, never v3Nano.
+    const emb = await decisionModelVersions(dir, { backend: 'embedding-gemma-v1' });
+    expect(emb).toMatchObject({
+      modelsManifest: '1.20261112.1',
+      baseModel: 'embedding-gemma-v1',
+      baseModelVersion: '2026.08.01.0000',
+      onDeviceModel: '2026.9.1.100',
+      activeAsset: 'embedding_gemma_v1_component',
+    });
+    expect(emb?.['asset:nano_v3_gpu_component']).toBeUndefined();
+
+    // Without an embedding entry in the ledger, still never falls back to v3Nano.
+    const noEmb = await mkdtemp(path.join(os.tmpdir(), 'wae-decision-noemb-'));
+    await mkdir(path.join(noEmb, 'OptimizationGuideModelsManifest', '1.20261112.1'), { recursive: true });
+    await mkdir(path.join(noEmb, 'OptGuideOnDeviceModel', '2025.8.8.1141'), { recursive: true });
+    await writeFile(path.join(noEmb, 'OptGuideOnDeviceModel', '2025.8.8.1141', 'manifest.json'), JSON.stringify({ BaseModelSpec: { name: 'v3Nano', version: '2025.06.30.1229' } }));
+    const minimal = await decisionModelVersions(noEmb, { backend: 'embedding-gemma-v1' });
+    expect(minimal).toEqual({ modelsManifest: '1.20261112.1' });
   });
 });
 

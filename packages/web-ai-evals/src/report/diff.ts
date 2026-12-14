@@ -1,4 +1,5 @@
 import type { CellResult, RunFile } from '../core/index.js';
+import { cellTokensPerSecond } from './format.js';
 
 export interface FieldChange {
   field: string;
@@ -57,7 +58,7 @@ export interface DiffOptions {
   browsers?: { before: string; after: string };
   /**
    * Flag environment changes to these fields. Default: model, model version, built-in
-   * components and dataset hash. Browser version changes are recorded but not flagged.
+   * components, dataset hash and prompt. Browser version changes are recorded but not flagged.
    */
   flagFields?: string[];
 }
@@ -72,6 +73,7 @@ const ENV_FIELDS: Array<[string, (c: CellResult) => unknown]> = [
   ['gpu', (c) => [c.environment.gpu?.vendor, c.environment.gpu?.architecture, c.environment.gpu?.description].filter(Boolean).join(' ') || undefined],
   ['os', (c) => `${c.environment.os.platform} ${c.environment.os.release}`],
   ['dataset.sha256', (c) => c.dataset.sha256],
+  ['task.prompt', (c) => c.task.prompt],
   ['flags', (c) => c.environment.flags.join(' ')],
 ];
 
@@ -83,7 +85,7 @@ function modelComponents(components: unknown): unknown {
   return Object.fromEntries(Object.entries(components as Record<string, unknown>).filter(([k]) => !DEVICE_STATE_KEYS.has(k)));
 }
 
-const DEFAULT_FLAG_FIELDS = ['backend.modelVersion', 'backend.model', 'backend.builtInComponents', 'dataset.sha256'];
+const DEFAULT_FLAG_FIELDS = ['backend.modelVersion', 'backend.model', 'backend.builtInComponents', 'dataset.sha256', 'task.prompt'];
 
 function cellKey(c: CellResult, includeBrowser: boolean): string {
   return includeBrowser ? `${c.dataset.id}/${c.backend.id}/${c.environment.browser.id}` : `${c.dataset.id}/${c.backend.id}`;
@@ -167,7 +169,8 @@ function diffCell(
 
   const latency: LatencyDelta[] = [];
   const lat = (c: CellResult, m: LatencyDelta['metric']) => {
-    const [field] = m.split('.') as ['ttftMs' | 'totalMs' | 'tokensPerSecond'];
+    if (m === 'tokensPerSecond.p50') return cellTokensPerSecond(c);
+    const [field] = m.split('.') as ['ttftMs' | 'totalMs'];
     return c.summary[field]?.p50;
   };
   for (const metric of ['ttftMs.p50', 'totalMs.p50', 'tokensPerSecond.p50'] as const) {

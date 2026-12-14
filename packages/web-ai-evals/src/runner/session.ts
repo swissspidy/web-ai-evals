@@ -14,7 +14,7 @@ import type {
 import type { Page } from 'playwright';
 import { launchBrowser, type LaunchedBrowser } from './browsers.js';
 import { DEFAULT_PORT, type BrowserConfig } from './config.js';
-import { builtInModelVersions, dirBytes, hostInfo } from './host.js';
+import { builtInModelVersions, decisionModelVersions, dirBytes, hostInfo, translatorModelVersions } from './host.js';
 import { startRuntimeServer, type RuntimeServer } from './server.js';
 
 export interface SessionOptions {
@@ -70,7 +70,10 @@ const MAX_INSTALL_RETRIES = 20;
 
 const BACKEND_DEAD = /device (was )?lost|disposed|Instance reference no longer exists|session.*destroyed|crashed/i;
 
-const BUILT_IN_KINDS = new Set(['prompt-api', 'summarizer', 'writer', 'rewriter', 'translator']);
+/** Built-in AI APIs backed by the browser's foundational on-device language model. */
+const BUILT_IN_KINDS = new Set(['prompt-api', 'summarizer', 'writer', 'rewriter']);
+/** Built-in AI APIs that download model components into the profile directory on disk. */
+const PROFILE_MODEL_KINDS = new Set([...BUILT_IN_KINDS, 'translator', 'decision']);
 
 /**
  * One browser with the page runtime loaded. This is the programmatic API for
@@ -205,7 +208,7 @@ export class BrowserSession implements EvalSession {
           const check = async () => {
             // Built-in AI only reports progress at 0 and 1, so growth of the profile on disk
             // counts as progress while a model component downloads.
-            if (BUILT_IN_KINDS.has(spec.kind) && Date.now() - lastDiskCheck > 30_000) {
+            if (PROFILE_MODEL_KINDS.has(spec.kind) && Date.now() - lastDiskCheck > 30_000) {
               lastDiskCheck = Date.now();
               const bytes = await dirBytes(this.browser.profileDir);
               if (lastBytes >= 0 && bytes !== lastBytes) lastProgress = Date.now();
@@ -296,7 +299,13 @@ export class BrowserSession implements EvalSession {
     const host = hostInfo();
     const cfg = this.options.browser;
     const preferGemma4 = this.browser.flags.some((f) => f.includes('AIApiFoundationalModel:model_version/v4'));
-    const builtIn = BUILT_IN_KINDS.has(spec.kind) ? await builtInModelVersions(this.browser.profileDir, { preferGemma4 }) : undefined;
+    const builtIn = BUILT_IN_KINDS.has(spec.kind)
+      ? await builtInModelVersions(this.browser.profileDir, { preferGemma4 })
+      : spec.kind === 'decision'
+        ? await decisionModelVersions(this.browser.profileDir, { backend: spec.options?.backend as string | undefined, preferGemma4 })
+        : spec.kind === 'translator'
+          ? await translatorModelVersions(this.browser.profileDir)
+          : undefined;
     // The product's own brand (Edge reports its version next to the Chromium it's built on), then Chromium.
     const brands = (env.fullVersionList ?? []).filter((b) => !/Not/.test(b.brand));
     const brand = brands.find((b) => /Microsoft Edge|Google Chrome/.test(b.brand)) ?? brands.find((b) => /Chromium/.test(b.brand));
@@ -319,7 +328,11 @@ export class BrowserSession implements EvalSession {
       backend: {
         kind: spec.kind,
         model: model?.model ?? spec.model ?? builtIn?.baseModel,
-        modelVersion: model?.modelVersion ?? (builtIn?.baseModelVersion ? `${builtIn.baseModelVersion} (component ${builtIn.onDeviceModel})` : builtIn?.onDeviceModel),
+        modelVersion:
+          model?.modelVersion ??
+          (builtIn?.baseModelVersion
+            ? `${builtIn.baseModelVersion} (component ${builtIn.onDeviceModel})`
+            : (builtIn?.onDeviceModel ?? builtIn?.translateKit)),
         dtype: model?.dtype ?? spec.dtype,
         device: model?.device ?? spec.device,
         details: { ...model?.details, ...(builtIn ? { builtInComponents: builtIn } : {}) },

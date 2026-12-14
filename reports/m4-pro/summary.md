@@ -6,6 +6,10 @@
 
 > qwen3-1.7b-tjs-webgpu has no results: with the q4 weights the model file (2.15 GB) is over the 2 GB a browser can load in one buffer, and with q4f16 (one 1.43 GB file) ONNX Runtime Web runs out of its 32-bit Wasm memory (4 GB) creating the session (std::bad_alloc). The same weights run natively (qwen3-1.7b-native), and Qwen3 1.7B runs in the page on WebLLM (qwen3-1.7b-webllm).
 
+> Corrected after the run: chrome-translator no longer shows Gemini Nano’s v3Nano label (Chrome’s Translator API uses TranslateKit) or the 427.4 tokens/s figure derived from 6 two-chunk outputs out of 200.
+
+> Triage prompt note: phi-4-mini and qwen3-1.7b-native ran on 2026-12-01 with the updated decide prompt, while the 2026-11-30 triage cells (including qwen3-1.7b-webllm at 0.239 and qwen3-0.6b at 0.000) used the earlier prompt. Re-run `scripts/run-mac-benchmarks.sh --suites triage` on the M4 Pro so every triage backend runs the same prompt.
+
 ## sentiment
 
 | Backend | Model | Browser | Status | accuracy | TTFT p50 | Latency p50 | Tokens/s p50 |
@@ -85,7 +89,7 @@
 | Backend | Model | Browser | Status | chrF | TTFT p50 | Latency p50 | Tokens/s p50 |
 |---|---|---|---|---:|---:|---:|---:|
 | gemini-nano | v3Nano | chrome 159.0.8154.34 | ok | 0.820 | 187 ms | 430 ms | 47.9 |
-| chrome-translator | v3Nano | chrome 159.0.8154.34 | ok | 0.812 | 4 ms | 4 ms | 427.4 |
+| chrome-translator | Google Chrome built-in | chrome 159.0.8154.34 | ok | 0.812 | 4 ms | 4 ms | — |
 | gemma4-e2b-webllm | gemma-4-E2B-it-q4f16_1-MLC · q4f16_1 | chrome 159.0.8154.34 | ok | 0.716 | 92 ms | 414 ms | 37.6 |
 | qwen3-1.7b-webllm | Qwen3-1.7B-q4f16_1-MLC · q4f16_1 | chrome 159.0.8154.34 | ok | 0.606 | 53 ms | 226 ms | 87.1 |
 | qwen3-1.7b-tjs-webgpu | onnx-community/Qwen3-1.7B-ONNX · q4f16 · webgpu | chrome 159.0.8154.34 | load error | 0.000 | — | — | — |
