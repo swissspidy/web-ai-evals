@@ -75,13 +75,18 @@ describe('diffRuns', () => {
     (other.environment.backend.details!.builtInComponents as Record<string, string>).onDeviceModel = '2026.12.1.1';
     expect(diffRuns(r, run('b', [other]), { browsers: { before: 'chrome-gemma4', after: 'chrome-gemma4-mtp' } }).flags.join()).toContain('builtInComponents changed');
   });
-  it('flags prompt changes between runs', () => {
+  it('flags prompt changes between runs by hash without publishing raw prompt text', async () => {
     const a = cell('chrome', '154', 'v1', 1, 100);
-    a.task = { ...a.task, prompt: 'Old prompt: {{text}}' };
+    a.task = { ...a.task, prompt: 'SECRET_OLD_PROMPT: {{text}}' };
     const b = cell('chrome', '154', 'v1', 1, 100);
-    b.task = { ...b.task, prompt: 'New prompt: {{text}}' };
+    b.task = { ...b.task, prompt: 'SECRET_NEW_PROMPT: {{text}}' };
     const d = diffRuns(run('a', [a]), run('b', [b]));
-    expect(d.flags.join('\n')).toContain('task.prompt changed');
+    expect(d.flags.join('\n')).toMatch(/task\.prompt changed: sha256:[0-9a-f]{12} → sha256:[0-9a-f]{12}/);
+    const { renderDiffMarkdown } = await import('web-ai-evals/report');
+    for (const rendered of [d.flags.join('\n'), renderDiff(d), renderDiffMarkdown(d)]) {
+      expect(rendered).not.toContain('SECRET_OLD_PROMPT');
+      expect(rendered).not.toContain('SECRET_NEW_PROMPT');
+    }
   });
   it('reports no flags for identical runs', () => {
     const r = run('a', [cell('chrome', '154', 'v1', 1, 100)]);
@@ -365,6 +370,40 @@ describe('builtInModelVersions', () => {
     await writeFile(path.join(noEmb, 'OptGuideOnDeviceModel', '2025.8.8.1141', 'manifest.json'), JSON.stringify({ BaseModelSpec: { name: 'v3Nano', version: '2025.06.30.1229' } }));
     const minimal = await decisionModelVersions(noEmb, { backend: 'embedding-gemma-v1' });
     expect(minimal).toEqual({ modelsManifest: '1.20261112.1' });
+
+    // An uninstalled ledger entry (no files on disk) is recorded under asset: only, never as onDeviceModel.
+    const uninstalled = await mkdtemp(path.join(os.tmpdir(), 'wae-decision-uninstalled-'));
+    await writeFile(
+      path.join(uninstalled, 'Local State'),
+      JSON.stringify({
+        optimization_guide: {
+          model_execution: {
+            manifest_asset_ledger: {
+              emb1: { asset_id: 'embedding_gemma_v1_component', requested_version: '2026.9.1.100' },
+            },
+          },
+        },
+      }),
+    );
+    const notOnDisk = await decisionModelVersions(uninstalled, { backend: 'embedding-gemma-v1' });
+    expect(notOnDisk).toEqual({ 'asset:embedding_gemma_v1_component': '2026.9.1.100' });
+    expect(notOnDisk?.onDeviceModel).toBeUndefined();
+
+    // Multiple installed embedding assets without a matching backend stay ambiguous (installedModels only).
+    await mkdir(path.join(dir, 'OptGuideManifestModel', 'emb2', '2026.10.1.200'), { recursive: true });
+    await writeFile(path.join(dir, 'OptGuideManifestModel', 'emb2', '2026.10.1.200', 'manifest.json'), JSON.stringify({ BaseModelSpec: { name: 'embedding-gemma-v2', version: '2026.09.01.0000' } }));
+    const ls = JSON.parse(await (await import('node:fs/promises')).readFile(path.join(dir, 'Local State'), 'utf8'));
+    ls.optimization_guide.model_execution.manifest_asset_ledger.emb2 = { asset_id: 'embedding_gemma_v2_component', requested_version: '2026.10.1.200' };
+    await writeFile(path.join(dir, 'Local State'), JSON.stringify(ls));
+    const ambiguous = await decisionModelVersions(dir);
+    expect(ambiguous?.onDeviceModel).toBeUndefined();
+    expect(ambiguous?.installedModels).toContain('embedding-gemma-v1@2026.9.1.100');
+    expect(ambiguous?.installedModels).toContain('embedding-gemma-v2@2026.10.1.200');
+    // Naming the backend disambiguates back to the matching asset.
+    expect(await decisionModelVersions(dir, { backend: 'embedding-gemma-v2' })).toMatchObject({
+      onDeviceModel: '2026.10.1.200',
+      activeAsset: 'embedding_gemma_v2_component',
+    });
   });
 });
 

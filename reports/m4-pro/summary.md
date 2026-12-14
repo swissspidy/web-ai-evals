@@ -89,7 +89,7 @@
 | Backend | Model | Browser | Status | chrF | TTFT p50 | Latency p50 | Tokens/s p50 |
 |---|---|---|---|---:|---:|---:|---:|
 | gemini-nano | v3Nano | chrome 159.0.8154.34 | ok | 0.820 | 187 ms | 430 ms | 47.9 |
-| chrome-translator | Google Chrome built-in | chrome 159.0.8154.34 | ok | 0.812 | 4 ms | 4 ms | — |
+| chrome-translator | TranslateKit | chrome 159.0.8154.34 | ok | 0.812 | 4 ms | 4 ms | — |
 | gemma4-e2b-webllm | gemma-4-E2B-it-q4f16_1-MLC · q4f16_1 | chrome 159.0.8154.34 | ok | 0.716 | 92 ms | 414 ms | 37.6 |
 | qwen3-1.7b-webllm | Qwen3-1.7B-q4f16_1-MLC · q4f16_1 | chrome 159.0.8154.34 | ok | 0.606 | 53 ms | 226 ms | 87.1 |
 | qwen3-1.7b-tjs-webgpu | onnx-community/Qwen3-1.7B-ONNX · q4f16 · webgpu | chrome 159.0.8154.34 | load error | 0.000 | — | — | — |

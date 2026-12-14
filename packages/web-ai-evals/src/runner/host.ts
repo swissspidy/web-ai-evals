@@ -182,11 +182,12 @@ export async function decisionModelVersions(
       /* ignore */
     }
   }
-  const backendNeedle = options.backend?.toLowerCase().replace(/[^a-z0-9]+/g, '');
-  const matchesDecision = (id: string) =>
-    /embedding|decision/i.test(id) || (!!backendNeedle && id.toLowerCase().replace(/[^a-z0-9]+/g, '').includes(backendNeedle));
+  const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '');
+  const backendNeedle = options.backend ? norm(options.backend) : undefined;
+  const matchesBackend = (id: string) => !!backendNeedle && norm(id).includes(backendNeedle);
+  const matchesDecision = (id: string) => /embedding|decision/i.test(id) || matchesBackend(id);
 
-  const matched: InstalledModel[] = [];
+  const installed: InstalledModel[] = [];
   for (const [hash, entry] of Object.entries(ledger)) {
     if (!entry.asset_id || !matchesDecision(entry.asset_id)) continue;
     out[`asset:${entry.asset_id}`] = entry.requested_version ?? '';
@@ -203,20 +204,26 @@ export async function decisionModelVersions(
         if (m.baseModel) found = latest;
       }
     }
+    // Only count assets whose files are actually present on disk.
     if (m.baseModel) {
-      matched.push({ component: found, asset: entry.asset_id, ...m });
+      installed.push({ component: found, asset: entry.asset_id, ...m });
     } else {
       const withFiles = (await hasFiles(path.join(dir, version))) ? version : await latestVersionWithFiles(dir);
-      if (withFiles) matched.push({ component: withFiles, asset: entry.asset_id, baseModel: entry.asset_id.replace(/_component$/, '') });
-      else if (entry.requested_version) matched.push({ component: entry.requested_version, asset: entry.asset_id, baseModel: entry.asset_id.replace(/_component$/, '') });
+      if (withFiles) installed.push({ component: withFiles, asset: entry.asset_id, baseModel: entry.asset_id.replace(/_component$/, '') });
     }
   }
-  const active = matched[0];
+  const byBackend = backendNeedle
+    ? installed.filter((m) => (m.asset ? matchesBackend(m.asset) : false) || (m.baseModel ? matchesBackend(m.baseModel) : false))
+    : installed;
+  const active = byBackend.length === 1 ? byBackend[0] : undefined;
   if (active) {
     out.onDeviceModel = active.component;
     if (active.asset) out.activeAsset = active.asset;
     if (active.baseModel) out.baseModel = active.baseModel;
     if (active.baseModelVersion) out.baseModelVersion = active.baseModelVersion;
+  }
+  if (installed.length > 1 || (installed.length === 1 && installed[0] !== active)) {
+    out.installedModels = installed.map((m) => `${m.baseModel ?? '?'}@${m.component}`).join(', ');
   }
   return Object.keys(out).length ? out : undefined;
 }

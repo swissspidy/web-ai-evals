@@ -118,6 +118,19 @@ describe('session load retries (mock backend)', () => {
       expect(decEmbEnv.backend.model).toBe('DecisionModel (embedding-gemma-v1)');
       expect(decEmbEnv.backend.modelVersion).toBeUndefined();
       expect(decEmbEnv.backend.details?.builtInComponents).toEqual({ modelsManifest: '1.20261112.1' });
+
+      // options.create.devTrialBackend overrides options.backend (matching decision adapter schemaFor).
+      const decCreateLm = await session.environment(
+        { id: 'decisions-create-lm', kind: 'decision', options: { create: { devTrialBackend: 'language-model' } } },
+        { model: 'DecisionModel (language-model)' },
+      );
+      expect(decCreateLm.backend.modelVersion).toBe('2025.06.30.1229 (component 2025.8.8.1141)');
+      const decCreateEmb = await session.environment(
+        { id: 'decisions-create-emb', kind: 'decision', options: { backend: 'language-model', create: { devTrialBackend: 'embedding-gemma-v1' } } },
+        { model: 'DecisionModel (embedding-gemma-v1)' },
+      );
+      expect(decCreateEmb.backend.modelVersion).toBeUndefined();
+      expect(decCreateEmb.backend.details?.builtInComponents).toEqual({ modelsManifest: '1.20261112.1' });
     } finally {
       await session.close();
     }

@@ -228,6 +228,13 @@ export async function runEvals(input: EvalConfig | ResolvedConfig, options: RunE
   const ran = new Set<string>();
   const record = (cell: CellResult) => {
     const i = run.cells.findIndex((c) => c.key === cell.key);
+    // Under --retry, keep a previously usable measurement if the retry produced none
+    // (e.g. a transient load failure on a stale cell), so good data is not overwritten.
+    if (i >= 0 && retry === 'failed' && !cellFailed(run.cells[i]) && cellFailed(cell)) {
+      log(`warning: keeping previous result for ${cell.key} (retry produced no ok examples: ${cell.load.error ?? cell.load.status})`);
+      ran.add(cell.key);
+      return;
+    }
     if (i >= 0) run.cells[i] = cell;
     else run.cells.push(cell);
     ran.add(cell.key);

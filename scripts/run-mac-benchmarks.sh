@@ -264,6 +264,21 @@ rm -f "$PREVIOUS"
 
 # --- 4. Reports and commit --------------------------------------------------
 
+# Drop the one-off triage prompt-drift note once every triage cell shares one recorded prompt.
+node -e '
+const fs = require("fs");
+const file = process.argv[1];
+const run = JSON.parse(fs.readFileSync(file, "utf8"));
+if (Array.isArray(run.notes) && run.notes.some((n) => n.startsWith("Triage prompt note:"))) {
+  const triage = (run.cells ?? []).filter((c) => c.dataset?.id === "triage");
+  const allRecorded = triage.length > 0 && triage.every((c) => typeof c.task?.prompt === "string" && c.task.prompt.length > 0);
+  if (allRecorded && new Set(triage.map((c) => c.task.prompt)).size === 1) {
+    run.notes = run.notes.filter((n) => !n.startsWith("Triage prompt note:"));
+    fs.writeFileSync(file, JSON.stringify(run, null, 2));
+  }
+}
+' "$RUN_FILE"
+
 say "Building the report"
 TITLE="Built-in AI vs in-page models ($(sysctl -n machdep.cpu.brand_string 2>/dev/null || echo Mac))"
 pnpm -s wae report "$OUT/run.json" --out "$OUT/index.html" --title "$TITLE"

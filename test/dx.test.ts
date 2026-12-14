@@ -475,6 +475,16 @@ describe('amending a run', () => {
     expect(logs3.join('\n')).toMatch(/sentiment\/a\/node: the prompt changed/);
     expect(logs3.join('\n')).toMatch(/sentiment\/b\/node: the prompt was not recorded/);
 
+    // --retry preserves a previously usable stale cell if the retry fails to load.
+    const failingRetryLogs: string[] = [];
+    const preserved = await runEvals(
+      { ...base, backends: [backend.mock({ id: 'a', runtime: 'node' as const, options: { unavailable: true } }), base.backends[1]] },
+      { log: (m) => failingRetryLogs.push(m), resume: { run: structuredClone(oldPromptRun), file: first.file, retry: 'failed' } },
+    );
+    expect(preserved.run.cells[0].load.status).toBe('ok');
+    expect(preserved.run.cells[0].results).toEqual(oldPromptRun.cells[0].results);
+    expect(failingRetryLogs.join('\n')).toMatch(/keeping previous result for sentiment\/a\/node/);
+
     // --retry re-runs both stale cells and stamps the current prompt back in.
     const refreshed = await runEvals(base, { log: () => {}, resume: { run: oldPromptRun, file: first.file, retry: 'failed' } });
     expect(refreshed.run.cells.map((c) => c.task.prompt)).toEqual([DEFAULT_PROMPTS.classify, DEFAULT_PROMPTS.classify]);

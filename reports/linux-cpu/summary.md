@@ -34,7 +34,7 @@
 | Backend | Model | Browser | Status | chrF | TTFT p50 | Latency p50 | Tokens/s p50 |
 |---|---|---|---|---:|---:|---:|---:|
 | gemini-nano | v3Nano | chrome 158.0.8127.88 | ok | 0.772 | 1.03 s | 2.18 s | 15.6 |
-| chrome-translator | Google Chrome built-in | chrome 158.0.8127.88 | 0/200 ok | 0.000 | — | — | — |
+| chrome-translator | TranslateKit | chrome 158.0.8127.88 | 0/200 ok | 0.000 | — | — | — |
 
 ## triage
 

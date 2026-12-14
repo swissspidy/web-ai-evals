@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import type { CellResult, RunFile } from '../core/index.js';
 import { cellTokensPerSecond } from './format.js';
 
@@ -58,10 +59,14 @@ export interface DiffOptions {
   browsers?: { before: string; after: string };
   /**
    * Flag environment changes to these fields. Default: model, model version, built-in
-   * components, dataset hash and prompt. Browser version changes are recorded but not flagged.
+   * components, dataset hash and prompt hash. Browser version changes are recorded but not flagged.
    */
   flagFields?: string[];
 }
+
+/** Short SHA-256 fingerprint of a prompt template so diffs flag changes without publishing raw prompt text. */
+const promptDigest = (prompt: string | undefined): string | undefined =>
+  prompt === undefined ? undefined : `sha256:${createHash('sha256').update(prompt).digest('hex').slice(0, 12)}`;
 
 const ENV_FIELDS: Array<[string, (c: CellResult) => unknown]> = [
   ['browser.version', (c) => c.environment.browser.version],
@@ -73,7 +78,7 @@ const ENV_FIELDS: Array<[string, (c: CellResult) => unknown]> = [
   ['gpu', (c) => [c.environment.gpu?.vendor, c.environment.gpu?.architecture, c.environment.gpu?.description].filter(Boolean).join(' ') || undefined],
   ['os', (c) => `${c.environment.os.platform} ${c.environment.os.release}`],
   ['dataset.sha256', (c) => c.dataset.sha256],
-  ['task.prompt', (c) => c.task.prompt],
+  ['task.prompt', (c) => promptDigest(c.task.prompt)],
   ['flags', (c) => c.environment.flags.join(' ')],
 ];
 

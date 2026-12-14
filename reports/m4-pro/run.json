@@ -98147,7 +98147,8 @@
           "details": {
             "sourceLanguage": "en",
             "targetLanguage": "de"
-          }
+          },
+          "model": "TranslateKit"
         },
         "flags": [
           "--disable-features=AvoidUnnecessaryBeforeUnloadCheckSync,DestroyProfileOnBrowserClose,DialMediaRouteProvider,GlobalMediaControls,MediaRouter,LensOverlay,msForceBrowserSignIn",

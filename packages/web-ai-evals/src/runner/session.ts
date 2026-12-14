@@ -200,20 +200,24 @@ export class BrowserSession implements EvalSession {
       await this.page.evaluate(([s, t]) => window.__wae.armLoad(s, t), [spec, task] as const);
       await this.page.click('#wae-activate');
       let timer: NodeJS.Timeout | undefined;
+      let settled = false;
       report = await Promise.race([
         this.page.evaluate(() => window.__wae.awaitLoad()),
         new Promise<PageLoadReport>((resolve) => {
           let lastBytes = -1;
           let lastDiskCheck = 0;
           const check = async () => {
+            if (settled) return;
             // Built-in AI only reports progress at 0 and 1, so growth of the profile on disk
             // counts as progress while a model component downloads.
             if (PROFILE_MODEL_KINDS.has(spec.kind) && Date.now() - lastDiskCheck > 30_000) {
               lastDiskCheck = Date.now();
               const bytes = await dirBytes(this.browser.profileDir);
+              if (settled) return;
               if (lastBytes >= 0 && bytes !== lastBytes) lastProgress = Date.now();
               lastBytes = bytes;
             }
+            if (settled) return;
             if (Date.now() > deadline) return resolve({ status: 'timeout', error: `load timed out after ${timeoutMs} ms` });
             // A create() call issued before the browser has fetched its model manifest can hang
             // without progress events; reloading the page and calling it again recovers.
@@ -222,7 +226,10 @@ export class BrowserSession implements EvalSession {
           };
           timer = setTimeout(() => void check(), 1000);
         }),
-      ]).finally(() => clearTimeout(timer));
+      ]).finally(() => {
+        settled = true;
+        clearTimeout(timer);
+      });
       this.progressHandler = inner;
       // On first use, Translator.create() fails immediately while Chrome is still installing the
       // TranslateKit runtime and the language pack, instead of waiting for them. Retry (with a
@@ -299,10 +306,13 @@ export class BrowserSession implements EvalSession {
     const host = hostInfo();
     const cfg = this.options.browser;
     const preferGemma4 = this.browser.flags.some((f) => f.includes('AIApiFoundationalModel:model_version/v4'));
+    const createOpts = spec.options?.create as Record<string, unknown> | undefined;
+    const rawDecisionBackend = createOpts && 'devTrialBackend' in createOpts ? createOpts.devTrialBackend : spec.options?.backend;
+    const decisionBackend = typeof rawDecisionBackend === 'string' && rawDecisionBackend ? rawDecisionBackend : undefined;
     const builtIn = BUILT_IN_KINDS.has(spec.kind)
       ? await builtInModelVersions(this.browser.profileDir, { preferGemma4 })
       : spec.kind === 'decision'
-        ? await decisionModelVersions(this.browser.profileDir, { backend: spec.options?.backend as string | undefined, preferGemma4 })
+        ? await decisionModelVersions(this.browser.profileDir, { backend: decisionBackend, preferGemma4 })
         : spec.kind === 'translator'
           ? await translatorModelVersions(this.browser.profileDir)
           : undefined;
