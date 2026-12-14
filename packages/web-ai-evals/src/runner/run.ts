@@ -225,19 +225,35 @@ export async function runEvals(input: EvalConfig | ResolvedConfig, options: RunE
     for (const [key, why] of stale) log(`running ${key} again: ${why}`);
   }
   const done = new Set(run.cells.map((c) => c.key).filter((k) => !redo.has(k)));
+  const keptNotePrefix = (key: string) => `kept previous result for ${key} (`;
+  const clearKeptNote = (key: string) => {
+    const prefix = keptNotePrefix(key);
+    if (!run.notes?.some((n) => n.startsWith(prefix))) return;
+    const next = run.notes.filter((n) => !n.startsWith(prefix));
+    run.notes = next.length ? next : undefined;
+  };
+  for (const c of run.cells) {
+    if (cellSelected(c, filter) && !stale.has(c.key) && !cellFailed(c)) clearKeptNote(c.key);
+  }
   const ran = new Set<string>();
-  const record = (cell: CellResult) => {
+  const record = (cell: CellResult): CellResult => {
     const i = run.cells.findIndex((c) => c.key === cell.key);
     // Under --retry, keep a previously usable measurement if the retry produced none
     // (e.g. a transient load failure on a stale cell), so good data is not overwritten.
     if (i >= 0 && retry === 'failed' && !cellFailed(run.cells[i]) && cellFailed(cell)) {
-      log(`warning: keeping previous result for ${cell.key} (retry produced no ok examples: ${cell.load.error ?? cell.load.status})`);
+      const detail = (cell.load.error ?? cell.load.status).split('\n')[0];
+      const note = `${keptNotePrefix(cell.key)}retry produced no ok examples: ${detail})`;
+      log(`warning: ${note}`);
+      clearKeptNote(cell.key);
+      run.notes = [...(run.notes ?? []), note];
       ran.add(cell.key);
-      return;
+      return run.cells[i];
     }
+    clearKeptNote(cell.key);
     if (i >= 0) run.cells[i] = cell;
     else run.cells.push(cell);
     ran.add(cell.key);
+    return cell;
   };
   if (options.resume) log(`resuming ${run.runId}: ${done.size} cells kept${redo.size ? `, ${redo.size} to run again` : ''}`);
   await mkdir(config.run.outDir, { recursive: true });
@@ -345,9 +361,9 @@ export async function runEvals(input: EvalConfig | ResolvedConfig, options: RunE
               }
             }
             if (!cell) continue;
-            record(cell);
+            const recorded = record(cell);
             await save();
-            options.onCell?.(cell, run);
+            options.onCell?.(recorded, run);
           }
         }
       } finally {
@@ -368,9 +384,9 @@ export async function runEvals(input: EvalConfig | ResolvedConfig, options: RunE
               log(`cell failed: ${(err as Error).message.split('\n')[0]}`);
             }
             if (!cell) continue;
-            record(cell);
+            const recorded = record(cell);
             await save();
-            options.onCell?.(cell, run);
+            options.onCell?.(recorded, run);
           }
         }
       } finally {

@@ -261,6 +261,8 @@ fi
 [ "$RESULTS" -ef "$RUN_FILE" ] || mv "$RESULTS" "$RUN_FILE"
 rm -f "$PREVIOUS"
 [ "$STATUS" = 4 ] && warn "a browser failed to launch, so its rows are missing (see the warnings at the end of $OUT/run.log). Fix it and add them with: $(again)"
+KEPT=$(node -p '(JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")).notes ?? []).filter((n) => n.startsWith("kept previous result for ")).length' "$RUN_FILE")
+[ "$KEPT" != 0 ] && warn "$KEPT cell(s) kept previous results because their retry failed (recorded in $RUN_FILE notes). Retry them with: $(again)"
 
 # --- 4. Reports and commit --------------------------------------------------
 
@@ -272,8 +274,10 @@ const run = JSON.parse(fs.readFileSync(file, "utf8"));
 if (Array.isArray(run.notes) && run.notes.some((n) => n.startsWith("Triage prompt note:"))) {
   const triage = (run.cells ?? []).filter((c) => c.dataset?.id === "triage");
   const allRecorded = triage.length > 0 && triage.every((c) => typeof c.task?.prompt === "string" && c.task.prompt.length > 0);
-  if (allRecorded && new Set(triage.map((c) => c.task.prompt)).size === 1) {
+  const noKeptTriage = !run.notes.some((n) => n.startsWith("kept previous result for triage/"));
+  if (allRecorded && noKeptTriage && new Set(triage.map((c) => c.task.prompt)).size === 1) {
     run.notes = run.notes.filter((n) => !n.startsWith("Triage prompt note:"));
+    if (run.notes.length === 0) delete run.notes;
     fs.writeFileSync(file, JSON.stringify(run, null, 2));
   }
 }

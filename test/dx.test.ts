@@ -475,19 +475,41 @@ describe('amending a run', () => {
     expect(logs3.join('\n')).toMatch(/sentiment\/a\/node: the prompt changed/);
     expect(logs3.join('\n')).toMatch(/sentiment\/b\/node: the prompt was not recorded/);
 
-    // --retry preserves a previously usable stale cell if the retry fails to load.
+    // --retry preserves a previously usable stale cell if the retry fails to load,
+    // passes the retained cell to onCell, and records a carried-forward warning in run.notes.
     const failingRetryLogs: string[] = [];
+    const seenOnFailedRetry: string[] = [];
+    const failedRetryStatuses: Record<string, string> = {};
     const preserved = await runEvals(
       { ...base, backends: [backend.mock({ id: 'a', runtime: 'node' as const, options: { unavailable: true } }), base.backends[1]] },
-      { log: (m) => failingRetryLogs.push(m), resume: { run: structuredClone(oldPromptRun), file: first.file, retry: 'failed' } },
+      {
+        log: (m) => failingRetryLogs.push(m),
+        onCell: (c) => {
+          seenOnFailedRetry.push(c.key);
+          failedRetryStatuses[c.key] = c.load.status;
+        },
+        resume: { run: structuredClone(oldPromptRun), file: first.file, retry: 'failed' },
+      },
     );
     expect(preserved.run.cells[0].load.status).toBe('ok');
     expect(preserved.run.cells[0].results).toEqual(oldPromptRun.cells[0].results);
-    expect(failingRetryLogs.join('\n')).toMatch(/keeping previous result for sentiment\/a\/node/);
+    expect(preserved.run.cells[1].task.prompt).toBe(DEFAULT_PROMPTS.classify);
+    expect(seenOnFailedRetry).toEqual(['sentiment/a/node', 'sentiment/b/node']);
+    expect(failedRetryStatuses).toEqual({ 'sentiment/a/node': 'ok', 'sentiment/b/node': 'ok' });
+    expect(failingRetryLogs.join('\n')).toMatch(/kept previous result for sentiment\/a\/node/);
+    expect(preserved.run.notes).toEqual([expect.stringMatching(/^kept previous result for sentiment\/a\/node \(retry produced no ok examples:/)]);
 
-    // --retry re-runs both stale cells and stamps the current prompt back in.
-    const refreshed = await runEvals(base, { log: () => {}, resume: { run: oldPromptRun, file: first.file, retry: 'failed' } });
+    // A subsequent successful --retry replaces the stale cell, passes the replacement to onCell,
+    // stamps the current prompt back in, and clears the carried-forward note.
+    const seenOnSuccess: Array<{ key: string; prompt?: string }> = [];
+    const refreshed = await runEvals(base, {
+      log: () => {},
+      onCell: (c) => seenOnSuccess.push({ key: c.key, prompt: c.task.prompt }),
+      resume: { run: structuredClone(preserved.run), file: first.file, retry: 'failed' },
+    });
+    expect(seenOnSuccess).toEqual([{ key: 'sentiment/a/node', prompt: DEFAULT_PROMPTS.classify }]);
     expect(refreshed.run.cells.map((c) => c.task.prompt)).toEqual([DEFAULT_PROMPTS.classify, DEFAULT_PROMPTS.classify]);
+    expect(refreshed.run.notes).toBeUndefined();
   });
 
   it('does not launch a browser whose cells are all there', async () => {
