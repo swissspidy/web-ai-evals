@@ -2,7 +2,7 @@
 
 > Corrected after the run from data in this file: 5 Edge cells now show Edge's version from fullVersionList (they recorded Chromium's), and 17 cells in the Gemma 4 browsers name gemma4_component, the Gemma 4 asset the profile's ledger recorded (the version check had fallen back to Gemini Nano's files).
 
-> chrome-cpu is the same Chrome with the force-cpu preset (its on-device model on the CPU backend), run on 2026-12-01: the Decisions API language-model backend only runs there in Chrome 158–159. Its cells come from a separate run on the same machine, merged into this one.
+> chrome-cpu is the same Chrome with the force-cpu preset (its on-device model on the CPU backend): the Decisions API language-model backend only ran there in Chrome 158–159 (not re-tested on the GPU in Chrome 160). Its sentiment cell comes from a separate 2026-12-01 run on Chrome 159 merged into this file; its triage cell was refreshed in place on 2026-12-14 on Chrome 160.
 
 > qwen3-1.7b-tjs-webgpu has no results: with the q4 weights the model file (2.15 GB) is over the 2 GB a browser can load in one buffer, and with q4f16 (one 1.43 GB file) ONNX Runtime Web runs out of its 32-bit Wasm memory (4 GB) creating the session (std::bad_alloc). The same weights run natively (qwen3-1.7b-native), and Qwen3 1.7B runs in the page on WebLLM (qwen3-1.7b-webllm).
 
