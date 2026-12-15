@@ -74,6 +74,8 @@ const BACKEND_DEAD = /device (was )?lost|disposed|Instance reference no longer e
 const BUILT_IN_KINDS = new Set(['prompt-api', 'summarizer', 'writer', 'rewriter']);
 /** Built-in AI APIs that download model components into the profile directory on disk. */
 const PROFILE_MODEL_KINDS = new Set([...BUILT_IN_KINDS, 'translator', 'decision']);
+/** In-page runtimes whose Wasm linear memory cannot shrink and may stay exhausted after a failed load. */
+const IN_PAGE_MODEL_KINDS = new Set(['transformers', 'webllm']);
 
 /**
  * One browser with the page runtime loaded. This is the programmatic API for
@@ -91,6 +93,7 @@ export class BrowserSession implements EvalSession {
   private progressHandler?: (e: ProgressEvent) => void;
   private current?: { spec: BackendSpec; task: TaskDefinition };
   private pageEnv?: PageEnvironment;
+  private needsFreshPage = false;
 
   private constructor(
     readonly options: SessionOptions,
@@ -132,10 +135,11 @@ export class BrowserSession implements EvalSession {
     this.options.log?.(`[${this.options.browser.id}] ${msg}`);
   }
 
-  private async openPage(): Promise<void> {
+  private async openPage(replace?: Page): Promise<void> {
     const pages = this.browser.context.pages();
-    const page = pages.find((p) => p.url() === 'about:blank') ?? (await this.browser.context.newPage());
-    for (const p of this.browser.context.pages()) if (p !== page) await p.close().catch(() => {});
+    // Open the replacement tab before closing the old one so closing the last tab does not exit a headful browser.
+    const page = pages.find((p) => p !== replace && p.url() === 'about:blank') ?? (await this.browser.context.newPage());
+    for (const p of this.browser.context.pages()) if (p !== page) await p.close({ runBeforeUnload: false }).catch(() => {});
     page.on('console', (m) => {
       if (m.type() === 'error' || m.type() === 'warning') this.log(`console.${m.type()}: ${m.text()}`);
     });
@@ -143,13 +147,12 @@ export class BrowserSession implements EvalSession {
     await page.goto(this.url);
     await page.waitForFunction(() => document.documentElement.dataset.waeReady === 'true');
     this.page = page;
+    this.needsFreshPage = false;
   }
 
-  /** Replace the page (after a hang or crash) and reload the current backend. */
+  /** Replace the page (after a hang, crash, or heavy in-page load) and reload the current backend. */
   async resetPage(): Promise<void> {
-    const old = this.page;
-    await old?.close({ runBeforeUnload: false }).catch(() => {});
-    await this.openPage();
+    await this.openPage(this.page);
     if (this.current) await this.load(this.current.spec, this.current.task);
   }
 
@@ -169,6 +172,12 @@ export class BrowserSession implements EvalSession {
 
   /** Load a backend. Provides user activation via a trusted click, as built-in AI requires. */
   async load(spec: BackendSpec, task: TaskDefinition, options: LoadOptions = {}): Promise<LoadReport> {
+    if (this.needsFreshPage) {
+      // Discard the previous tab so an unshrinkable or failed-load Wasm heap (e.g. ONNX Runtime
+      // Web after std::bad_alloc) or leftover WebGPU state cannot affect the next backend.
+      if (this.current) await this.unload();
+      await this.resetPage();
+    }
     const availabilityBefore = await this.availability(spec, task);
     const downloaded = availabilityBefore.availability === 'downloadable' || availabilityBefore.availability === 'downloading';
     if (availabilityBefore.availability === 'unavailable') {
@@ -198,6 +207,7 @@ export class BrowserSession implements EvalSession {
         inner?.(e);
       };
       await this.page.evaluate(([s, t]) => window.__wae.armLoad(s, t), [spec, task] as const);
+      if (IN_PAGE_MODEL_KINDS.has(spec.kind)) this.needsFreshPage = true;
       await this.page.click('#wae-activate');
       let timer: NodeJS.Timeout | undefined;
       let settled = false;
@@ -249,6 +259,7 @@ export class BrowserSession implements EvalSession {
     }
     this.progressHandler = undefined;
     this.current = report.status === 'ok' ? { spec, task } : undefined;
+    if (report.status === 'error' || report.status === 'timeout') this.needsFreshPage = true;
     this.log(`${spec.id}: load ${report.status}${report.loadMs ? ` in ${(report.loadMs / 1000).toFixed(1)} s` : ''}${report.error ? ` (${report.error})` : ''}`);
     // Built-in AI fires downloadprogress 0 and 1 even when the model is cached; only report
     // download time when the model was actually missing.

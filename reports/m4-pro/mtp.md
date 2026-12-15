@@ -4,7 +4,7 @@
 
 - extraction/gemma4-greedy (chrome-gemma4 → chrome-gemma4-mtp): totalMs.p50 changed ×0.66: 528.9 → 349.4
 - extraction/gemma4-greedy (chrome-gemma4 → chrome-gemma4-mtp): tokensPerSecond.p50 changed ×1.90: 95.0 → 179.9
-- triage/gemma4-greedy (chrome-gemma4 → chrome-gemma4-mtp): tokensPerSecond.p50 changed ×1.54: 95.9 → 148.1
+- triage/gemma4-greedy (chrome-gemma4 → chrome-gemma4-mtp): tokensPerSecond.p50 changed ×1.68: 95.0 → 159.1
 
 ### sentiment/gemma4-greedy (chrome-gemma4 → chrome-gemma4-mtp)
 
@@ -44,13 +44,13 @@
 
 ### triage/gemma4-greedy (chrome-gemma4 → chrome-gemma4-mtp)
 
-- browser: 159.0.8154.34 → 159.0.8154.34; model: gemma4 component 2026.11.3.1140 → gemma4 component 2026.11.3.1140
-- decisions: 0.689 → 0.689 (+0.000)
-- decisions.category.accuracy: 0.817 → 0.817 (+0.000)
-- decisions.urgent.accuracy: 0.883 → 0.883 (+0.000)
-- decisions.frustration.accuracy: 0.367 → 0.367 (+0.000)
-- decisions.frustration.mae: 0.667 → 0.667 (+0.000)
-- outputs changed: 14/60
+- browser: 160.0.8195.20 → 160.0.8195.20; model: gemma4 2026.11.3.1140 → gemma4 2026.11.3.1140
+- decisions: 0.689 → 0.683 (-0.006)
+- decisions.category.accuracy: 0.817 → 0.800 (-0.017)
+- decisions.urgent.accuracy: 0.883 → 0.867 (-0.017)
+- decisions.frustration.accuracy: 0.367 → 0.383 (+0.017)
+- decisions.frustration.mae: 0.717 → 0.683 (-0.033)
+- outputs changed: 6/60
 
 ### Unmatched cells
 

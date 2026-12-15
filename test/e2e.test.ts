@@ -77,6 +77,7 @@ describe('session load retries (mock backend)', () => {
     });
     try {
       const task = { type: 'translate' as const, sourceLanguage: 'en', targetLanguage: 'de' };
+      const pageBefore = session.page;
       const installing = await session.load(
         { id: 'installing', kind: 'mock', options: { failLoads: 2, loadError: 'NotSupportedError: Unable to create translator for the given source and target language.' } },
         task,
@@ -85,6 +86,28 @@ describe('session load retries (mock backend)', () => {
       expect(installing.status).toBe('ok');
       const broken = await session.load({ id: 'broken', kind: 'mock', options: { failLoads: 5, loadError: 'something else' } }, task, { installRetryMs: 50 });
       expect(broken).toMatchObject({ status: 'error', error: 'Error: something else' });
+      // A successful lightweight load reuses the page; the load after a failure gets a fresh page
+      // so an exhausted Wasm heap (e.g. ONNX Runtime Web std::bad_alloc) cannot spill into it.
+      expect(session.page).toBe(pageBefore);
+      const recovered = await session.load({ id: 'recovered', kind: 'mock' }, task);
+      expect(recovered.status).toBe('ok');
+      expect(session.page).not.toBe(pageBefore);
+      expect(pageBefore.isClosed()).toBe(true);
+      const pageAfterRecovery = session.page;
+      // An in-page runtime (transformers/webllm) also gets a fresh page on the following load.
+      await session.page.evaluate(() => {
+        const wae = (window as unknown as { __wae: Record<string, unknown> }).__wae;
+        wae.availability = async () => ({ availability: 'available' });
+        wae.armLoad = () => {};
+        wae.awaitLoad = async () => ({ status: 'ok', loadMs: 1, model: { model: 'stub' } });
+      });
+      const inPage = await session.load({ id: 'tjs-stub', kind: 'transformers', model: 'stub', device: 'wasm' }, task);
+      expect(inPage.status).toBe('ok');
+      expect(session.page).toBe(pageAfterRecovery);
+      const afterInPage = await session.load({ id: 'after-tjs', kind: 'mock' }, task);
+      expect(afterInPage.status).toBe('ok');
+      expect(session.page).not.toBe(pageAfterRecovery);
+      expect(pageAfterRecovery.isClosed()).toBe(true);
       // Task support comes from the page's adapters, without touching a model.
       expect(await session.supports([['mock', 'translate'], ['translator', 'summarize'], ['decision', 'decide']])).toEqual([true, false, true]);
 
