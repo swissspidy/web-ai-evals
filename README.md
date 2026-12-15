@@ -216,9 +216,9 @@ re-run, so everything in it compares on the same examples (on
   (Chrome 159–160, Edge Dev 160): Gemini Nano, Gemma 4 and Phi-4-mini, Multi-Token
   Prediction, the Summarizer, Translator and Decisions APIs, Gemma 4 E2B and
   Qwen3 in the page, with native references.
-  - Gemini Nano leads on sentiment (0.933) and translation (chrF 0.820);
-    Gemma 4 decodes about twice as fast (~95 vs ~50 tokens/s) and extracts
-    better (0.982 vs 0.970).
+  - Gemini Nano leads on sentiment (0.933), translation (chrF 0.820) and
+    triage (0.722); Gemma 4 decodes about twice as fast (~95 vs ~50 tokens/s)
+    and extracts better (0.982 vs 0.970).
   - Phi-4-mini (Edge) has the highest summarization ROUGE-L (0.376 on the 60
     short blurbs; ROUGE-L measures lexical overlap, not overall summary
     quality) and decodes faster than Gemini Nano and Gemma 4 without
@@ -234,7 +234,9 @@ re-run, so everything in it compares on the same examples (on
     backend matches it on sentiment (0.897) and only runs on Chrome's CPU
     backend.
   - Qwen3 0.6B on Transformers.js Wasm gives the same answer as in Node on
-    every example: the browser build keeps the model's quality.
+    every example of every suite; on triage, Transformers.js WebGPU also
+    matches Node on all 60 examples at 94.6 tokens/s (vs 7.9 on Wasm and 48.1
+    in Node on CPU).
 - **[CPU-only Linux VM](https://swissspidy.github.io/web-ai-evals/linux-cpu/)**
   (Chrome 158 Stable): Gemini Nano, the Summarizer and Translator APIs and the
   Decisions API without a GPU.

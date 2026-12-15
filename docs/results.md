@@ -182,17 +182,19 @@ Chrome installed.
     native ran with the updated `decide` prompt from 2026-12-01, while the
     2026-11-30 triage cells (including Qwen3 1.7B WebLLM at 0.239 and Qwen3
     0.6B at 0.000) used the earlier prompt because `cell.task` had not recorded
-    the resolved default prompt yet. See the 2026-12-14 refresh below.
-- **M4 Pro triage refresh (2026-12-14):** re-ran `triage` with
+    the resolved default prompt yet. See the 2026-12-14–15 refresh below.
+- **M4 Pro triage refresh (2026-12-14–15):** re-ran `triage` with
   `scripts/run-mac-benchmarks.sh --suites triage` after prompt stamping landed
-  so every triage backend runs the same recorded `decide` prompt
-  (`sha256:1ab4e7bfde9b`). Chrome had updated from 159.0.8154.34 to
-  160.0.8195.20 (160 rolling out; Edge Dev stayed 160.0.4416.0, Node 26.13.1),
-  and the other four suites remain on Chrome 159:
+  so all 14 `triage` cells record the same suite `decide` template
+  (`sha256:1ab4e7bfde9b`). Every generative backend now runs that prompt (the
+  two Decisions API backends receive the structured questions and ticket text
+  directly rather than the JSON-only template). Chrome had updated from
+  159.0.8154.34 to 160.0.8195.20 (160 rolling out; Edge Dev stayed
+  160.0.4416.0, Node 26.13.1), and the other four suites remain on Chrome 159:
 
   | Backend | Before | After | Notes |
   |---|---:|---:|---|
-  | Gemini Nano (GPU) | 0.683 | **0.722** | `v3Nano` also updated `2025.06.30.1229` → `2025.08.14.1358` (component `2025.8.21.1028`) |
+  | Gemini Nano (GPU) | 0.683 | **0.722** | Profile recorded `v3Nano` `2025.08.14.1358` (component `2025.8.21.1028`); ledger/`doctor` lists `nano_v3_gpu_component` `2025.8.8.1141` |
   | Gemma 4, built in | 0.683 | 0.689 | `2026.11.3.1140`, 95.6 tokens/s |
   | Gemma 4, greedy | 0.689 | 0.689 | `2026.11.3.1140`, 95.0 tokens/s |
   | Gemma 4 + MTP, greedy | 0.689 | 0.683 | 159.1 tokens/s (1.68×), 6/60 outputs changed vs without MTP |
@@ -200,6 +202,9 @@ Chrome installed.
   | Decisions API, `language-model` (`chrome-cpu`) | 0.617 | 0.617 | 0/60 changed; now records `v3Nano` `2025.08.14.1358` |
   | Phi-4-mini (Edge Dev) | 0.611 | 0.611 | 0/60 changed (already on the updated prompt) |
   | Qwen3 1.7B, native (Node, ONNX `q4f16`) | 0.611 | 0.611 | 0/60 changed (already on the updated prompt) |
+  | Qwen3 0.6B, Transformers.js WebGPU (ONNX `q4`) | — | 0.572 | New; 60/60 identical to native, 94.6 tokens/s (489 ms median) |
+  | Qwen3 0.6B, native (Node, ONNX `q4`) | 0.000 | 0.572 | 48.1 tokens/s (1.01 s median) |
+  | Qwen3 0.6B, Transformers.js Wasm (ONNX `q4`) | 0.000 | 0.572 | 60/60 identical to native, 7.9 tokens/s (6.15 s median) |
   | Decisions API, EmbeddingGemma | 0.483 | 0.483 | 0/60 changed, 29 ms median |
   | Qwen3 1.7B, WebLLM (MLC `q4f16_1`) | 0.239 | 0.456 | Category 0.250 → 0.783; still marks `urgent: "true"` on 56/60 tickets (0.317) |
 
@@ -211,16 +216,21 @@ Chrome installed.
     runtimes (MLC `q4f16_1` with a JSON-schema grammar constraint vs ONNX
     `q4f16` in Transformers.js without one), so this is not a same-weights
     parity comparison.
-  - **Still pending retry:** `qwen3-1.7b-tjs-webgpu` failed with
-    `std::bad_alloc` as before. Immediately after it in the same browser tab,
-    `qwen3-0.6b-tjs-wasm` and the new `qwen3-0.6b-tjs-webgpu` cell also failed
-    with `std::bad_alloc`, and `qwen3-0.6b-native` failed to load with
-    `TypeError: terminated`. `--retry` kept the previous 2026-11-30 results
-    (0.000, earlier prompt) for `qwen3-0.6b-tjs-wasm` and `qwen3-0.6b-native`
-    and retained the prompt-drift note in the report. `BrowserSession` now
-    opens a fresh page before the next load after an in-page runtime or failed
-    load so an exhausted Wasm heap cannot spill into later backends; re-running
-    those three `qwen3-0.6b` backends will finish the refresh.
+  - **Qwen3 0.6B three-way parity (2026-12-15 retry):** in the 2026-12-14 pass,
+    `qwen3-1.7b-tjs-webgpu` failed with `std::bad_alloc` as before, and
+    `qwen3-0.6b-tjs-wasm` and the new `qwen3-0.6b-tjs-webgpu` cell immediately
+    after it in the same tab also failed with `std::bad_alloc` (while
+    `qwen3-0.6b-native` failed to load with `TypeError: terminated`). Retrying
+    just those three `qwen3-0.6b` backends on 2026-12-15 (without
+    `qwen3-1.7b-tjs-webgpu` loading first in the same tab) succeeded 60/60 on
+    all three with identical outputs on every ticket (0.572: category 0.650,
+    urgent 0.767, frustration 0.300, MAE 1.317), clearing the carried-forward
+    warnings and the triage prompt-drift note from the report. WebGPU decoded
+    ~12× faster than Wasm (94.6 vs 7.9 tokens/s) and ~2× faster than Node on
+    CPU (48.1 tokens/s). `BrowserSession` also now opens a fresh page before
+    the next load after an in-page runtime or failed load so an exhausted Wasm
+    heap cannot spill into later backends during a full run.
+    `qwen3-1.7b-tjs-webgpu` remains the only `load error` cell in `triage`.
 - **Milestone 4:** promptfoo 0.123 → provider → Chrome → Gemini Nano,
   [`nano-smoke.yaml`](../examples/promptfoo/nano-smoke.yaml)
   passes 3/3. The Harbor assessment is in [docs/harbor.md](harbor.md).
