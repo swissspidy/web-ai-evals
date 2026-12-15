@@ -7,7 +7,16 @@ chrome — 160.0.8195.20 (headful)
   isolated: true
   latest:   ✔ up to date, 160.0.8195.19 rolling out
   on-device model: performance class Very High, crash count 0/3
-  ↓ sentiment/gemini-nano: downloadable
+    · gemma4_4b_component 2026.7.28.1044 Not Installed 0% None
+    · gemma4_12b_component 2026.9.23.1454 Not Installed 0% None
+    · laya_ml_wint8_component 2026.10.26.748 Not Installed 0% None
+    · nano_v3_gpu_component 2025.8.8.1141 Ready 100% None
+    · proofreader_small_expert_model_component 2026.6.3.1603 Not Installed 0% None
+    · gemma4_component 2026.11.3.1140 Not Installed 0% None
+    · summarizer_small_expert_model_component 2026.11.20.1335 Not Installed 0% None
+    · laya_en_wint8_component 2026.10.26.748 Not Installed 0% None
+    · speech_recognition_small_expert_model_component 2026.7.23.1621 Not Installed 0% None
+  ✔ sentiment/gemini-nano: available
   ✔ sentiment/decisions-embedding-gemma-v1: available
   ✖ sentiment/chrome-summarizer: unavailable — summarizer does not support task "classify"
   ✖ sentiment/chrome-translator: unavailable — translator does not support task "classify"
@@ -16,16 +25,16 @@ chrome — 160.0.8195.20 (headful)
   ✔ sentiment/qwen3-1.7b-tjs-webgpu: available
   ✔ sentiment/qwen3-0.6b-tjs-wasm: available
   ✔ sentiment/qwen3-0.6b-tjs-webgpu: available
-  ↓ summarization/gemini-nano: downloadable
+  ✔ summarization/gemini-nano: available
   ✖ summarization/decisions-embedding-gemma-v1: unavailable — decision does not support task "summarize"
-  ↓ summarization/chrome-summarizer: downloadable
+  ✔ summarization/chrome-summarizer: available
   ✖ summarization/chrome-translator: unavailable — translator does not support task "summarize"
   ✔ summarization/gemma4-e2b-webllm: available
   ✔ summarization/qwen3-1.7b-webllm: available
   ✔ summarization/qwen3-1.7b-tjs-webgpu: available
   ✔ summarization/qwen3-0.6b-tjs-wasm: available
   ✔ summarization/qwen3-0.6b-tjs-webgpu: available
-  ↓ extraction/gemini-nano: downloadable
+  ✔ extraction/gemini-nano: available
   ✖ extraction/decisions-embedding-gemma-v1: unavailable — decision does not support task "extract"
   ✖ extraction/chrome-summarizer: unavailable — summarizer does not support task "extract"
   ✖ extraction/chrome-translator: unavailable — translator does not support task "extract"
@@ -34,7 +43,7 @@ chrome — 160.0.8195.20 (headful)
   ✔ extraction/qwen3-1.7b-tjs-webgpu: available
   ✔ extraction/qwen3-0.6b-tjs-wasm: available
   ✔ extraction/qwen3-0.6b-tjs-webgpu: available
-  ↓ translation/gemini-nano: downloadable
+  ✔ translation/gemini-nano: available
   ✖ translation/decisions-embedding-gemma-v1: unavailable — decision does not support task "translate"
   ✖ translation/chrome-summarizer: unavailable — summarizer does not support task "translate"
   ✔ translation/chrome-translator: available
@@ -43,7 +52,7 @@ chrome — 160.0.8195.20 (headful)
   ✔ translation/qwen3-1.7b-tjs-webgpu: available
   ✔ translation/qwen3-0.6b-tjs-wasm: available
   ✔ translation/qwen3-0.6b-tjs-webgpu: available
-  ↓ triage/gemini-nano: downloadable
+  ✔ triage/gemini-nano: available
   ✔ triage/decisions-embedding-gemma-v1: available
   ✖ triage/chrome-summarizer: unavailable — summarizer does not support task "decide"
   ✖ triage/chrome-translator: unavailable — translator does not support task "decide"
@@ -60,11 +69,17 @@ chrome-cpu — 160.0.8195.20 (headful)
   isolated: true
   latest:   ✔ up to date, 160.0.8195.19 rolling out
   on-device model: performance class Very High, crash count 0/3
-  ↓ sentiment/decisions-language-model: downloadable
+    · laya_ml_wint8_component 2026.10.26.748 Not Installed 0% None
+    · nano_v3_cpu_component 2025.8.21.1028 Ready 100% None
+    · proofreader_small_expert_model_component 2026.6.3.1603 Not Installed 0% None
+    · gemma4_component 2026.11.3.1140 Not Installed 0% None
+    · summarizer_small_expert_model_component 2026.11.20.1335 Not Installed 0% None
+    · laya_en_wint8_component 2026.10.26.748 Not Installed 0% None
+  ✔ sentiment/decisions-language-model: available
   ✖ summarization/decisions-language-model: unavailable — decision does not support task "summarize"
   ✖ extraction/decisions-language-model: unavailable — decision does not support task "extract"
   ✖ translation/decisions-language-model: unavailable — decision does not support task "translate"
-  ↓ triage/decisions-language-model: downloadable
+  ✔ triage/decisions-language-model: available
 
 chrome-gemma4 — 160.0.8195.20 (headful)
   profile:  /Users/pascalb/.cache/web-ai-evals/profiles/chrome-gemma4
@@ -73,6 +88,15 @@ chrome-gemma4 — 160.0.8195.20 (headful)
   isolated: true
   latest:   ✔ up to date, 160.0.8195.19 rolling out
   on-device model: performance class Very High, crash count 0/3
+    · gemma4_4b_component 2026.7.28.1044 Not Installed 0% None
+    · gemma4_12b_component 2026.9.23.1454 Not Installed 0% None
+    · laya_ml_wint8_component 2026.10.26.748 Not Installed 0% None
+    · nano_v3_gpu_component 2025.8.8.1141 Ready 100% None
+    · proofreader_small_expert_model_component 2026.6.3.1603 Not Installed 0% None
+    · gemma4_component 2026.11.3.1140 Ready 100% None
+    · summarizer_small_expert_model_component 2026.11.20.1335 Not Installed 0% None
+    · laya_en_wint8_component 2026.10.26.748 Not Installed 0% None
+    · speech_recognition_small_expert_model_component 2026.7.23.1621 Not Installed 0% None
   ✔ sentiment/gemma4-builtin: available
   ✔ sentiment/gemma4-greedy: available
   ✖ sentiment/gemma4-summarizer: unavailable — summarizer does not support task "classify"
@@ -95,7 +119,16 @@ chrome-gemma4-mtp — 160.0.8195.20 (headful)
   built-in: LanguageModel, Summarizer, Writer ✖, Rewriter ✖, Proofreader ✖, Translator, LanguageDetector, Classifier ✖, DecisionModel ✖
   isolated: true
   latest:   ✔ up to date, 160.0.8195.19 rolling out
-  on-device model: performance class High, crash count 0/3
+  on-device model: performance class Very High, crash count 0/3
+    · gemma4_4b_component 2026.7.28.1044 Not Installed 0% None
+    · gemma4_12b_component 2026.9.23.1454 Not Installed 0% None
+    · laya_ml_wint8_component 2026.10.26.748 Not Installed 0% None
+    · nano_v3_gpu_component 2025.8.8.1141 Ready 100% None
+    · proofreader_small_expert_model_component 2026.6.3.1603 Not Installed 0% None
+    · gemma4_component 2026.11.3.1140 Ready 100% None
+    · summarizer_small_expert_model_component 2026.11.20.1335 Not Installed 0% None
+    · laya_en_wint8_component 2026.10.26.748 Not Installed 0% None
+    · speech_recognition_small_expert_model_component 2026.7.23.1621 Not Installed 0% None
   ✔ sentiment/gemma4-greedy: available
   ✖ sentiment/gemma4-summarizer: unavailable — summarizer does not support task "classify"
   ✔ summarization/gemma4-greedy: available
@@ -120,13 +153,13 @@ edge — 160.0.4416.0 (headful)
   ✔ triage/phi-4-mini: available
 
 node — Node.js (/Users/pascalb/.nvm/versions/node/v26.13.1/bin/node) (native reference backends)
-  ↓ sentiment/qwen3-1.7b-native: downloadable
-  ↓ sentiment/qwen3-0.6b-native: downloadable
-  ↓ summarization/qwen3-1.7b-native: downloadable
-  ↓ summarization/qwen3-0.6b-native: downloadable
-  ↓ extraction/qwen3-1.7b-native: downloadable
-  ↓ extraction/qwen3-0.6b-native: downloadable
-  ↓ translation/qwen3-1.7b-native: downloadable
-  ↓ translation/qwen3-0.6b-native: downloadable
-  ↓ triage/qwen3-1.7b-native: downloadable
-  ↓ triage/qwen3-0.6b-native: downloadable
+  ✔ sentiment/qwen3-1.7b-native: available
+  ✔ sentiment/qwen3-0.6b-native: available
+  ✔ summarization/qwen3-1.7b-native: available
+  ✔ summarization/qwen3-0.6b-native: available
+  ✔ extraction/qwen3-1.7b-native: available
+  ✔ extraction/qwen3-0.6b-native: available
+  ✔ translation/qwen3-1.7b-native: available
+  ✔ translation/qwen3-0.6b-native: available
+  ✔ triage/qwen3-1.7b-native: available
+  ✔ triage/qwen3-0.6b-native: available
