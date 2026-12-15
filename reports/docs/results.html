@@ -223,13 +223,54 @@ extraction 0.955, triage 0.611.</li>
 summaries 0.339, extraction 0.957, translation 0.630, triage 0.611. In the
 page, Transformers.js WebGPU failed to create the ONNX Runtime session in
 this run (<code>std::bad_alloc</code>), so there are no browser numbers for it yet.</li>
-<li><strong>Note on triage prompt drift:</strong> Phi-4-mini and Qwen3 1.7B native ran with
-the updated <code>decide</code> prompt from 2026-12-01, while the 2026-11-30 triage
-cells (including Qwen3 1.7B WebLLM at 0.239 and Qwen3 0.6B at 0.000) still
-used the earlier prompt because <code>cell.task</code> had not recorded the resolved
-default prompt yet. Re-running <code>scripts/run-mac-benchmarks.sh --suites
-triage</code> on the M4 Pro replaces those stale cells so every triage backend
-runs the same prompt.</li>
+<li><strong>Note on triage prompt drift:</strong> in that run, Phi-4-mini and Qwen3 1.7B
+native ran with the updated <code>decide</code> prompt from 2026-12-01, while the
+2026-11-30 triage cells (including Qwen3 1.7B WebLLM at 0.239 and Qwen3
+0.6B at 0.000) used the earlier prompt because <code>cell.task</code> had not recorded
+the resolved default prompt yet. See the 2026-12-14 refresh below.</li>
+</ul></li>
+<li><p><strong>M4 Pro triage refresh (2026-12-14):</strong> re-ran <code>triage</code> with
+<code>scripts/run-mac-benchmarks.sh --suites triage</code> after prompt stamping landed
+so every triage backend runs the same recorded <code>decide</code> prompt
+(<code>sha256:1ab4e7bfde9b</code>). Chrome had updated from 159.0.8154.34 to
+160.0.8195.20 (160 rolling out; Edge Dev stayed 160.0.4416.0, Node 26.13.1),
+and the other four suites remain on Chrome 159:</p>
+<div class="scroll">
+<table>
+<thead><tr><th>Backend</th><th style="text-align: right">Before</th><th style="text-align: right">After</th><th>Notes</th></tr></thead>
+<tbody>
+<tr><td>Gemini Nano (GPU)</td><td style="text-align: right">0.683</td><td style="text-align: right"><strong>0.722</strong></td><td><code>v3Nano</code> also updated <code>2025.06.30.1229</code> → <code>2025.08.14.1358</code> (component <code>2025.8.21.1028</code>)</td></tr>
+<tr><td>Gemma 4, built in</td><td style="text-align: right">0.683</td><td style="text-align: right">0.689</td><td><code>2026.11.3.1140</code>, 95.6 tokens/s</td></tr>
+<tr><td>Gemma 4, greedy</td><td style="text-align: right">0.689</td><td style="text-align: right">0.689</td><td><code>2026.11.3.1140</code>, 95.0 tokens/s</td></tr>
+<tr><td>Gemma 4 + MTP, greedy</td><td style="text-align: right">0.689</td><td style="text-align: right">0.683</td><td>159.1 tokens/s (1.68×), 6/60 outputs changed vs without MTP</td></tr>
+<tr><td>Gemma 4 E2B, WebLLM</td><td style="text-align: right">0.728</td><td style="text-align: right">0.689</td><td><code>q4f16_1</code>, 27.3 tokens/s</td></tr>
+<tr><td>Decisions API, <code>language-model</code> (<code>chrome-cpu</code>)</td><td style="text-align: right">0.617</td><td style="text-align: right">0.617</td><td>0/60 changed; now records <code>v3Nano</code> <code>2025.08.14.1358</code></td></tr>
+<tr><td>Phi-4-mini (Edge Dev)</td><td style="text-align: right">0.611</td><td style="text-align: right">0.611</td><td>0/60 changed (already on the updated prompt)</td></tr>
+<tr><td>Qwen3 1.7B, native (Node, ONNX <code>q4f16</code>)</td><td style="text-align: right">0.611</td><td style="text-align: right">0.611</td><td>0/60 changed (already on the updated prompt)</td></tr>
+<tr><td>Decisions API, EmbeddingGemma</td><td style="text-align: right">0.483</td><td style="text-align: right">0.483</td><td>0/60 changed, 29 ms median</td></tr>
+<tr><td>Qwen3 1.7B, WebLLM (MLC <code>q4f16_1</code>)</td><td style="text-align: right">0.239</td><td style="text-align: right">0.456</td><td>Category 0.250 → 0.783; still marks <code>urgent: &quot;true&quot;</code> on 56/60 tickets (0.317)</td></tr>
+</tbody>
+</table>
+</div>
+<ul>
+<li><strong>Qwen3 1.7B WebLLM vs native:</strong> on the same prompt, WebLLM nearly doubled
+(0.239 → 0.456) and beat the native ONNX build on category (0.783 vs 0.633),
+but stayed below it overall (0.456 vs 0.611) because it answered <code>urgent:
+&quot;true&quot;</code> on 56/60 tickets (vs 16/60, accuracy 0.783) and scored lower on
+frustration (0.267 vs 0.417). The two use different quantizations and
+runtimes (MLC <code>q4f16_1</code> with a JSON-schema grammar constraint vs ONNX
+<code>q4f16</code> in Transformers.js without one), so this is not a same-weights
+parity comparison.</li>
+<li><strong>Still pending retry:</strong> <code>qwen3-1.7b-tjs-webgpu</code> failed with
+<code>std::bad_alloc</code> as before. Immediately after it in the same browser tab,
+<code>qwen3-0.6b-tjs-wasm</code> and the new <code>qwen3-0.6b-tjs-webgpu</code> cell also failed
+with <code>std::bad_alloc</code>, and <code>qwen3-0.6b-native</code> failed to load with
+<code>TypeError: terminated</code>. <code>--retry</code> kept the previous 2026-11-30 results
+(0.000, earlier prompt) for <code>qwen3-0.6b-tjs-wasm</code> and <code>qwen3-0.6b-native</code>
+and retained the prompt-drift note in the report. <code>BrowserSession</code> now
+opens a fresh page before the next load after an in-page runtime or failed
+load so an exhausted Wasm heap cannot spill into later backends; re-running
+those three <code>qwen3-0.6b</code> backends will finish the refresh.</li>
 </ul></li>
 <li><p><strong>Milestone 4:</strong> promptfoo 0.123 → provider → Chrome → Gemini Nano,
 <a href="https://github.com/swissspidy/web-ai-evals/blob/main/examples/promptfoo/nano-smoke.yaml"><code>nano-smoke.yaml</code></a>

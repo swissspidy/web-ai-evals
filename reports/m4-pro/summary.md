@@ -8,7 +8,7 @@
 
 > Corrected after the run: chrome-translator no longer shows Gemini Nano’s v3Nano label (Chrome’s Translator API uses TranslateKit) or the 427.4 tokens/s figure derived from 6 two-chunk outputs out of 200.
 
-> Triage prompt note: phi-4-mini and qwen3-1.7b-native ran on 2026-12-01 with the updated decide prompt, while the 2026-11-30 triage cells (including qwen3-1.7b-webllm at 0.239 and qwen3-0.6b at 0.000) used the earlier prompt. Re-run `scripts/run-mac-benchmarks.sh --suites triage` on the M4 Pro so every triage backend runs the same prompt.
+> Triage prompt note: all triage cells except qwen3-0.6b-tjs-wasm and qwen3-0.6b-native now share the updated decide prompt (refreshed 2026-12-14). Those two cells kept their 2026-11-30 results (0.000, earlier prompt) after their retries failed to load. Re-run `scripts/run-mac-benchmarks.sh --suites triage --backends qwen3-0.6b-tjs-wasm,qwen3-0.6b-tjs-webgpu,qwen3-0.6b-native` on the M4 Pro to finish refreshing them.
 
 > chrome was updated from 159.0.8154.34 to 160.0.8195.20 between runs: its cells ran on either version (see each cell's environment)
 

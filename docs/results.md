@@ -178,13 +178,49 @@ Chrome installed.
     summaries 0.339, extraction 0.957, translation 0.630, triage 0.611. In the
     page, Transformers.js WebGPU failed to create the ONNX Runtime session in
     this run (`std::bad_alloc`), so there are no browser numbers for it yet.
-  - **Note on triage prompt drift:** Phi-4-mini and Qwen3 1.7B native ran with
-    the updated `decide` prompt from 2026-12-01, while the 2026-11-30 triage
-    cells (including Qwen3 1.7B WebLLM at 0.239 and Qwen3 0.6B at 0.000) still
-    used the earlier prompt because `cell.task` had not recorded the resolved
-    default prompt yet. Re-running `scripts/run-mac-benchmarks.sh --suites
-    triage` on the M4 Pro replaces those stale cells so every triage backend
-    runs the same prompt.
+  - **Note on triage prompt drift:** in that run, Phi-4-mini and Qwen3 1.7B
+    native ran with the updated `decide` prompt from 2026-12-01, while the
+    2026-11-30 triage cells (including Qwen3 1.7B WebLLM at 0.239 and Qwen3
+    0.6B at 0.000) used the earlier prompt because `cell.task` had not recorded
+    the resolved default prompt yet. See the 2026-12-14 refresh below.
+- **M4 Pro triage refresh (2026-12-14):** re-ran `triage` with
+  `scripts/run-mac-benchmarks.sh --suites triage` after prompt stamping landed
+  so every triage backend runs the same recorded `decide` prompt
+  (`sha256:1ab4e7bfde9b`). Chrome had updated from 159.0.8154.34 to
+  160.0.8195.20 (160 rolling out; Edge Dev stayed 160.0.4416.0, Node 26.13.1),
+  and the other four suites remain on Chrome 159:
+
+  | Backend | Before | After | Notes |
+  |---|---:|---:|---|
+  | Gemini Nano (GPU) | 0.683 | **0.722** | `v3Nano` also updated `2025.06.30.1229` → `2025.08.14.1358` (component `2025.8.21.1028`) |
+  | Gemma 4, built in | 0.683 | 0.689 | `2026.11.3.1140`, 95.6 tokens/s |
+  | Gemma 4, greedy | 0.689 | 0.689 | `2026.11.3.1140`, 95.0 tokens/s |
+  | Gemma 4 + MTP, greedy | 0.689 | 0.683 | 159.1 tokens/s (1.68×), 6/60 outputs changed vs without MTP |
+  | Gemma 4 E2B, WebLLM | 0.728 | 0.689 | `q4f16_1`, 27.3 tokens/s |
+  | Decisions API, `language-model` (`chrome-cpu`) | 0.617 | 0.617 | 0/60 changed; now records `v3Nano` `2025.08.14.1358` |
+  | Phi-4-mini (Edge Dev) | 0.611 | 0.611 | 0/60 changed (already on the updated prompt) |
+  | Qwen3 1.7B, native (Node, ONNX `q4f16`) | 0.611 | 0.611 | 0/60 changed (already on the updated prompt) |
+  | Decisions API, EmbeddingGemma | 0.483 | 0.483 | 0/60 changed, 29 ms median |
+  | Qwen3 1.7B, WebLLM (MLC `q4f16_1`) | 0.239 | 0.456 | Category 0.250 → 0.783; still marks `urgent: "true"` on 56/60 tickets (0.317) |
+
+  - **Qwen3 1.7B WebLLM vs native:** on the same prompt, WebLLM nearly doubled
+    (0.239 → 0.456) and beat the native ONNX build on category (0.783 vs 0.633),
+    but stayed below it overall (0.456 vs 0.611) because it answered `urgent:
+    "true"` on 56/60 tickets (vs 16/60, accuracy 0.783) and scored lower on
+    frustration (0.267 vs 0.417). The two use different quantizations and
+    runtimes (MLC `q4f16_1` with a JSON-schema grammar constraint vs ONNX
+    `q4f16` in Transformers.js without one), so this is not a same-weights
+    parity comparison.
+  - **Still pending retry:** `qwen3-1.7b-tjs-webgpu` failed with
+    `std::bad_alloc` as before. Immediately after it in the same browser tab,
+    `qwen3-0.6b-tjs-wasm` and the new `qwen3-0.6b-tjs-webgpu` cell also failed
+    with `std::bad_alloc`, and `qwen3-0.6b-native` failed to load with
+    `TypeError: terminated`. `--retry` kept the previous 2026-11-30 results
+    (0.000, earlier prompt) for `qwen3-0.6b-tjs-wasm` and `qwen3-0.6b-native`
+    and retained the prompt-drift note in the report. `BrowserSession` now
+    opens a fresh page before the next load after an in-page runtime or failed
+    load so an exhausted Wasm heap cannot spill into later backends; re-running
+    those three `qwen3-0.6b` backends will finish the refresh.
 - **Milestone 4:** promptfoo 0.123 → provider → Chrome → Gemini Nano,
   [`nano-smoke.yaml`](../examples/promptfoo/nano-smoke.yaml)
   passes 3/3. The Harbor assessment is in [docs/harbor.md](harbor.md).
