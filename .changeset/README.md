@@ -27,4 +27,11 @@ the `web-ai-evals` package.
   `publishConfig.provenance` in the package, and `prepack` runs the release build.
 
 A version that is staged but not yet approved is not on the registry, so later runs try to stage it
-again. npm answers that it is already staged, and `changeset publish` skips it.
+again and npm answers 409 "Cannot stage previously published version". changesets is meant to skip
+that but doesn't recognize pnpm 12's error, so the workflow runs `changeset publish` through
+`scripts/changeset-publish.mjs`, which lets the run pass when that 409 is the only failure.
+
+changesets creates the git tag and GitHub release only when it stages a version. If you delete them
+while the version waits for approval, recreate them by hand once it is approved, on the commit the
+staging run ran on (its "Release" workflow run shows the commit), not on the current `main`:
+`gh release create web-ai-evals@<version> --target <commit>`, with the `CHANGELOG.md` entry as notes.
