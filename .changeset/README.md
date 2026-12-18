@@ -32,6 +32,6 @@ that but doesn't recognize pnpm 12's error, so the workflow runs `changeset publ
 `scripts/changeset-publish.mjs`, which lets the run pass when that 409 is the only failure.
 
 changesets creates the git tag and GitHub release only when it stages a version. If you delete them
-while the version waits for approval, recreate them by hand once it is approved:
-`git tag web-ai-evals@<version> && git push origin web-ai-evals@<version>`, then a GitHub release
-from that tag with the `CHANGELOG.md` entry.
+while the version waits for approval, recreate them by hand once it is approved, on the commit the
+staging run ran on (its "Release" workflow run shows the commit), not on the current `main`:
+`gh release create web-ai-evals@<version> --target <commit>`, with the `CHANGELOG.md` entry as notes.

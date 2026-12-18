@@ -45,14 +45,16 @@ if (exitCode !== 0 && onlyStageConflicts(output)) {
 process.exit(exitCode);
 
 // changesets lists each failed package as an unindented `name@version` line, followed
-// by indented `└ ...` lines with its error.
+// by indented `└ ...` lines with its error. In CI the lines have no prefix; in a
+// terminal, @clack/prompts may put its `│  ` guide in front of each one, so strip it.
 function onlyStageConflicts(text) {
   const plain = text.replace(/\x1b\[[0-9;?]*[A-Za-z]/g, "");
   const start = plain.indexOf(FAILURES_HEADER);
   if (start === -1) return false;
 
   const failures = [];
-  for (const line of plain.slice(start + FAILURES_HEADER.length).split("\n")) {
+  for (const rawLine of plain.slice(start + FAILURES_HEADER.length).split("\n")) {
+    const line = rawLine.replace(/^[│■◆▲●◇] {1,2}/, "");
     if (/^[^\s└│].*@\d/.test(line) && !line.startsWith("🦋")) {
       failures.push({ name: line.trim(), details: "" });
     } else if (failures.length > 0) {
