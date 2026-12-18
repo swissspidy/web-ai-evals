@@ -270,7 +270,8 @@ no longer matches the config, in place ([CLI](docs/cli.md#amending-a-run)).
   fails when the built-in model or its quality changes. Setup is in
   [docs/self-hosted-runner.md](docs/self-hosted-runner.md).
 - `.github/workflows/release.yml` keeps a "Version packages" pull request open
-  while changesets are pending and publishes to npm when it is merged.
+  while changesets are pending and stages the release on npm when it is
+  merged. A maintainer then approves it on npmjs.com.
 
 ## Package
 
