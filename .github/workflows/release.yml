@@ -37,6 +37,9 @@ jobs:
       # token (id-token: write above) for a short-lived npm credential, so no
       # npm secret is involved. Provenance comes from publishConfig.provenance
       # in the package, and prepack runs the minified release build.
+      # stagedPublishing in .changeset/config.json makes changeset publish run
+      # `pnpm stage publish`: the version waits on npmjs.com until a maintainer
+      # approves it with 2FA. The trusted publisher only allows staging.
       - name: Create release pull request or publish
         uses: changesets/action@ae32849d5ba541f9ae29e40e22a623bc13562f51 # v2.1.2
         with:
