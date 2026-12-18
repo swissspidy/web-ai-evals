@@ -9,8 +9,12 @@ the `web-ai-evals` package.
 - Merging that pull request stages the new version on npm, pushes the `web-ai-evals@<version>` git
   tag and creates the GitHub release.
 - The version is not installable until a maintainer approves it: on npmjs.com, open the package's
-  "Staged Packages" tab and approve it, or run `pnpm stage approve` (needs 2FA). To drop it, reject
-  it there or with `pnpm stage reject <stage-id>`, then delete its git tag and GitHub release.
+  "Staged Packages" tab and approve it, or run `pnpm stage approve` (needs 2FA).
+- To drop a staged version, reject it there or with `pnpm stage reject <stage-id>`, then add a
+  changeset and merge the "Version packages" pull request for the next version. Until that merges,
+  every push to `main` stages the rejected version again, because `changeset publish` only checks
+  whether the version is on npm. Once the next version is out, delete the rejected version's git tag
+  and GitHub release.
 
 ## What the release workflow needs
 
