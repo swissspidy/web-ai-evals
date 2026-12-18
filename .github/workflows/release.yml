@@ -40,10 +40,12 @@ jobs:
       # stagedPublishing in .changeset/config.json makes changeset publish run
       # `pnpm stage publish`: the version waits on npmjs.com until a maintainer
       # approves it with 2FA. The trusted publisher only allows staging.
+      # scripts/changeset-publish.mjs wraps it so a version that is already
+      # staged and waiting for approval doesn't fail every push to main.
       - name: Create release pull request or publish
         uses: changesets/action@ae32849d5ba541f9ae29e40e22a623bc13562f51 # v2.1.2
         with:
           version-script: pnpm run version-packages
-          publish-script: pnpm exec changeset publish
+          publish-script: node scripts/changeset-publish.mjs
           commit-message: "Version packages"
           pr-title: "Version packages"
