@@ -8,38 +8,40 @@
 
 > Corrected after the run: chrome-translator no longer shows Gemini Nano’s v3Nano label (Chrome’s Translator API uses TranslateKit).
 
+> Archived Chrome 158 snapshot (2026-11-30, before summarization grew from 60 to 100 and triage from 60 to 150). Corrected 2026-12-20: removed pre-fix tokens/s from the five cells recorded before first-chunk and empty-input framing-token subtraction (sentiment, summarization, extraction and translation on gemini-nano, plus chrome-summarizer, whose hidden ~464-token template inflated it to 96.9 tok/s and whose +5 Prompt API framing tokens inflated 1-token sentiment to 70.4 tok/s). Raw outputTokens on those cells and triage/gemini-nano still include those framing tokens; triage/gemini-nano tokens/s is kept because it already subtracted the first chunk. Re-rendered with 95% confidence intervals.
+
 ## sentiment
 
-| Backend | Model | Browser | Status | accuracy | TTFT p50 | Latency p50 | Tokens/s p50 |
-|---|---|---|---|---:|---:|---:|---:|
-| gemini-nano | v3Nano | chrome 158.0.8127.88 | ok | 0.900 | 1.10 s | 1.13 s | 70.4 |
-| decisions-embedding-gemma-v1 | DecisionModel (embedding-gemma-v1) | chrome 158.0.8127.88 | ok | 0.767 | 88 ms | 88 ms | — |
-| decisions-language-model | DecisionModel (language-model) | chrome 158.0.8127.88 | ok | 0.903 | 1.67 s | 1.67 s | — |
+| Backend | Model | Browser | Status | accuracy | 95% CI | TTFT p50 | Latency p50 | Tokens/s p50 |
+|---|---|---|---|---:|---:|---:|---:|---:|
+| gemini-nano | v3Nano | chrome 158.0.8127.88 | ok | 0.900 | 0.861–0.929 | 1.10 s | 1.13 s | — |
+| decisions-embedding-gemma-v1 | DecisionModel (embedding-gemma-v1) | chrome 158.0.8127.88 | ok | 0.767 | 0.716–0.811 | 88 ms | 88 ms | — |
+| decisions-language-model | DecisionModel (language-model) | chrome 158.0.8127.88 | ok | 0.903 | 0.865–0.932 | 1.67 s | 1.67 s | — |
 
 ## summarization
 
-| Backend | Model | Browser | Status | rougeL | TTFT p50 | Latency p50 | Tokens/s p50 |
-|---|---|---|---|---:|---:|---:|---:|
-| gemini-nano | v3Nano | chrome 158.0.8127.88 | ok | 0.300 | 1.23 s | 5.94 s | 13.2 |
-| chrome-summarizer | v3Nano | chrome 158.0.8127.88 | ok | 0.317 | 1.58 s | 7.13 s | 96.9 |
+| Backend | Model | Browser | Status | rougeL | 95% CI | TTFT p50 | Latency p50 | Tokens/s p50 |
+|---|---|---|---|---:|---:|---:|---:|---:|
+| gemini-nano | v3Nano | chrome 158.0.8127.88 | ok | 0.300 | 0.284–0.318 | 1.23 s | 5.94 s | — |
+| chrome-summarizer | v3Nano | chrome 158.0.8127.88 | ok | 0.317 | 0.296–0.339 | 1.58 s | 7.13 s | — |
 
 ## extraction
 
-| Backend | Model | Browser | Status | fields | TTFT p50 | Latency p50 | Tokens/s p50 |
-|---|---|---|---|---:|---:|---:|---:|
-| gemini-nano | v3Nano | chrome 158.0.8127.88 | ok | 0.973 | 1.52 s | 4.84 s | 12.5 |
+| Backend | Model | Browser | Status | fields | 95% CI | TTFT p50 | Latency p50 | Tokens/s p50 |
+|---|---|---|---|---:|---:|---:|---:|---:|
+| gemini-nano | v3Nano | chrome 158.0.8127.88 | ok | 0.973 | 0.960–0.985 | 1.52 s | 4.84 s | — |
 
 ## translation
 
-| Backend | Model | Browser | Status | chrF | TTFT p50 | Latency p50 | Tokens/s p50 |
-|---|---|---|---|---:|---:|---:|---:|
-| gemini-nano | v3Nano | chrome 158.0.8127.88 | ok | 0.772 | 1.03 s | 2.18 s | 15.6 |
-| chrome-translator | TranslateKit | chrome 158.0.8127.88 | 0/200 ok | 0.000 | — | — | — |
+| Backend | Model | Browser | Status | chrF | 95% CI | TTFT p50 | Latency p50 | Tokens/s p50 |
+|---|---|---|---|---:|---:|---:|---:|---:|
+| gemini-nano | v3Nano | chrome 158.0.8127.88 | ok | 0.772 | 0.748–0.796 | 1.03 s | 2.18 s | — |
+| chrome-translator | TranslateKit | chrome 158.0.8127.88 | 0/200 ok | 0.000 | — | — | — | — |
 
 ## triage
 
-| Backend | Model | Browser | Status | decisions | TTFT p50 | Latency p50 | Tokens/s p50 |
-|---|---|---|---|---:|---:|---:|---:|
-| decisions-embedding-gemma-v1 | DecisionModel (embedding-gemma-v1) | chrome 158.0.8127.88 | ok | 0.494 | 92 ms | 92 ms | — |
-| decisions-language-model | DecisionModel (language-model) | chrome 158.0.8127.88 | ok | 0.628 | 4.39 s | 4.37 s | — |
-| gemini-nano | v3Nano | chrome 158.0.8127.88 | ok | 0.722 | 1.05 s | 2.52 s | 12.1 |
+| Backend | Model | Browser | Status | decisions | 95% CI | TTFT p50 | Latency p50 | Tokens/s p50 |
+|---|---|---|---|---:|---:|---:|---:|---:|
+| decisions-embedding-gemma-v1 | DecisionModel (embedding-gemma-v1) | chrome 158.0.8127.88 | ok | 0.494 | 0.439–0.556 | 92 ms | 92 ms | — |
+| decisions-language-model | DecisionModel (language-model) | chrome 158.0.8127.88 | ok | 0.628 | 0.572–0.683 | 4.37 s | 4.37 s | — |
+| gemini-nano | v3Nano | chrome 158.0.8127.88 | ok | 0.722 | 0.656–0.789 | 1.05 s | 2.52 s | 12.2 |

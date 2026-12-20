@@ -201,7 +201,6 @@
             "ttftMs": 849.6199999999953,
             "totalMs": 993.2149999999674,
             "outputTokens": 7,
-            "tokensPerSecond": 41.83954534359911,
             "tokenCountSource": "tokenizer",
             "chunks": 2
           },
@@ -472,7 +471,6 @@
             "ttftMs": 1649.3549999999814,
             "totalMs": 1739.0500000000466,
             "outputTokens": 7,
-            "tokensPerSecond": 67.06533281165125,
             "tokenCountSource": "tokenizer",
             "chunks": 2
           },
@@ -503,7 +501,6 @@
             "ttftMs": 1196.405000000028,
             "totalMs": 1290.2550000000047,
             "outputTokens": 7,
-            "tokensPerSecond": 64.19515326595081,
             "tokenCountSource": "tokenizer",
             "chunks": 2
           },
@@ -594,7 +591,6 @@
             "ttftMs": 1051.8200000000652,
             "totalMs": 1155.1149999999907,
             "outputTokens": 7,
-            "tokensPerSecond": 58.176176855572386,
             "tokenCountSource": "tokenizer",
             "chunks": 2
           },
@@ -805,7 +801,6 @@
             "ttftMs": 1036.5699999999488,
             "totalMs": 1102.795000000042,
             "outputTokens": 7,
-            "tokensPerSecond": 90.77842499420483,
             "tokenCountSource": "tokenizer",
             "chunks": 2
           },
@@ -896,7 +891,6 @@
             "ttftMs": 986.4600000000792,
             "totalMs": 1056.045000000042,
             "outputTokens": 7,
-            "tokensPerSecond": 86.43042350916795,
             "tokenCountSource": "tokenizer",
             "chunks": 2
           },
@@ -987,7 +981,6 @@
             "ttftMs": 1092.609999999986,
             "totalMs": 1181.0249999999069,
             "outputTokens": 7,
-            "tokensPerSecond": 67.94247537089926,
             "tokenCountSource": "tokenizer",
             "chunks": 2
           },
@@ -1048,7 +1041,6 @@
             "ttftMs": 1031.9450000000652,
             "totalMs": 1113.045000000042,
             "outputTokens": 7,
-            "tokensPerSecond": 74.13814407518637,
             "tokenCountSource": "tokenizer",
             "chunks": 2
           },
@@ -1079,7 +1071,6 @@
             "ttftMs": 1064.780000000028,
             "totalMs": 1148.4399999999441,
             "outputTokens": 7,
-            "tokensPerSecond": 71.8562874251497,
             "tokenCountSource": "tokenizer",
             "chunks": 2
           },
@@ -1110,7 +1101,6 @@
             "ttftMs": 1072.6749999999302,
             "totalMs": 1150.2649999998976,
             "outputTokens": 7,
-            "tokensPerSecond": 77.46933505480425,
             "tokenCountSource": "tokenizer",
             "chunks": 2
           },
@@ -1381,7 +1371,6 @@
             "ttftMs": 1063.640000000014,
             "totalMs": 1145.4850000001024,
             "outputTokens": 7,
-            "tokensPerSecond": 73.44840249719125,
             "tokenCountSource": "tokenizer",
             "chunks": 2
           },
@@ -1442,7 +1431,6 @@
             "ttftMs": 911.1049999999814,
             "totalMs": 986.8699999999953,
             "outputTokens": 7,
-            "tokensPerSecond": 79.30214115789911,
             "tokenCountSource": "tokenizer",
             "chunks": 2
           },
@@ -1623,7 +1611,6 @@
             "ttftMs": 992.5949999999721,
             "totalMs": 1059.5749999999534,
             "outputTokens": 7,
-            "tokensPerSecond": 89.73304419353677,
             "tokenCountSource": "tokenizer",
             "chunks": 2
           },
@@ -1654,7 +1641,6 @@
             "ttftMs": 529.9000000000233,
             "totalMs": 599.9250000000466,
             "outputTokens": 7,
-            "tokensPerSecond": 85.94757198102273,
             "tokenCountSource": "tokenizer",
             "chunks": 2
           },
@@ -1805,7 +1791,6 @@
             "ttftMs": 1138.8249999999534,
             "totalMs": 1219.7699999999022,
             "outputTokens": 7,
-            "tokensPerSecond": 74.23445716057478,
             "tokenCountSource": "tokenizer",
             "chunks": 2
           },
@@ -1896,7 +1881,6 @@
             "ttftMs": 1031.75,
             "totalMs": 1123.6500000000233,
             "outputTokens": 7,
-            "tokensPerSecond": 65.39153179662901,
             "tokenCountSource": "tokenizer",
             "chunks": 2
           },
@@ -1987,7 +1971,6 @@
             "ttftMs": 1100.1350000000093,
             "totalMs": 1195.6900000000605,
             "outputTokens": 7,
-            "tokensPerSecond": 62.90297216542867,
             "tokenCountSource": "tokenizer",
             "chunks": 2
           },
@@ -2048,7 +2031,6 @@
             "ttftMs": 1060.2449999999953,
             "totalMs": 1134,
             "outputTokens": 7,
-            "tokensPerSecond": 81.63265306122449,
             "tokenCountSource": "tokenizer",
             "chunks": 2
           },
@@ -2109,7 +2091,6 @@
             "ttftMs": 1096.6649999999208,
             "totalMs": 1163.6699999999255,
             "outputTokens": 7,
-            "tokensPerSecond": 89.73304419353677,
             "tokenCountSource": "tokenizer",
             "chunks": 2
           },
@@ -2140,7 +2121,6 @@
             "ttftMs": 1005.8149999999441,
             "totalMs": 1092.6799999999348,
             "outputTokens": 7,
-            "tokensPerSecond": 69.19617114522636,
             "tokenCountSource": "tokenizer",
             "chunks": 2
           },
@@ -2171,7 +2151,6 @@
             "ttftMs": 1078.0050000000047,
             "totalMs": 1180.3050000000512,
             "outputTokens": 7,
-            "tokensPerSecond": 58.740026433001184,
             "tokenCountSource": "tokenizer",
             "chunks": 2
           },
@@ -2262,7 +2241,6 @@
             "ttftMs": 978.9649999999674,
             "totalMs": 1055.295000000042,
             "outputTokens": 7,
-            "tokensPerSecond": 78.7763408389295,
             "tokenCountSource": "tokenizer",
             "chunks": 2
           },
@@ -2413,7 +2391,6 @@
             "ttftMs": 1193.7350000001024,
             "totalMs": 1278.8150000000605,
             "outputTokens": 7,
-            "tokensPerSecond": 70.61315758505323,
             "tokenCountSource": "tokenizer",
             "chunks": 2
           },
@@ -2444,7 +2421,6 @@
             "ttftMs": 652.8349999999627,
             "totalMs": 740.8099999999395,
             "outputTokens": 7,
-            "tokensPerSecond": 68.30601092898709,
             "tokenCountSource": "tokenizer",
             "chunks": 2
           },
@@ -2505,7 +2481,6 @@
             "ttftMs": 995.6799999999348,
             "totalMs": 1066.3149999999441,
             "outputTokens": 7,
-            "tokensPerSecond": 85.10034749307997,
             "tokenCountSource": "tokenizer",
             "chunks": 2
           },
@@ -2566,7 +2541,6 @@
             "ttftMs": 1092.3850000000093,
             "totalMs": 1177.7749999999069,
             "outputTokens": 7,
-            "tokensPerSecond": 70.3894885030579,
             "tokenCountSource": "tokenizer",
             "chunks": 2
           },
@@ -2747,7 +2721,6 @@
             "ttftMs": 908.9199999999255,
             "totalMs": 978.4399999999441,
             "outputTokens": 7,
-            "tokensPerSecond": 86.46156063114618,
             "tokenCountSource": "tokenizer",
             "chunks": 2
           },
@@ -2808,7 +2781,6 @@
             "ttftMs": 903.5599999999395,
             "totalMs": 968.2550000000047,
             "outputTokens": 7,
-            "tokensPerSecond": 92.93680297389726,
             "tokenCountSource": "tokenizer",
             "chunks": 2
           },
@@ -2869,7 +2841,6 @@
             "ttftMs": 1030.359999999986,
             "totalMs": 1114.3249999999534,
             "outputTokens": 7,
-            "tokensPerSecond": 71.58196134578462,
             "tokenCountSource": "tokenizer",
             "chunks": 2
           },
@@ -3050,7 +3021,6 @@
             "ttftMs": 999.4199999999255,
             "totalMs": 1085.4899999999907,
             "outputTokens": 7,
-            "tokensPerSecond": 72.33709084327307,
             "tokenCountSource": "tokenizer",
             "chunks": 2
           },
@@ -3171,7 +3141,6 @@
             "ttftMs": 1076.9100000000326,
             "totalMs": 1181.5849999999627,
             "outputTokens": 7,
-            "tokensPerSecond": 57.38332058151754,
             "tokenCountSource": "tokenizer",
             "chunks": 2
           },
@@ -3202,7 +3171,6 @@
             "ttftMs": 1046.015000000014,
             "totalMs": 1120.469999999972,
             "outputTokens": 7,
-            "tokensPerSecond": 80.71567902069022,
             "tokenCountSource": "tokenizer",
             "chunks": 2
           },
@@ -3263,7 +3231,6 @@
             "ttftMs": 1134.6499999999069,
             "totalMs": 1249.594999999972,
             "outputTokens": 7,
-            "tokensPerSecond": 52.31721672404479,
             "tokenCountSource": "tokenizer",
             "chunks": 2
           },
@@ -3414,7 +3381,6 @@
             "ttftMs": 1073.219999999972,
             "totalMs": 1159.6849999999395,
             "outputTokens": 7,
-            "tokensPerSecond": 69.49672786242647,
             "tokenCountSource": "tokenizer",
             "chunks": 2
           },
@@ -3445,7 +3411,6 @@
             "ttftMs": 1109.719999999972,
             "totalMs": 1206.3300000000745,
             "outputTokens": 7,
-            "tokensPerSecond": 62.2406639003999,
             "tokenCountSource": "tokenizer",
             "chunks": 2
           },
@@ -3536,7 +3501,6 @@
             "ttftMs": 1040.6450000000186,
             "totalMs": 1115.1199999999953,
             "outputTokens": 7,
-            "tokensPerSecond": 80.68854222701891,
             "tokenCountSource": "tokenizer",
             "chunks": 2
           },
@@ -3597,7 +3561,6 @@
             "ttftMs": 1173.905000000028,
             "totalMs": 1273.6450000000186,
             "outputTokens": 7,
-            "tokensPerSecond": 60.23793986246797,
             "tokenCountSource": "tokenizer",
             "chunks": 2
           },
@@ -3688,7 +3651,6 @@
             "ttftMs": 982.3350000000792,
             "totalMs": 1047.484999999986,
             "outputTokens": 7,
-            "tokensPerSecond": 92.25092250933737,
             "tokenCountSource": "tokenizer",
             "chunks": 2
           },
@@ -3929,7 +3891,6 @@
             "ttftMs": 1142.5399999999208,
             "totalMs": 1232.719999999972,
             "outputTokens": 7,
-            "tokensPerSecond": 66.64445184936285,
             "tokenCountSource": "tokenizer",
             "chunks": 2
           },
@@ -3990,7 +3951,6 @@
             "ttftMs": 1079.795000000042,
             "totalMs": 1163.6300000000047,
             "outputTokens": 7,
-            "tokensPerSecond": 71.69315330390735,
             "tokenCountSource": "tokenizer",
             "chunks": 2
           },
@@ -4051,7 +4011,6 @@
             "ttftMs": 1144.6399999998976,
             "totalMs": 1232.6049999999814,
             "outputTokens": 7,
-            "tokensPerSecond": 68.32934745468833,
             "tokenCountSource": "tokenizer",
             "chunks": 2
           },
@@ -4082,7 +4041,6 @@
             "ttftMs": 1066.8300000000745,
             "totalMs": 1150.5050000000047,
             "outputTokens": 7,
-            "tokensPerSecond": 71.84338142857403,
             "tokenCountSource": "tokenizer",
             "chunks": 2
           },
@@ -4143,7 +4101,6 @@
             "ttftMs": 1125.890000000014,
             "totalMs": 1221.795000000042,
             "outputTokens": 7,
-            "tokensPerSecond": 62.65337022919777,
             "tokenCountSource": "tokenizer",
             "chunks": 2
           },
@@ -4324,7 +4281,6 @@
             "ttftMs": 1015.5149999998976,
             "totalMs": 1105.7600000000093,
             "outputTokens": 7,
-            "tokensPerSecond": 66.64445184936285,
             "tokenCountSource": "tokenizer",
             "chunks": 2
           },
@@ -4355,7 +4311,6 @@
             "ttftMs": 1116.589999999851,
             "totalMs": 1218.0649999999441,
             "outputTokens": 7,
-            "tokensPerSecond": 59.2417061611211,
             "tokenCountSource": "tokenizer",
             "chunks": 2
           },
@@ -4446,7 +4401,6 @@
             "ttftMs": 1385.6649999998044,
             "totalMs": 1535.1949999998324,
             "outputTokens": 7,
-            "tokensPerSecond": 40.245497534910484,
             "tokenCountSource": "tokenizer",
             "chunks": 2
           },
@@ -4477,7 +4431,6 @@
             "ttftMs": 1147.405000000028,
             "totalMs": 1230.4650000000838,
             "outputTokens": 7,
-            "tokensPerSecond": 72.35453723239831,
             "tokenCountSource": "tokenizer",
             "chunks": 2
           },
@@ -4688,7 +4641,6 @@
             "ttftMs": 1004.6399999998976,
             "totalMs": 1080.494999999879,
             "outputTokens": 7,
-            "tokensPerSecond": 79.22883929752378,
             "tokenCountSource": "tokenizer",
             "chunks": 2
           },
@@ -4839,7 +4791,6 @@
             "ttftMs": 1337.7450000001118,
             "totalMs": 1432.8900000001304,
             "outputTokens": 7,
-            "tokensPerSecond": 63.14792401206619,
             "tokenCountSource": "tokenizer",
             "chunks": 2
           },
@@ -4900,7 +4851,6 @@
             "ttftMs": 1069.0450000001583,
             "totalMs": 1153.6450000000186,
             "outputTokens": 7,
-            "tokensPerSecond": 71.06478739789925,
             "tokenCountSource": "tokenizer",
             "chunks": 2
           },
@@ -4961,7 +4911,6 @@
             "ttftMs": 1107.2399999999907,
             "totalMs": 1189.6400000001304,
             "outputTokens": 7,
-            "tokensPerSecond": 72.9394602479859,
             "tokenCountSource": "tokenizer",
             "chunks": 2
           },
@@ -5112,7 +5061,6 @@
             "ttftMs": 1192.6399999998976,
             "totalMs": 1302.405000000028,
             "outputTokens": 7,
-            "tokensPerSecond": 54.757015742548944,
             "tokenCountSource": "tokenizer",
             "chunks": 2
           },
@@ -5143,7 +5091,6 @@
             "ttftMs": 1116.0749999999534,
             "totalMs": 1190,
             "outputTokens": 7,
-            "tokensPerSecond": 81.42769898887765,
             "tokenCountSource": "tokenizer",
             "chunks": 2
           },
@@ -5234,7 +5181,6 @@
             "ttftMs": 1197.9549999998417,
             "totalMs": 1296.3599999998696,
             "outputTokens": 7,
-            "tokensPerSecond": 61.08424535499426,
             "tokenCountSource": "tokenizer",
             "chunks": 2
           },
@@ -5265,7 +5211,6 @@
             "ttftMs": 1349.4449999998324,
             "totalMs": 1452.464999999851,
             "outputTokens": 7,
-            "tokensPerSecond": 58.30620475193986,
             "tokenCountSource": "tokenizer",
             "chunks": 2
           },
@@ -5356,7 +5301,6 @@
             "ttftMs": 1162.0200000000186,
             "totalMs": 1245.5,
             "outputTokens": 7,
-            "tokensPerSecond": 71.98128486595094,
             "tokenCountSource": "tokenizer",
             "chunks": 2
           },
@@ -5387,7 +5331,6 @@
             "ttftMs": 741.0449999999255,
             "totalMs": 834.7099999999627,
             "outputTokens": 7,
-            "tokensPerSecond": 64.16082981330946,
             "tokenCountSource": "tokenizer",
             "chunks": 2
           },
@@ -5538,7 +5481,6 @@
             "ttftMs": 1614.1000000000931,
             "totalMs": 1715.8950000000186,
             "outputTokens": 7,
-            "tokensPerSecond": 59.0522119974519,
             "tokenCountSource": "tokenizer",
             "chunks": 2
           },
@@ -5749,7 +5691,6 @@
             "ttftMs": 1322.1000000000931,
             "totalMs": 1420.9850000001024,
             "outputTokens": 7,
-            "tokensPerSecond": 60.80259424406125,
             "tokenCountSource": "tokenizer",
             "chunks": 2
           },
@@ -6050,7 +5991,6 @@
             "ttftMs": 1069.4849999998696,
             "totalMs": 1144.75,
             "outputTokens": 7,
-            "tokensPerSecond": 79.84563177854166,
             "tokenCountSource": "tokenizer",
             "chunks": 2
           },
@@ -6081,7 +6021,6 @@
             "ttftMs": 1042.1950000000652,
             "totalMs": 1118.4749999998603,
             "outputTokens": 7,
-            "tokensPerSecond": 78.81255746760552,
             "tokenCountSource": "tokenizer",
             "chunks": 2
           },
@@ -6172,7 +6111,6 @@
             "ttftMs": 1360.6750000000466,
             "totalMs": 1483.655000000028,
             "outputTokens": 7,
-            "tokensPerSecond": 48.92766859663596,
             "tokenCountSource": "tokenizer",
             "chunks": 2
           },
@@ -6233,7 +6171,6 @@
             "ttftMs": 1075.4650000000838,
             "totalMs": 1155.6750000000466,
             "outputTokens": 7,
-            "tokensPerSecond": 74.92039707813937,
             "tokenCountSource": "tokenizer",
             "chunks": 2
           },
@@ -6384,7 +6321,6 @@
             "ttftMs": 1336.5100000000093,
             "totalMs": 1453.8000000000466,
             "outputTokens": 7,
-            "tokensPerSecond": 51.2273212379936,
             "tokenCountSource": "tokenizer",
             "chunks": 2
           },
@@ -6475,7 +6411,6 @@
             "ttftMs": 1196.8299999998417,
             "totalMs": 1287.809999999823,
             "outputTokens": 7,
-            "tokensPerSecond": 66.04292790306934,
             "tokenCountSource": "tokenizer",
             "chunks": 2
           },
@@ -6626,7 +6561,6 @@
             "ttftMs": 972.6850000000559,
             "totalMs": 1047.3649999999907,
             "outputTokens": 7,
-            "tokensPerSecond": 80.56935678799853,
             "tokenCountSource": "tokenizer",
             "chunks": 2
           },
@@ -6687,7 +6621,6 @@
             "ttftMs": 1041.655000000028,
             "totalMs": 1123.3149999999441,
             "outputTokens": 7,
-            "tokensPerSecond": 73.57449417531053,
             "tokenCountSource": "tokenizer",
             "chunks": 2
           },
@@ -6808,7 +6741,6 @@
             "ttftMs": 1186.844999999972,
             "totalMs": 1289.469999999972,
             "outputTokens": 7,
-            "tokensPerSecond": 58.56229564194658,
             "tokenCountSource": "tokenizer",
             "chunks": 2
           },
@@ -6899,7 +6831,6 @@
             "ttftMs": 1091.4499999999534,
             "totalMs": 1167.9350000000559,
             "outputTokens": 7,
-            "tokensPerSecond": 78.60090391043333,
             "tokenCountSource": "tokenizer",
             "chunks": 2
           },
@@ -6960,7 +6891,6 @@
             "ttftMs": 1168.0500000000466,
             "totalMs": 1249.815000000177,
             "outputTokens": 7,
-            "tokensPerSecond": 73.5113942660106,
             "tokenCountSource": "tokenizer",
             "chunks": 2
           },
@@ -7051,7 +6981,6 @@
             "ttftMs": 1091.839999999851,
             "totalMs": 1186.0149999998976,
             "outputTokens": 7,
-            "tokensPerSecond": 63.80263717564465,
             "tokenCountSource": "tokenizer",
             "chunks": 2
           },
@@ -7082,7 +7011,6 @@
             "ttftMs": 1146.4449999998324,
             "totalMs": 1230.1949999998324,
             "outputTokens": 7,
-            "tokensPerSecond": 71.72743574405236,
             "tokenCountSource": "tokenizer",
             "chunks": 2
           },
@@ -7203,7 +7131,6 @@
             "ttftMs": 615.1750000000466,
             "totalMs": 699.0800000000745,
             "outputTokens": 7,
-            "tokensPerSecond": 71.65034631001512,
             "tokenCountSource": "tokenizer",
             "chunks": 2
           },
@@ -7384,7 +7311,6 @@
             "ttftMs": 1047.0400000000373,
             "totalMs": 1125.4350000000559,
             "outputTokens": 7,
-            "tokensPerSecond": 76.6773162939297,
             "tokenCountSource": "tokenizer",
             "chunks": 2
           },
@@ -7415,7 +7341,6 @@
             "ttftMs": 1092.8549999999814,
             "totalMs": 1173.3549999999814,
             "outputTokens": 7,
-            "tokensPerSecond": 74.71980074715468,
             "tokenCountSource": "tokenizer",
             "chunks": 2
           },
@@ -7506,7 +7431,6 @@
             "ttftMs": 1193.1599999999162,
             "totalMs": 1276.4549999998417,
             "outputTokens": 7,
-            "tokensPerSecond": 72.18913553511005,
             "tokenCountSource": "tokenizer",
             "chunks": 2
           },
@@ -7537,7 +7461,6 @@
             "ttftMs": 1268.8249999999534,
             "totalMs": 1362.6999999999534,
             "outputTokens": 7,
-            "tokensPerSecond": 63.996586848618755,
             "tokenCountSource": "tokenizer",
             "chunks": 2
           },
@@ -7628,7 +7551,6 @@
             "ttftMs": 1238.4150000000373,
             "totalMs": 1339.1149999999907,
             "outputTokens": 7,
-            "tokensPerSecond": 59.68367651445671,
             "tokenCountSource": "tokenizer",
             "chunks": 2
           },
@@ -7689,7 +7611,6 @@
             "ttftMs": 1107.9950000001118,
             "totalMs": 1191.2750000001397,
             "outputTokens": 7,
-            "tokensPerSecond": 72.14573438342225,
             "tokenCountSource": "tokenizer",
             "chunks": 2
           },
@@ -7720,7 +7641,6 @@
             "ttftMs": 1183.8799999998882,
             "totalMs": 1283.3499999998603,
             "outputTokens": 7,
-            "tokensPerSecond": 60.407752328243774,
             "tokenCountSource": "tokenizer",
             "chunks": 2
           },
@@ -7751,7 +7671,6 @@
             "ttftMs": 1141.3599999998696,
             "totalMs": 1237.7649999998976,
             "outputTokens": 7,
-            "tokensPerSecond": 62.37654641858286,
             "tokenCountSource": "tokenizer",
             "chunks": 2
           },
@@ -7812,7 +7731,6 @@
             "ttftMs": 1065.3500000000931,
             "totalMs": 1167.625,
             "outputTokens": 7,
-            "tokensPerSecond": 58.75728345493363,
             "tokenCountSource": "tokenizer",
             "chunks": 2
           },
@@ -7843,7 +7761,6 @@
             "ttftMs": 1104.2600000000093,
             "totalMs": 1179.2949999999255,
             "outputTokens": 7,
-            "tokensPerSecond": 80.09611533849571,
             "tokenCountSource": "tokenizer",
             "chunks": 2
           },
@@ -7874,7 +7791,6 @@
             "ttftMs": 1007.8950000000186,
             "totalMs": 1092.2650000001304,
             "outputTokens": 7,
-            "tokensPerSecond": 71.2589073632628,
             "tokenCountSource": "tokenizer",
             "chunks": 2
           },
@@ -7905,7 +7821,6 @@
             "ttftMs": 1179.2250000000931,
             "totalMs": 1273.380000000121,
             "outputTokens": 7,
-            "tokensPerSecond": 63.87055567387235,
             "tokenCountSource": "tokenizer",
             "chunks": 2
           },
@@ -7966,7 +7881,6 @@
             "ttftMs": 1153.5749999999534,
             "totalMs": 1253.3400000000838,
             "outputTokens": 7,
-            "tokensPerSecond": 60.219802278310226,
             "tokenCountSource": "tokenizer",
             "chunks": 2
           },
@@ -8057,7 +7971,6 @@
             "ttftMs": 1191.9350000000559,
             "totalMs": 1275.8300000000745,
             "outputTokens": 7,
-            "tokensPerSecond": 71.6118636988244,
             "tokenCountSource": "tokenizer",
             "chunks": 2
           },
@@ -8328,7 +8241,6 @@
             "ttftMs": 1246.4799999999814,
             "totalMs": 1333.7150000000838,
             "outputTokens": 7,
-            "tokensPerSecond": 68.91007235552438,
             "tokenCountSource": "tokenizer",
             "chunks": 2
           },
@@ -8629,7 +8541,6 @@
             "ttftMs": 1154.0849999999627,
             "totalMs": 1247.3249999999534,
             "outputTokens": 7,
-            "tokensPerSecond": 64.4468313642213,
             "tokenCountSource": "tokenizer",
             "chunks": 2
           },
@@ -8780,7 +8691,6 @@
             "ttftMs": 742.660000000149,
             "totalMs": 834.1350000000093,
             "outputTokens": 7,
-            "tokensPerSecond": 65.72821383584937,
             "tokenCountSource": "tokenizer",
             "chunks": 2
           },
@@ -8931,7 +8841,6 @@
             "ttftMs": 1144.6500000001397,
             "totalMs": 1230.4300000001676,
             "outputTokens": 7,
-            "tokensPerSecond": 70.0443614289735,
             "tokenCountSource": "tokenizer",
             "chunks": 2
           },
@@ -8992,7 +8901,6 @@
             "ttftMs": 1255.3549999999814,
             "totalMs": 1340.9750000000931,
             "outputTokens": 7,
-            "tokensPerSecond": 70.18364721020767,
             "tokenCountSource": "tokenizer",
             "chunks": 2
           },
@@ -9203,7 +9111,6 @@
             "ttftMs": 1158.005000000121,
             "totalMs": 1259.8149999999441,
             "outputTokens": 7,
-            "tokensPerSecond": 59.02026362389285,
             "tokenCountSource": "tokenizer",
             "chunks": 2
           },
@@ -9258,15 +9165,6 @@
           "min": 517.1199999999953,
           "max": 2296.594999999972
         },
-        "tokensPerSecond": {
-          "n": 93,
-          "mean": 69.65279480483854,
-          "p50": 70.3894885030579,
-          "p90": 81.59166224675512,
-          "p95": 87.77015405610238,
-          "min": 40.245497534910484,
-          "max": 92.93680297389726
-        },
         "warm": {
           "ttftMs": {
             "n": 299,
@@ -9285,15 +9183,6 @@
             "p95": 1471.288999999931,
             "min": 517.1199999999953,
             "max": 2296.594999999972
-          },
-          "tokensPerSecond": {
-            "n": 93,
-            "mean": 69.65279480483854,
-            "p50": 70.3894885030579,
-            "p90": 81.59166224675512,
-            "p95": 87.77015405610238,
-            "min": 40.245497534910484,
-            "max": 92.93680297389726
           }
         }
       },
@@ -9424,7 +9313,6 @@
             "ttftMs": 1659.3200000000652,
             "totalMs": 7676.76500000013,
             "outputTokens": 82,
-            "tokensPerSecond": 13.461410622881179,
             "tokenCountSource": "tokenizer",
             "chunks": 77
           },
@@ -9451,7 +9339,6 @@
             "ttftMs": 1042.3599999998696,
             "totalMs": 4504.25,
             "outputTokens": 50,
-            "tokensPerSecond": 14.15489499378937,
             "tokenCountSource": "tokenizer",
             "chunks": 45
           },
@@ -9478,7 +9365,6 @@
             "ttftMs": 972.410000000149,
             "totalMs": 5072.334999999963,
             "outputTokens": 58,
-            "tokensPerSecond": 13.903185048953752,
             "tokenCountSource": "tokenizer",
             "chunks": 53
           },
@@ -9505,7 +9391,6 @@
             "ttftMs": 1044.3549999999814,
             "totalMs": 4814.9550000000745,
             "outputTokens": 54,
-            "tokensPerSecond": 14.056509821655167,
             "tokenCountSource": "tokenizer",
             "chunks": 49
           },
@@ -9532,7 +9417,6 @@
             "ttftMs": 1029.2099999999627,
             "totalMs": 5298.380000000121,
             "outputTokens": 53,
-            "tokensPerSecond": 12.180838603888498,
             "tokenCountSource": "tokenizer",
             "chunks": 48
           },
@@ -9559,7 +9443,6 @@
             "ttftMs": 1165.9850000001024,
             "totalMs": 5154.280000000028,
             "outputTokens": 49,
-            "tokensPerSecond": 12.035821614078985,
             "tokenCountSource": "tokenizer",
             "chunks": 44
           },
@@ -9586,7 +9469,6 @@
             "ttftMs": 1011.2450000001118,
             "totalMs": 5603.094999999972,
             "outputTokens": 67,
-            "tokensPerSecond": 14.373730048282782,
             "tokenCountSource": "tokenizer",
             "chunks": 62
           },
@@ -9613,7 +9495,6 @@
             "ttftMs": 1142.5249999999069,
             "totalMs": 7813.60999999987,
             "outputTokens": 86,
-            "tokensPerSecond": 12.74181338490029,
             "tokenCountSource": "tokenizer",
             "chunks": 81
           },
@@ -9640,7 +9521,6 @@
             "ttftMs": 1211.3100000000559,
             "totalMs": 5389.9199999999255,
             "outputTokens": 52,
-            "tokensPerSecond": 12.205775006881113,
             "tokenCountSource": "tokenizer",
             "chunks": 47
           },
@@ -9667,7 +9547,6 @@
             "ttftMs": 1085.7299999999814,
             "totalMs": 5986.439999999944,
             "outputTokens": 66,
-            "tokensPerSecond": 13.26391205822273,
             "tokenCountSource": "tokenizer",
             "chunks": 61
           },
@@ -9694,7 +9573,6 @@
             "ttftMs": 1092.8700000001118,
             "totalMs": 4206.675000000047,
             "outputTokens": 42,
-            "tokensPerSecond": 13.167719816615218,
             "tokenCountSource": "tokenizer",
             "chunks": 37
           },
@@ -9721,7 +9599,6 @@
             "ttftMs": 1147.9950000001118,
             "totalMs": 4660.660000000149,
             "outputTokens": 52,
-            "tokensPerSecond": 14.519510948708117,
             "tokenCountSource": "tokenizer",
             "chunks": 47
           },
@@ -9748,7 +9625,6 @@
             "ttftMs": 1150.9600000001956,
             "totalMs": 7248.895000000019,
             "outputTokens": 81,
-            "tokensPerSecond": 13.119464201082408,
             "tokenCountSource": "tokenizer",
             "chunks": 76
           },
@@ -9775,7 +9651,6 @@
             "ttftMs": 1299.8649999999907,
             "totalMs": 7196.689999999944,
             "outputTokens": 70,
-            "tokensPerSecond": 11.701628815854539,
             "tokenCountSource": "tokenizer",
             "chunks": 65
           },
@@ -9802,7 +9677,6 @@
             "ttftMs": 1465.0400000000373,
             "totalMs": 5390.364999999991,
             "outputTokens": 48,
-            "tokensPerSecond": 11.97433924576932,
             "tokenCountSource": "tokenizer",
             "chunks": 43
           },
@@ -9829,7 +9703,6 @@
             "ttftMs": 1865.7749999999069,
             "totalMs": 6965.699999999953,
             "outputTokens": 74,
-            "tokensPerSecond": 14.314721907113091,
             "tokenCountSource": "tokenizer",
             "chunks": 69
           },
@@ -9856,7 +9729,6 @@
             "ttftMs": 1563.1049999999814,
             "totalMs": 6551.770000000019,
             "outputTokens": 73,
-            "tokensPerSecond": 14.433095087034813,
             "tokenCountSource": "tokenizer",
             "chunks": 68
           },
@@ -9883,7 +9755,6 @@
             "ttftMs": 1418.5700000000652,
             "totalMs": 5290.305000000168,
             "outputTokens": 63,
-            "tokensPerSecond": 16.01409240131281,
             "tokenCountSource": "tokenizer",
             "chunks": 58
           },
@@ -9910,7 +9781,6 @@
             "ttftMs": 1079.2900000000373,
             "totalMs": 5895.475000000093,
             "outputTokens": 61,
-            "tokensPerSecond": 12.45839415452139,
             "tokenCountSource": "tokenizer",
             "chunks": 56
           },
@@ -9937,7 +9807,6 @@
             "ttftMs": 1349.2650000001304,
             "totalMs": 4359.489999999991,
             "outputTokens": 42,
-            "tokensPerSecond": 13.620855190377041,
             "tokenCountSource": "tokenizer",
             "chunks": 37
           },
@@ -9964,7 +9833,6 @@
             "ttftMs": 1660.280000000028,
             "totalMs": 6007.229999999981,
             "outputTokens": 65,
-            "tokensPerSecond": 14.723356189043418,
             "tokenCountSource": "tokenizer",
             "chunks": 60
           },
@@ -9991,7 +9859,6 @@
             "ttftMs": 1342.8349999999627,
             "totalMs": 5935.084999999963,
             "outputTokens": 65,
-            "tokensPerSecond": 13.936887675218593,
             "tokenCountSource": "tokenizer",
             "chunks": 60
           },
@@ -10018,7 +9885,6 @@
             "ttftMs": 1182.2700000000186,
             "totalMs": 5423.465000000084,
             "outputTokens": 61,
-            "tokensPerSecond": 14.147506619854045,
             "tokenCountSource": "tokenizer",
             "chunks": 56
           },
@@ -10045,7 +9911,6 @@
             "ttftMs": 1423,
             "totalMs": 6070.089999999851,
             "outputTokens": 57,
-            "tokensPerSecond": 12.051044782543443,
             "tokenCountSource": "tokenizer",
             "chunks": 52
           },
@@ -10072,7 +9937,6 @@
             "ttftMs": 1408.405000000028,
             "totalMs": 6649.909999999916,
             "outputTokens": 64,
-            "tokensPerSecond": 12.019953122183015,
             "tokenCountSource": "tokenizer",
             "chunks": 59
           },
@@ -10099,7 +9963,6 @@
             "ttftMs": 1210.9650000000838,
             "totalMs": 5536.89000000013,
             "outputTokens": 63,
-            "tokensPerSecond": 14.3325758644044,
             "tokenCountSource": "tokenizer",
             "chunks": 58
           },
@@ -10126,7 +9989,6 @@
             "ttftMs": 1242.844999999972,
             "totalMs": 6943.030000000028,
             "outputTokens": 72,
-            "tokensPerSecond": 12.455987382610948,
             "tokenCountSource": "tokenizer",
             "chunks": 67
           },
@@ -10153,7 +10015,6 @@
             "ttftMs": 1356.6950000000652,
             "totalMs": 5353.639999999898,
             "outputTokens": 50,
-            "tokensPerSecond": 12.259853857538253,
             "tokenCountSource": "tokenizer",
             "chunks": 45
           },
@@ -10180,7 +10041,6 @@
             "ttftMs": 1155.1699999999255,
             "totalMs": 5448.010000000009,
             "outputTokens": 59,
-            "tokensPerSecond": 13.511388586370822,
             "tokenCountSource": "tokenizer",
             "chunks": 54
           },
@@ -10207,7 +10067,6 @@
             "ttftMs": 933.3599999998696,
             "totalMs": 6431.22499999986,
             "outputTokens": 70,
-            "tokensPerSecond": 12.550623120248378,
             "tokenCountSource": "tokenizer",
             "chunks": 65
           },
@@ -10234,7 +10093,6 @@
             "ttftMs": 1307.2549999998882,
             "totalMs": 6192.144999999786,
             "outputTokens": 64,
-            "tokensPerSecond": 12.89718994797132,
             "tokenCountSource": "tokenizer",
             "chunks": 59
           },
@@ -10261,7 +10119,6 @@
             "ttftMs": 1652.1950000000652,
             "totalMs": 5052.100000000093,
             "outputTokens": 48,
-            "tokensPerSecond": 13.82462724981109,
             "tokenCountSource": "tokenizer",
             "chunks": 43
           },
@@ -10288,7 +10145,6 @@
             "ttftMs": 1092.8700000001118,
             "totalMs": 7395.005000000121,
             "outputTokens": 84,
-            "tokensPerSecond": 13.170714677889023,
             "tokenCountSource": "tokenizer",
             "chunks": 79
           },
@@ -10315,7 +10171,6 @@
             "ttftMs": 1216.4599999999627,
             "totalMs": 6975.604999999981,
             "outputTokens": 71,
-            "tokensPerSecond": 12.15490910732613,
             "tokenCountSource": "tokenizer",
             "chunks": 66
           },
@@ -10342,7 +10197,6 @@
             "ttftMs": 1129.6149999999907,
             "totalMs": 6897.604999999981,
             "outputTokens": 83,
-            "tokensPerSecond": 14.21684679006964,
             "tokenCountSource": "tokenizer",
             "chunks": 78
           },
@@ -10369,7 +10223,6 @@
             "ttftMs": 1065.6850000000559,
             "totalMs": 5066.940000000177,
             "outputTokens": 67,
-            "tokensPerSecond": 16.495257613435562,
             "tokenCountSource": "tokenizer",
             "chunks": 62
           },
@@ -10396,7 +10249,6 @@
             "ttftMs": 1489.8000000000466,
             "totalMs": 5849.824999999953,
             "outputTokens": 68,
-            "tokensPerSecond": 15.36736018569312,
             "tokenCountSource": "tokenizer",
             "chunks": 63
           },
@@ -10423,7 +10275,6 @@
             "ttftMs": 1178.0500000000466,
             "totalMs": 7521.2050000000745,
             "outputTokens": 81,
-            "tokensPerSecond": 12.61238820300275,
             "tokenCountSource": "tokenizer",
             "chunks": 76
           },
@@ -10450,7 +10301,6 @@
             "ttftMs": 1225.0499999998137,
             "totalMs": 5326.184999999823,
             "outputTokens": 55,
-            "tokensPerSecond": 13.167488009051398,
             "tokenCountSource": "tokenizer",
             "chunks": 50
           },
@@ -10477,7 +10327,6 @@
             "ttftMs": 1268.5549999999348,
             "totalMs": 8078.514999999898,
             "outputTokens": 78,
-            "tokensPerSecond": 11.307316715004221,
             "tokenCountSource": "tokenizer",
             "chunks": 73
           },
@@ -10504,7 +10353,6 @@
             "ttftMs": 1390.594999999972,
             "totalMs": 7593.069999999832,
             "outputTokens": 78,
-            "tokensPerSecond": 12.414749367170616,
             "tokenCountSource": "tokenizer",
             "chunks": 73
           },
@@ -10531,7 +10379,6 @@
             "ttftMs": 1434.3300000000745,
             "totalMs": 6636.314999999944,
             "outputTokens": 68,
-            "tokensPerSecond": 12.880082586320976,
             "tokenCountSource": "tokenizer",
             "chunks": 63
           },
@@ -10558,7 +10405,6 @@
             "ttftMs": 1819.2299999999814,
             "totalMs": 6949.59999999986,
             "outputTokens": 71,
-            "tokensPerSecond": 13.644639021328594,
             "tokenCountSource": "tokenizer",
             "chunks": 66
           },
@@ -10585,7 +10431,6 @@
             "ttftMs": 1143.2649999998976,
             "totalMs": 5821.97499999986,
             "outputTokens": 61,
-            "tokensPerSecond": 12.824472513414472,
             "tokenCountSource": "tokenizer",
             "chunks": 56
           },
@@ -10612,7 +10457,6 @@
             "ttftMs": 1370.0799999998417,
             "totalMs": 4758.385000000009,
             "outputTokens": 46,
-            "tokensPerSecond": 13.281329549629787,
             "tokenCountSource": "tokenizer",
             "chunks": 41
           },
@@ -10639,7 +10483,6 @@
             "ttftMs": 1092.4950000001118,
             "totalMs": 6553.850000000093,
             "outputTokens": 80,
-            "tokensPerSecond": 14.465870616521054,
             "tokenCountSource": "tokenizer",
             "chunks": 75
           },
@@ -10666,7 +10509,6 @@
             "ttftMs": 1181.8599999998696,
             "totalMs": 7539.0099999997765,
             "outputTokens": 79,
-            "tokensPerSecond": 12.270093063936766,
             "tokenCountSource": "tokenizer",
             "chunks": 74
           },
@@ -10693,7 +10535,6 @@
             "ttftMs": 1416.0500000000466,
             "totalMs": 6805.89000000013,
             "outputTokens": 65,
-            "tokensPerSecond": 11.87451237964286,
             "tokenCountSource": "tokenizer",
             "chunks": 60
           },
@@ -10720,7 +10561,6 @@
             "ttftMs": 1376.8149999999441,
             "totalMs": 5092.85999999987,
             "outputTokens": 45,
-            "tokensPerSecond": 11.841119093400893,
             "tokenCountSource": "tokenizer",
             "chunks": 40
           },
@@ -10747,7 +10587,6 @@
             "ttftMs": 1324.3000000000466,
             "totalMs": 6489.185000000056,
             "outputTokens": 74,
-            "tokensPerSecond": 14.134289301795482,
             "tokenCountSource": "tokenizer",
             "chunks": 69
           },
@@ -10774,7 +10613,6 @@
             "ttftMs": 1191.3200000000652,
             "totalMs": 4995.104999999981,
             "outputTokens": 61,
-            "tokensPerSecond": 15.774218354618345,
             "tokenCountSource": "tokenizer",
             "chunks": 56
           },
@@ -10801,7 +10639,6 @@
             "ttftMs": 1666.7700000000186,
             "totalMs": 6223.435000000056,
             "outputTokens": 70,
-            "tokensPerSecond": 15.143202019093604,
             "tokenCountSource": "tokenizer",
             "chunks": 65
           },
@@ -10828,7 +10665,6 @@
             "ttftMs": 1000.3249999999534,
             "totalMs": 4907.864999999991,
             "outputTokens": 49,
-            "tokensPerSecond": 12.284493514171345,
             "tokenCountSource": "tokenizer",
             "chunks": 44
           },
@@ -10855,7 +10691,6 @@
             "ttftMs": 1302.9099999999162,
             "totalMs": 4884.0099999997765,
             "outputTokens": 50,
-            "tokensPerSecond": 13.683596160774126,
             "tokenCountSource": "tokenizer",
             "chunks": 45
           },
@@ -10882,7 +10717,6 @@
             "ttftMs": 1216.2399999999907,
             "totalMs": 6312.5,
             "outputTokens": 70,
-            "tokensPerSecond": 13.539685997021564,
             "tokenCountSource": "tokenizer",
             "chunks": 65
           },
@@ -10909,7 +10743,6 @@
             "ttftMs": 1369.7749999999069,
             "totalMs": 7972.1699999999255,
             "outputTokens": 78,
-            "tokensPerSecond": 11.66271724650801,
             "tokenCountSource": "tokenizer",
             "chunks": 73
           },
@@ -10936,7 +10769,6 @@
             "ttftMs": 1274.4399999999441,
             "totalMs": 5243.22499999986,
             "outputTokens": 51,
-            "tokensPerSecond": 12.598742645484277,
             "tokenCountSource": "tokenizer",
             "chunks": 46
           },
@@ -10963,7 +10795,6 @@
             "ttftMs": 1317.655000000028,
             "totalMs": 5260.844999999972,
             "outputTokens": 53,
-            "tokensPerSecond": 13.18762696261104,
             "tokenCountSource": "tokenizer",
             "chunks": 48
           },
@@ -10990,7 +10821,6 @@
             "ttftMs": 1243.5100000000093,
             "totalMs": 6312.405000000028,
             "outputTokens": 61,
-            "tokensPerSecond": 11.837354745792915,
             "tokenCountSource": "tokenizer",
             "chunks": 56
           },
@@ -11017,7 +10847,6 @@
             "ttftMs": 1208.1699999999255,
             "totalMs": 6296.649999999907,
             "outputTokens": 65,
-            "tokensPerSecond": 12.577701700151247,
             "tokenCountSource": "tokenizer",
             "chunks": 60
           },
@@ -11063,15 +10892,6 @@
           "min": 4206.675000000047,
           "max": 8078.514999999898
         },
-        "tokensPerSecond": {
-          "n": 60,
-          "mean": 13.28042475850967,
-          "p50": 13.16921724725212,
-          "p90": 14.539895472741648,
-          "p95": 15.387703094139379,
-          "min": 11.307316715004221,
-          "max": 16.495257613435562
-        },
         "warm": {
           "ttftMs": {
             "n": 59,
@@ -11090,15 +10910,6 @@
             "p95": 7615.123999999835,
             "min": 4206.675000000047,
             "max": 8078.514999999898
-          },
-          "tokensPerSecond": {
-            "n": 59,
-            "mean": 13.277357201486423,
-            "p50": 13.167719816615218,
-            "p90": 14.560279996775177,
-            "p95": 15.408046002585639,
-            "min": 11.307316715004221,
-            "max": 16.495257613435562
           }
         }
       },
@@ -11244,7 +11055,6 @@
             "ttftMs": 5966.964999999851,
             "totalMs": 12229.229999999981,
             "outputTokens": 531,
-            "tokensPerSecond": 84.63844214163777,
             "tokenCountSource": "tokenizer",
             "chunks": 57
           },
@@ -11268,7 +11078,6 @@
             "ttftMs": 1355.9150000000373,
             "totalMs": 5828.860000000102,
             "outputTokens": 515,
-            "tokensPerSecond": 114.91772986061457,
             "tokenCountSource": "tokenizer",
             "chunks": 41
           },
@@ -11292,7 +11101,6 @@
             "ttftMs": 1450.2399999999907,
             "totalMs": 7920.459999999963,
             "outputTokens": 545,
-            "tokensPerSecond": 84.07913639598837,
             "tokenCountSource": "tokenizer",
             "chunks": 71
           },
@@ -11316,7 +11124,6 @@
             "ttftMs": 1471.9299999999348,
             "totalMs": 5436.505000000121,
             "outputTokens": 518,
-            "tokensPerSecond": 130.40901007705375,
             "tokenCountSource": "tokenizer",
             "chunks": 44
           },
@@ -11340,7 +11147,6 @@
             "ttftMs": 1599,
             "totalMs": 7804.560000000056,
             "outputTokens": 536,
-            "tokensPerSecond": 86.21446775457942,
             "tokenCountSource": "tokenizer",
             "chunks": 62
           },
@@ -11364,7 +11170,6 @@
             "ttftMs": 1370.9550000000745,
             "totalMs": 7133.405000000028,
             "outputTokens": 535,
-            "tokensPerSecond": 92.67084668875519,
             "tokenCountSource": "tokenizer",
             "chunks": 61
           },
@@ -11388,7 +11193,6 @@
             "ttftMs": 1584.3300000000745,
             "totalMs": 7347.0449999999255,
             "outputTokens": 542,
-            "tokensPerSecond": 93.88082688011106,
             "tokenCountSource": "tokenizer",
             "chunks": 68
           },
@@ -11412,7 +11216,6 @@
             "ttftMs": 1622.6749999998137,
             "totalMs": 9092.284999999916,
             "outputTokens": 543,
-            "tokensPerSecond": 72.56267400147642,
             "tokenCountSource": "tokenizer",
             "chunks": 69
           },
@@ -11436,7 +11239,6 @@
             "ttftMs": 1396.7399999999907,
             "totalMs": 4991.364999999991,
             "outputTokens": 515,
-            "tokensPerSecond": 142.99684099390745,
             "tokenCountSource": "tokenizer",
             "chunks": 41
           },
@@ -11460,7 +11262,6 @@
             "ttftMs": 1309,
             "totalMs": 5843,
             "outputTokens": 525,
-            "tokensPerSecond": 115.57366111552773,
             "tokenCountSource": "tokenizer",
             "chunks": 51
           },
@@ -11484,7 +11285,6 @@
             "ttftMs": 1377.1149999999907,
             "totalMs": 4006.2450000001118,
             "outputTokens": 503,
-            "tokensPerSecond": 190.94749134174035,
             "tokenCountSource": "tokenizer",
             "chunks": 29
           },
@@ -11508,7 +11308,6 @@
             "ttftMs": 1389.3599999998696,
             "totalMs": 7165.304999999935,
             "outputTokens": 530,
-            "tokensPerSecond": 91.58809250916585,
             "tokenCountSource": "tokenizer",
             "chunks": 56
           },
@@ -11532,7 +11331,6 @@
             "ttftMs": 1989.4950000001118,
             "totalMs": 8227.695000000065,
             "outputTokens": 534,
-            "tokensPerSecond": 85.44453199080033,
             "tokenCountSource": "tokenizer",
             "chunks": 60
           },
@@ -11556,7 +11354,6 @@
             "ttftMs": 1593.3599999998696,
             "totalMs": 9172.214999999851,
             "outputTokens": 547,
-            "tokensPerSecond": 72.04468353778866,
             "tokenCountSource": "tokenizer",
             "chunks": 73
           },
@@ -11580,7 +11377,6 @@
             "ttftMs": 1577.9500000001863,
             "totalMs": 6822.614999999991,
             "outputTokens": 523,
-            "tokensPerSecond": 99.53265414690773,
             "tokenCountSource": "tokenizer",
             "chunks": 49
           },
@@ -11604,7 +11400,6 @@
             "ttftMs": 2480.7900000000373,
             "totalMs": 8383.655000000028,
             "outputTokens": 531,
-            "tokensPerSecond": 91.29910880011482,
             "tokenCountSource": "tokenizer",
             "chunks": 57
           },
@@ -11628,7 +11423,6 @@
             "ttftMs": 2361.5999999998603,
             "totalMs": 6308.405000000028,
             "outputTokens": 514,
-            "tokensPerSecond": 129.98332767453508,
             "tokenCountSource": "tokenizer",
             "chunks": 40
           },
@@ -11652,7 +11446,6 @@
             "ttftMs": 1921.2849999999162,
             "totalMs": 7544.714999999851,
             "outputTokens": 534,
-            "tokensPerSecond": 94.78428572571508,
             "tokenCountSource": "tokenizer",
             "chunks": 60
           },
@@ -11676,7 +11469,6 @@
             "ttftMs": 1953.464999999851,
             "totalMs": 7055.530000000028,
             "outputTokens": 525,
-            "tokensPerSecond": 104.62370905024936,
             "tokenCountSource": "tokenizer",
             "chunks": 51
           },
@@ -11700,7 +11492,6 @@
             "ttftMs": 1871.6650000000373,
             "totalMs": 5711.040000000037,
             "outputTokens": 513,
-            "tokensPerSecond": 133.35885905244433,
             "tokenCountSource": "tokenizer",
             "chunks": 39
           },
@@ -11724,7 +11515,6 @@
             "ttftMs": 2155.625,
             "totalMs": 6190.395000000019,
             "outputTokens": 522,
-            "tokensPerSecond": 129.13171931076457,
             "tokenCountSource": "tokenizer",
             "chunks": 48
           },
@@ -11748,7 +11538,6 @@
             "ttftMs": 1300.0349999999162,
             "totalMs": 7433.434999999823,
             "outputTokens": 543,
-            "tokensPerSecond": 88.3706218226521,
             "tokenCountSource": "tokenizer",
             "chunks": 69
           },
@@ -11772,7 +11561,6 @@
             "ttftMs": 1498.4150000000373,
             "totalMs": 8428.805000000168,
             "outputTokens": 540,
-            "tokensPerSecond": 77.774579256121,
             "tokenCountSource": "tokenizer",
             "chunks": 66
           },
@@ -11796,7 +11584,6 @@
             "ttftMs": 1872.0449999999255,
             "totalMs": 7205.204999999842,
             "outputTokens": 522,
-            "tokensPerSecond": 97.69323947781898,
             "tokenCountSource": "tokenizer",
             "chunks": 48
           },
@@ -11820,7 +11607,6 @@
             "ttftMs": 1490.1450000000186,
             "totalMs": 4416.129999999888,
             "outputTokens": 508,
-            "tokensPerSecond": 173.28327372092673,
             "tokenCountSource": "tokenizer",
             "chunks": 34
           },
@@ -11844,7 +11630,6 @@
             "ttftMs": 1393.119999999879,
             "totalMs": 8127.214999999851,
             "outputTokens": 546,
-            "tokensPerSecond": 80.93252084012266,
             "tokenCountSource": "tokenizer",
             "chunks": 72
           },
@@ -11868,7 +11653,6 @@
             "ttftMs": 1420.844999999972,
             "totalMs": 5266.985000000102,
             "outputTokens": 521,
-            "tokensPerSecond": 135.20347472930283,
             "tokenCountSource": "tokenizer",
             "chunks": 47
           },
@@ -11892,7 +11676,6 @@
             "ttftMs": 2007.1699999999255,
             "totalMs": 9006.875,
             "outputTokens": 540,
-            "tokensPerSecond": 77.00555540078126,
             "tokenCountSource": "tokenizer",
             "chunks": 66
           },
@@ -11916,7 +11699,6 @@
             "ttftMs": 1627.0500000000466,
             "totalMs": 7005.975000000093,
             "outputTokens": 536,
-            "tokensPerSecond": 99.46632135430231,
             "tokenCountSource": "tokenizer",
             "chunks": 62
           },
@@ -11940,7 +11722,6 @@
             "ttftMs": 1225.7650000001304,
             "totalMs": 7716.810000000056,
             "outputTokens": 545,
-            "tokensPerSecond": 83.80899560156894,
             "tokenCountSource": "tokenizer",
             "chunks": 71
           },
@@ -11964,7 +11745,6 @@
             "ttftMs": 1379.3049999999348,
             "totalMs": 7343.939999999944,
             "outputTokens": 540,
-            "tokensPerSecond": 90.36778346604682,
             "tokenCountSource": "tokenizer",
             "chunks": 66
           },
@@ -11988,7 +11768,6 @@
             "ttftMs": 1849.6049999999814,
             "totalMs": 5928.915000000037,
             "outputTokens": 521,
-            "tokensPerSecond": 127.4755069296395,
             "tokenCountSource": "tokenizer",
             "chunks": 47
           },
@@ -12012,7 +11791,6 @@
             "ttftMs": 1442.530000000028,
             "totalMs": 8132.550000000047,
             "outputTokens": 538,
-            "tokensPerSecond": 80.27073810214421,
             "tokenCountSource": "tokenizer",
             "chunks": 64
           },
@@ -12036,7 +11814,6 @@
             "ttftMs": 1685.125,
             "totalMs": 6787.924999999814,
             "outputTokens": 528,
-            "tokensPerSecond": 103.28027562311372,
             "tokenCountSource": "tokenizer",
             "chunks": 54
           },
@@ -12060,7 +11837,6 @@
             "ttftMs": 1755.7399999999907,
             "totalMs": 6012.510000000009,
             "outputTokens": 522,
-            "tokensPerSecond": 122.39772683223669,
             "tokenCountSource": "tokenizer",
             "chunks": 48
           },
@@ -12084,7 +11860,6 @@
             "ttftMs": 1565.5,
             "totalMs": 6121.379999999888,
             "outputTokens": 531,
-            "tokensPerSecond": 116.33649783240959,
             "tokenCountSource": "tokenizer",
             "chunks": 57
           },
@@ -12108,7 +11883,6 @@
             "ttftMs": 2026.5550000001676,
             "totalMs": 6538.245000000112,
             "outputTokens": 520,
-            "tokensPerSecond": 115.03717651335491,
             "tokenCountSource": "tokenizer",
             "chunks": 46
           },
@@ -12132,7 +11906,6 @@
             "ttftMs": 1487.7299999999814,
             "totalMs": 8449.045000000158,
             "outputTokens": 546,
-            "tokensPerSecond": 78.29166157890421,
             "tokenCountSource": "tokenizer",
             "chunks": 72
           },
@@ -12156,7 +11929,6 @@
             "ttftMs": 1457.0150000001304,
             "totalMs": 7520.675000000047,
             "outputTokens": 536,
-            "tokensPerSecond": 88.23577919614664,
             "tokenCountSource": "tokenizer",
             "chunks": 62
           },
@@ -12180,7 +11952,6 @@
             "ttftMs": 1434.6499999999069,
             "totalMs": 6939.010000000009,
             "outputTokens": 530,
-            "tokensPerSecond": 96.10772786069985,
             "tokenCountSource": "tokenizer",
             "chunks": 56
           },
@@ -12204,7 +11975,6 @@
             "ttftMs": 1617.0349999999162,
             "totalMs": 7417.330000000191,
             "outputTokens": 543,
-            "tokensPerSecond": 93.44561749536564,
             "tokenCountSource": "tokenizer",
             "chunks": 69
           },
@@ -12228,7 +11998,6 @@
             "ttftMs": 1657.8349999999627,
             "totalMs": 7031.645000000019,
             "outputTokens": 532,
-            "tokensPerSecond": 101.11839612131887,
             "tokenCountSource": "tokenizer",
             "chunks": 58
           },
@@ -12252,7 +12021,6 @@
             "ttftMs": 2079.2000000001863,
             "totalMs": 7432.85999999987,
             "outputTokens": 529,
-            "tokensPerSecond": 98.6289087309017,
             "tokenCountSource": "tokenizer",
             "chunks": 55
           },
@@ -12276,7 +12044,6 @@
             "ttftMs": 1525.0249999999069,
             "totalMs": 7503.180000000168,
             "outputTokens": 543,
-            "tokensPerSecond": 90.66539534378134,
             "tokenCountSource": "tokenizer",
             "chunks": 69
           },
@@ -12300,7 +12067,6 @@
             "ttftMs": 1484.6000000000931,
             "totalMs": 6582.7949999999255,
             "outputTokens": 533,
-            "tokensPerSecond": 104.353011329754,
             "tokenCountSource": "tokenizer",
             "chunks": 59
           },
@@ -12324,7 +12090,6 @@
             "ttftMs": 1990.0949999997392,
             "totalMs": 5495.924999999814,
             "outputTokens": 511,
-            "tokensPerSecond": 145.48296779549318,
             "tokenCountSource": "tokenizer",
             "chunks": 37
           },
@@ -12348,7 +12113,6 @@
             "ttftMs": 1903.125,
             "totalMs": 9590.260000000242,
             "outputTokens": 558,
-            "tokensPerSecond": 73.34298511216335,
             "tokenCountSource": "tokenizer",
             "chunks": 84
           },
@@ -12372,7 +12136,6 @@
             "ttftMs": 1468.3599999998696,
             "totalMs": 7748.790000000037,
             "outputTokens": 551,
-            "tokensPerSecond": 87.57480679803133,
             "tokenCountSource": "tokenizer",
             "chunks": 77
           },
@@ -12396,7 +12159,6 @@
             "ttftMs": 1469.1349999997765,
             "totalMs": 6769.574999999721,
             "outputTokens": 531,
-            "tokensPerSecond": 99.99462293065092,
             "tokenCountSource": "tokenizer",
             "chunks": 57
           },
@@ -12420,7 +12182,6 @@
             "ttftMs": 1794.2800000002608,
             "totalMs": 9500.615000000224,
             "outputTokens": 553,
-            "tokensPerSecond": 71.63086745369958,
             "tokenCountSource": "tokenizer",
             "chunks": 79
           },
@@ -12444,7 +12205,6 @@
             "ttftMs": 1732.9500000001863,
             "totalMs": 8742.275000000373,
             "outputTokens": 545,
-            "tokensPerSecond": 78.70575333269865,
             "tokenCountSource": "tokenizer",
             "chunks": 71
           },
@@ -12468,7 +12228,6 @@
             "ttftMs": 2016.8300000000745,
             "totalMs": 7564.23499999987,
             "outputTokens": 536,
-            "tokensPerSecond": 97.93682800004626,
             "tokenCountSource": "tokenizer",
             "chunks": 62
           },
@@ -12492,7 +12251,6 @@
             "ttftMs": 1429.7250000000931,
             "totalMs": 5383.944999999832,
             "outputTokens": 518,
-            "tokensPerSecond": 130.75184841891146,
             "tokenCountSource": "tokenizer",
             "chunks": 44
           },
@@ -12516,7 +12274,6 @@
             "ttftMs": 1304.589999999851,
             "totalMs": 6658.199999999721,
             "outputTokens": 533,
-            "tokensPerSecond": 99.37693278327365,
             "tokenCountSource": "tokenizer",
             "chunks": 59
           },
@@ -12540,7 +12297,6 @@
             "ttftMs": 1724.8199999998324,
             "totalMs": 7599.290000000037,
             "outputTokens": 539,
-            "tokensPerSecond": 91.58522447742712,
             "tokenCountSource": "tokenizer",
             "chunks": 65
           },
@@ -12564,7 +12320,6 @@
             "ttftMs": 1534.5750000001863,
             "totalMs": 7036.160000000149,
             "outputTokens": 528,
-            "tokensPerSecond": 95.79963152589642,
             "tokenCountSource": "tokenizer",
             "chunks": 54
           },
@@ -12588,7 +12343,6 @@
             "ttftMs": 1749.869999999646,
             "totalMs": 5795.589999999851,
             "outputTokens": 515,
-            "tokensPerSecond": 127.0514546032058,
             "tokenCountSource": "tokenizer",
             "chunks": 41
           },
@@ -12612,7 +12366,6 @@
             "ttftMs": 1641.2750000003725,
             "totalMs": 6550.575000000186,
             "outputTokens": 529,
-            "tokensPerSecond": 109.38890344875578,
             "tokenCountSource": "tokenizer",
             "chunks": 55
           },
@@ -12636,7 +12389,6 @@
             "ttftMs": 1515.4900000002235,
             "totalMs": 7793.415000000037,
             "outputTokens": 533,
-            "tokensPerSecond": 84.74319784510104,
             "tokenCountSource": "tokenizer",
             "chunks": 59
           },
@@ -12660,7 +12412,6 @@
             "ttftMs": 1465.6699999999255,
             "totalMs": 4611.395000000019,
             "outputTokens": 513,
-            "tokensPerSecond": 162.7735079757381,
             "tokenCountSource": "tokenizer",
             "chunks": 39
           },
@@ -12703,15 +12454,6 @@
           "min": 4006.2450000001118,
           "max": 12229.229999999981
         },
-        "tokensPerSecond": {
-          "n": 60,
-          "mean": 103.6062069451731,
-          "p50": 96.90048366925942,
-          "p90": 133.54332062013017,
-          "p95": 146.34749480450537,
-          "min": 71.63086745369958,
-          "max": 190.94749134174035
-        },
         "warm": {
           "ttftMs": {
             "n": 59,
@@ -12730,15 +12472,6 @@
             "p95": 9100.27799999991,
             "min": 4006.2450000001118,
             "max": 9590.260000000242
-          },
-          "tokensPerSecond": {
-            "n": 59,
-            "mean": 103.92769448421605,
-            "p50": 97.69323947781898,
-            "p90": 133.72778218781605,
-            "p95": 147.21202181351757,
-            "min": 71.63086745369958,
-            "max": 190.94749134174035
           }
         }
       },
@@ -12890,7 +12623,6 @@
             "ttftMs": 2215.7450000001118,
             "totalMs": 5768.055000000168,
             "outputTokens": 40,
-            "tokensPerSecond": 10.98057985908227,
             "tokenCountSource": "tokenizer",
             "chunks": 35
           },
@@ -12917,7 +12649,6 @@
             "ttftMs": 1393.9550000000745,
             "totalMs": 4316.774999999907,
             "outputTokens": 40,
-            "tokensPerSecond": 13.344031368739293,
             "tokenCountSource": "tokenizer",
             "chunks": 35
           },
@@ -12944,7 +12675,6 @@
             "ttftMs": 1722.1450000000186,
             "totalMs": 5573.26500000013,
             "outputTokens": 42,
-            "tokensPerSecond": 10.646765006420365,
             "tokenCountSource": "tokenizer",
             "chunks": 37
           },
@@ -12971,7 +12701,6 @@
             "ttftMs": 1409.2299999999814,
             "totalMs": 4417.470000000205,
             "outputTokens": 40,
-            "tokensPerSecond": 12.965210019779052,
             "tokenCountSource": "tokenizer",
             "chunks": 35
           },
@@ -12998,7 +12727,6 @@
             "ttftMs": 1554.4300000001676,
             "totalMs": 4871.174999999814,
             "outputTokens": 40,
-            "tokensPerSecond": 11.758870786593013,
             "tokenCountSource": "tokenizer",
             "chunks": 35
           },
@@ -13025,7 +12753,6 @@
             "ttftMs": 1507.2700000000186,
             "totalMs": 4331.35999999987,
             "outputTokens": 39,
-            "tokensPerSecond": 13.456281250442817,
             "tokenCountSource": "tokenizer",
             "chunks": 34
           },
@@ -13052,7 +12779,6 @@
             "ttftMs": 1529.654999999795,
             "totalMs": 4989.520000000019,
             "outputTokens": 40,
-            "tokensPerSecond": 11.272637406946304,
             "tokenCountSource": "tokenizer",
             "chunks": 35
           },
@@ -13079,7 +12805,6 @@
             "ttftMs": 1689.2150000003166,
             "totalMs": 6016.6150000002235,
             "outputTokens": 43,
-            "tokensPerSecond": 9.706000619335864,
             "tokenCountSource": "tokenizer",
             "chunks": 38
           },
@@ -13106,7 +12831,6 @@
             "ttftMs": 1629.779999999795,
             "totalMs": 4568.725000000093,
             "outputTokens": 41,
-            "tokensPerSecond": 13.611345056103833,
             "tokenCountSource": "tokenizer",
             "chunks": 36
           },
@@ -13133,7 +12857,6 @@
             "ttftMs": 1700.2400000002235,
             "totalMs": 4835.64000000013,
             "outputTokens": 41,
-            "tokensPerSecond": 12.758275336341095,
             "tokenCountSource": "tokenizer",
             "chunks": 36
           },
@@ -13160,7 +12883,6 @@
             "ttftMs": 1468.2199999997392,
             "totalMs": 4742.329999999609,
             "outputTokens": 40,
-            "tokensPerSecond": 11.912179745629283,
             "tokenCountSource": "tokenizer",
             "chunks": 35
           },
@@ -13187,7 +12909,6 @@
             "ttftMs": 1477.3099999995902,
             "totalMs": 5313.304999999702,
             "outputTokens": 41,
-            "tokensPerSecond": 10.428452991140624,
             "tokenCountSource": "tokenizer",
             "chunks": 36
           },
@@ -13214,7 +12935,6 @@
             "ttftMs": 1576.3449999997392,
             "totalMs": 5343.629999999888,
             "outputTokens": 41,
-            "tokensPerSecond": 10.618275645125717,
             "tokenCountSource": "tokenizer",
             "chunks": 36
           },
@@ -13241,7 +12961,6 @@
             "ttftMs": 1754.5800000000745,
             "totalMs": 5275.075000000186,
             "outputTokens": 43,
-            "tokensPerSecond": 11.930564116839612,
             "tokenCountSource": "tokenizer",
             "chunks": 38
           },
@@ -13268,7 +12987,6 @@
             "ttftMs": 1585.535000000149,
             "totalMs": 5339.649999999907,
             "outputTokens": 40,
-            "tokensPerSecond": 10.388904649834286,
             "tokenCountSource": "tokenizer",
             "chunks": 35
           },
@@ -13295,7 +13013,6 @@
             "ttftMs": 1393.8199999998324,
             "totalMs": 4281.895000000019,
             "outputTokens": 40,
-            "tokensPerSecond": 13.504365545861688,
             "tokenCountSource": "tokenizer",
             "chunks": 35
           },
@@ -13322,7 +13039,6 @@
             "ttftMs": 1555.4200000003912,
             "totalMs": 4552.780000000261,
             "outputTokens": 40,
-            "tokensPerSecond": 13.012426867659583,
             "tokenCountSource": "tokenizer",
             "chunks": 35
           },
@@ -13349,7 +13065,6 @@
             "ttftMs": 1469.589999999851,
             "totalMs": 4408.415000000037,
             "outputTokens": 40,
-            "tokensPerSecond": 13.271287229787673,
             "tokenCountSource": "tokenizer",
             "chunks": 35
           },
@@ -13376,7 +13091,6 @@
             "ttftMs": 1451.2900000000373,
             "totalMs": 5023.1699999999255,
             "outputTokens": 41,
-            "tokensPerSecond": 11.199117509540365,
             "tokenCountSource": "tokenizer",
             "chunks": 36
           },
@@ -13403,7 +13117,6 @@
             "ttftMs": 1560.095000000205,
             "totalMs": 5484.049999999814,
             "outputTokens": 42,
-            "tokensPerSecond": 10.44941400450844,
             "tokenCountSource": "tokenizer",
             "chunks": 37
           },
@@ -13430,7 +13143,6 @@
             "ttftMs": 1528.875,
             "totalMs": 4526.964999999851,
             "outputTokens": 42,
-            "tokensPerSecond": 13.676148796499247,
             "tokenCountSource": "tokenizer",
             "chunks": 37
           },
@@ -13457,7 +13169,6 @@
             "ttftMs": 1814.8599999998696,
             "totalMs": 5380.0099999997765,
             "outputTokens": 44,
-            "tokensPerSecond": 12.061744913729719,
             "tokenCountSource": "tokenizer",
             "chunks": 39
           },
@@ -13484,7 +13195,6 @@
             "ttftMs": 1606.6450000000186,
             "totalMs": 4725.254999999888,
             "outputTokens": 43,
-            "tokensPerSecond": 13.468164625866255,
             "tokenCountSource": "tokenizer",
             "chunks": 38
           },
@@ -13511,7 +13221,6 @@
             "ttftMs": 1318.2700000000186,
             "totalMs": 3902.2849999996834,
             "outputTokens": 41,
-            "tokensPerSecond": 15.480714899414835,
             "tokenCountSource": "tokenizer",
             "chunks": 36
           },
@@ -13538,7 +13247,6 @@
             "ttftMs": 1862.880000000354,
             "totalMs": 5966.335000000428,
             "outputTokens": 52,
-            "tokensPerSecond": 12.428914529279345,
             "tokenCountSource": "tokenizer",
             "chunks": 47
           },
@@ -13565,7 +13273,6 @@
             "ttftMs": 1347.8050000001676,
             "totalMs": 4537.145000000019,
             "outputTokens": 41,
-            "tokensPerSecond": 12.542389356530004,
             "tokenCountSource": "tokenizer",
             "chunks": 36
           },
@@ -13599,7 +13306,6 @@
             "ttftMs": 1622.3700000001118,
             "totalMs": 5353.569999999832,
             "outputTokens": 44,
-            "tokensPerSecond": 11.524890413034232,
             "tokenCountSource": "tokenizer",
             "chunks": 39
           },
@@ -13626,7 +13332,6 @@
             "ttftMs": 1423.8300000000745,
             "totalMs": 4470.470000000205,
             "outputTokens": 43,
-            "tokensPerSecond": 13.7861085262161,
             "tokenCountSource": "tokenizer",
             "chunks": 38
           },
@@ -13653,7 +13358,6 @@
             "ttftMs": 2224.850000000093,
             "totalMs": 5835.024999999907,
             "outputTokens": 41,
-            "tokensPerSecond": 11.080194291207125,
             "tokenCountSource": "tokenizer",
             "chunks": 36
           },
@@ -13680,7 +13384,6 @@
             "ttftMs": 1597.7000000001863,
             "totalMs": 5338.545000000391,
             "outputTokens": 40,
-            "tokensPerSecond": 10.426329958589328,
             "tokenCountSource": "tokenizer",
             "chunks": 35
           },
@@ -13707,7 +13410,6 @@
             "ttftMs": 1481.8999999999069,
             "totalMs": 4449.26500000013,
             "outputTokens": 41,
-            "tokensPerSecond": 13.480608986510543,
             "tokenCountSource": "tokenizer",
             "chunks": 36
           },
@@ -13734,7 +13436,6 @@
             "ttftMs": 1738.7549999998882,
             "totalMs": 5339.054999999702,
             "outputTokens": 43,
-            "tokensPerSecond": 11.666293993387107,
             "tokenCountSource": "tokenizer",
             "chunks": 38
           },
@@ -13768,7 +13469,6 @@
             "ttftMs": 1664.3100000000559,
             "totalMs": 5381.810000000056,
             "outputTokens": 42,
-            "tokensPerSecond": 11.029510666343024,
             "tokenCountSource": "tokenizer",
             "chunks": 37
           },
@@ -13795,7 +13495,6 @@
             "ttftMs": 1520.554999999702,
             "totalMs": 4470.4749999996275,
             "outputTokens": 39,
-            "tokensPerSecond": 12.882338483444059,
             "tokenCountSource": "tokenizer",
             "chunks": 34
           },
@@ -13822,7 +13521,6 @@
             "ttftMs": 1404.3100000000559,
             "totalMs": 4201.9550000000745,
             "outputTokens": 41,
-            "tokensPerSecond": 14.29850634228065,
             "tokenCountSource": "tokenizer",
             "chunks": 36
           },
@@ -13849,7 +13547,6 @@
             "ttftMs": 1433.4199999999255,
             "totalMs": 4792.290000000037,
             "outputTokens": 42,
-            "tokensPerSecond": 12.207067594402247,
             "tokenCountSource": "tokenizer",
             "chunks": 37
           },
@@ -13876,7 +13573,6 @@
             "ttftMs": 1528.380000000354,
             "totalMs": 5333.510000000242,
             "outputTokens": 43,
-            "tokensPerSecond": 11.038673466840821,
             "tokenCountSource": "tokenizer",
             "chunks": 38
           },
@@ -13903,7 +13599,6 @@
             "ttftMs": 2483.8349999999627,
             "totalMs": 6820.875,
             "outputTokens": 45,
-            "tokensPerSecond": 10.145811451623198,
             "tokenCountSource": "tokenizer",
             "chunks": 40
           },
@@ -13930,7 +13625,6 @@
             "ttftMs": 1438.3700000001118,
             "totalMs": 4581.770000000019,
             "outputTokens": 41,
-            "tokensPerSecond": 12.725580803461735,
             "tokenCountSource": "tokenizer",
             "chunks": 36
           },
@@ -13957,7 +13651,6 @@
             "ttftMs": 1495.4550000000745,
             "totalMs": 5617.410000000149,
             "outputTokens": 42,
-            "tokensPerSecond": 9.94718288502265,
             "tokenCountSource": "tokenizer",
             "chunks": 37
           },
@@ -13984,7 +13677,6 @@
             "ttftMs": 1434.0750000001863,
             "totalMs": 4336.945000000298,
             "outputTokens": 42,
-            "tokensPerSecond": 14.124561406530171,
             "tokenCountSource": "tokenizer",
             "chunks": 37
           },
@@ -14011,7 +13703,6 @@
             "ttftMs": 1717.2100000004284,
             "totalMs": 4776.475000000093,
             "outputTokens": 41,
-            "tokensPerSecond": 13.075548887025544,
             "tokenCountSource": "tokenizer",
             "chunks": 36
           },
@@ -14038,7 +13729,6 @@
             "ttftMs": 1481.2949999999255,
             "totalMs": 4469.804999999702,
             "outputTokens": 40,
-            "tokensPerSecond": 13.050592798082105,
             "tokenCountSource": "tokenizer",
             "chunks": 35
           },
@@ -14065,7 +13755,6 @@
             "ttftMs": 1407.7250000000931,
             "totalMs": 5479.040000000037,
             "outputTokens": 41,
-            "tokensPerSecond": 9.825342259656821,
             "tokenCountSource": "tokenizer",
             "chunks": 36
           },
@@ -14092,7 +13781,6 @@
             "ttftMs": 1794.779999999795,
             "totalMs": 5234.449999999721,
             "outputTokens": 41,
-            "tokensPerSecond": 11.631761688466968,
             "tokenCountSource": "tokenizer",
             "chunks": 36
           },
@@ -14119,7 +13807,6 @@
             "ttftMs": 1437.8700000001118,
             "totalMs": 4572.495000000112,
             "outputTokens": 42,
-            "tokensPerSecond": 13.080152623049065,
             "tokenCountSource": "tokenizer",
             "chunks": 37
           },
@@ -14146,7 +13833,6 @@
             "ttftMs": 1303.8549999999814,
             "totalMs": 5391.649999999907,
             "outputTokens": 47,
-            "tokensPerSecond": 11.253450956360467,
             "tokenCountSource": "tokenizer",
             "chunks": 42
           },
@@ -14173,7 +13859,6 @@
             "ttftMs": 1621.3500000000931,
             "totalMs": 4837.050000000279,
             "outputTokens": 40,
-            "tokensPerSecond": 12.1286759217793,
             "tokenCountSource": "tokenizer",
             "chunks": 35
           },
@@ -14200,7 +13885,6 @@
             "ttftMs": 1674.4250000002794,
             "totalMs": 5313.714999999851,
             "outputTokens": 41,
-            "tokensPerSecond": 10.991471991669702,
             "tokenCountSource": "tokenizer",
             "chunks": 36
           },
@@ -14234,7 +13918,6 @@
             "ttftMs": 1591.2700000000186,
             "totalMs": 6098.020000000019,
             "outputTokens": 46,
-            "tokensPerSecond": 9.985354812940814,
             "tokenCountSource": "tokenizer",
             "chunks": 41
           },
@@ -14261,7 +13944,6 @@
             "ttftMs": 2069.9699999997392,
             "totalMs": 5856.540000000037,
             "outputTokens": 41,
-            "tokensPerSecond": 10.56426373684393,
             "tokenCountSource": "tokenizer",
             "chunks": 36
           },
@@ -14295,7 +13977,6 @@
             "ttftMs": 1585.8050000001676,
             "totalMs": 5520.4550000000745,
             "outputTokens": 44,
-            "tokensPerSecond": 10.92883675240741,
             "tokenCountSource": "tokenizer",
             "chunks": 39
           },
@@ -14322,7 +14003,6 @@
             "ttftMs": 1780.9599999999627,
             "totalMs": 5052.424999999814,
             "outputTokens": 42,
-            "tokensPerSecond": 12.53320535198416,
             "tokenCountSource": "tokenizer",
             "chunks": 37
           },
@@ -14356,7 +14036,6 @@
             "ttftMs": 1528.9399999999441,
             "totalMs": 4272.154999999795,
             "outputTokens": 39,
-            "tokensPerSecond": 13.853293620559322,
             "tokenCountSource": "tokenizer",
             "chunks": 34
           },
@@ -14383,7 +14062,6 @@
             "ttftMs": 1625.0049999998882,
             "totalMs": 5021.314999999944,
             "outputTokens": 45,
-            "tokensPerSecond": 12.956247635117014,
             "tokenCountSource": "tokenizer",
             "chunks": 40
           },
@@ -14410,7 +14088,6 @@
             "ttftMs": 1580.4449999998324,
             "totalMs": 5069.444999999832,
             "outputTokens": 42,
-            "tokensPerSecond": 11.751757030989177,
             "tokenCountSource": "tokenizer",
             "chunks": 37
           },
@@ -14437,7 +14114,6 @@
             "ttftMs": 1518.2050000000745,
             "totalMs": 4780.464999999851,
             "outputTokens": 41,
-            "tokensPerSecond": 12.261833052078309,
             "tokenCountSource": "tokenizer",
             "chunks": 36
           },
@@ -14464,7 +14140,6 @@
             "ttftMs": 1719.8150000004098,
             "totalMs": 5357.200000000186,
             "outputTokens": 43,
-            "tokensPerSecond": 11.547121879871383,
             "tokenCountSource": "tokenizer",
             "chunks": 38
           },
@@ -14498,7 +14173,6 @@
             "ttftMs": 1675.2299999999814,
             "totalMs": 5151.119999999646,
             "outputTokens": 42,
-            "tokensPerSecond": 11.79603221755298,
             "tokenCountSource": "tokenizer",
             "chunks": 37
           },
@@ -14532,7 +14206,6 @@
             "ttftMs": 1383.220000000205,
             "totalMs": 4106.334999999963,
             "outputTokens": 40,
-            "tokensPerSecond": 14.322622582369636,
             "tokenCountSource": "tokenizer",
             "chunks": 35
           },
@@ -14559,7 +14232,6 @@
             "ttftMs": 1273.130000000354,
             "totalMs": 4908.220000000205,
             "outputTokens": 43,
-            "tokensPerSecond": 11.55457127726216,
             "tokenCountSource": "tokenizer",
             "chunks": 38
           },
@@ -14586,7 +14258,6 @@
             "ttftMs": 1620.8599999998696,
             "totalMs": 4547.709999999963,
             "outputTokens": 42,
-            "tokensPerSecond": 14.008617007827652,
             "tokenCountSource": "tokenizer",
             "chunks": 37
           },
@@ -14613,7 +14284,6 @@
             "ttftMs": 1461.3150000004098,
             "totalMs": 4565.584999999963,
             "outputTokens": 42,
-            "tokensPerSecond": 13.208613949264162,
             "tokenCountSource": "tokenizer",
             "chunks": 37
           },
@@ -14640,7 +14310,6 @@
             "ttftMs": 2373.114999999758,
             "totalMs": 5574.844999999739,
             "outputTokens": 44,
-            "tokensPerSecond": 13.430679732948112,
             "tokenCountSource": "tokenizer",
             "chunks": 39
           },
@@ -14667,7 +14336,6 @@
             "ttftMs": 1423.4799999999814,
             "totalMs": 4087.0750000001863,
             "outputTokens": 42,
-            "tokensPerSecond": 15.393886374345419,
             "tokenCountSource": "tokenizer",
             "chunks": 37
           },
@@ -14694,7 +14362,6 @@
             "ttftMs": 1312.7599999997765,
             "totalMs": 4435.779999999795,
             "outputTokens": 43,
-            "tokensPerSecond": 13.449769912864786,
             "tokenCountSource": "tokenizer",
             "chunks": 38
           },
@@ -14721,7 +14388,6 @@
             "ttftMs": 1369.7949999999255,
             "totalMs": 4336.5449999999255,
             "outputTokens": 39,
-            "tokensPerSecond": 12.809773182740404,
             "tokenCountSource": "tokenizer",
             "chunks": 34
           },
@@ -14748,7 +14414,6 @@
             "ttftMs": 1593.1850000000559,
             "totalMs": 4553.129999999888,
             "outputTokens": 42,
-            "tokensPerSecond": 13.852263916036403,
             "tokenCountSource": "tokenizer",
             "chunks": 37
           },
@@ -14775,7 +14440,6 @@
             "ttftMs": 1576.7949999999255,
             "totalMs": 4790.424999999814,
             "outputTokens": 43,
-            "tokensPerSecond": 13.06971917219017,
             "tokenCountSource": "tokenizer",
             "chunks": 38
           },
@@ -14802,7 +14466,6 @@
             "ttftMs": 1295.5049999998882,
             "totalMs": 4789.155000000261,
             "outputTokens": 41,
-            "tokensPerSecond": 11.449753472494326,
             "tokenCountSource": "tokenizer",
             "chunks": 36
           },
@@ -14829,7 +14492,6 @@
             "ttftMs": 2332.779999999795,
             "totalMs": 5858.444999999832,
             "outputTokens": 44,
-            "tokensPerSecond": 12.197785676395647,
             "tokenCountSource": "tokenizer",
             "chunks": 39
           },
@@ -14856,7 +14518,6 @@
             "ttftMs": 1395.7899999995716,
             "totalMs": 5584.194999999832,
             "outputTokens": 44,
-            "tokensPerSecond": 10.266842396805748,
             "tokenCountSource": "tokenizer",
             "chunks": 39
           },
@@ -14883,7 +14544,6 @@
             "ttftMs": 1635.1499999999069,
             "totalMs": 5274.3300000000745,
             "outputTokens": 42,
-            "tokensPerSecond": 11.266831547128332,
             "tokenCountSource": "tokenizer",
             "chunks": 37
           },
@@ -14910,7 +14570,6 @@
             "ttftMs": 1497.5449999999255,
             "totalMs": 4796.239999999758,
             "outputTokens": 40,
-            "tokensPerSecond": 11.82468539514895,
             "tokenCountSource": "tokenizer",
             "chunks": 35
           },
@@ -14937,7 +14596,6 @@
             "ttftMs": 1525.9150000000373,
             "totalMs": 4517.659999999683,
             "outputTokens": 41,
-            "tokensPerSecond": 13.371553690967511,
             "tokenCountSource": "tokenizer",
             "chunks": 36
           },
@@ -14964,7 +14622,6 @@
             "ttftMs": 1447.5249999999069,
             "totalMs": 4312.26500000013,
             "outputTokens": 39,
-            "tokensPerSecond": 13.265307903504322,
             "tokenCountSource": "tokenizer",
             "chunks": 34
           },
@@ -14991,7 +14648,6 @@
             "ttftMs": 1670.3549999999814,
             "totalMs": 4621.85999999987,
             "outputTokens": 41,
-            "tokensPerSecond": 13.553418256794682,
             "tokenCountSource": "tokenizer",
             "chunks": 36
           },
@@ -15018,7 +14674,6 @@
             "ttftMs": 1484.1699999999255,
             "totalMs": 4322.959999999963,
             "outputTokens": 42,
-            "tokensPerSecond": 14.443434578286181,
             "tokenCountSource": "tokenizer",
             "chunks": 37
           },
@@ -15045,7 +14700,6 @@
             "ttftMs": 1339.464999999851,
             "totalMs": 4122.194999999832,
             "outputTokens": 41,
-            "tokensPerSecond": 14.375845704046519,
             "tokenCountSource": "tokenizer",
             "chunks": 36
           },
@@ -15072,7 +14726,6 @@
             "ttftMs": 1442.9449999998324,
             "totalMs": 4935.709999999963,
             "outputTokens": 43,
-            "tokensPerSecond": 12.025390753618632,
             "tokenCountSource": "tokenizer",
             "chunks": 38
           },
@@ -15099,7 +14752,6 @@
             "ttftMs": 1470.464999999851,
             "totalMs": 4398,
             "outputTokens": 43,
-            "tokensPerSecond": 14.347471855895721,
             "tokenCountSource": "tokenizer",
             "chunks": 38
           },
@@ -15126,7 +14778,6 @@
             "ttftMs": 2249.720000000205,
             "totalMs": 5274.879999999888,
             "outputTokens": 41,
-            "tokensPerSecond": 13.223096783152107,
             "tokenCountSource": "tokenizer",
             "chunks": 36
           },
@@ -15153,7 +14804,6 @@
             "ttftMs": 1438.2450000001118,
             "totalMs": 5049.465000000317,
             "outputTokens": 49,
-            "tokensPerSecond": 13.293084826497891,
             "tokenCountSource": "tokenizer",
             "chunks": 44
           },
@@ -15180,7 +14830,6 @@
             "ttftMs": 1374.130000000354,
             "totalMs": 4430.8650000002235,
             "outputTokens": 42,
-            "tokensPerSecond": 13.413574864923746,
             "tokenCountSource": "tokenizer",
             "chunks": 37
           },
@@ -15214,7 +14863,6 @@
             "ttftMs": 1561.654999999795,
             "totalMs": 4222.3650000002235,
             "outputTokens": 39,
-            "tokensPerSecond": 14.28268055845061,
             "tokenCountSource": "tokenizer",
             "chunks": 34
           },
@@ -15241,7 +14889,6 @@
             "ttftMs": 1510.8999999999069,
             "totalMs": 5181.5449999999255,
             "outputTokens": 44,
-            "tokensPerSecond": 11.715296499169593,
             "tokenCountSource": "tokenizer",
             "chunks": 39
           },
@@ -15268,7 +14915,6 @@
             "ttftMs": 1391.369999999646,
             "totalMs": 5053.439999999944,
             "outputTokens": 43,
-            "tokensPerSecond": 11.46961235441073,
             "tokenCountSource": "tokenizer",
             "chunks": 38
           },
@@ -15295,7 +14941,6 @@
             "ttftMs": 1520.720000000205,
             "totalMs": 4501.925000000279,
             "outputTokens": 42,
-            "tokensPerSecond": 13.753520146390352,
             "tokenCountSource": "tokenizer",
             "chunks": 37
           },
@@ -15322,7 +14967,6 @@
             "ttftMs": 1541.1899999999441,
             "totalMs": 5194.979999999981,
             "outputTokens": 42,
-            "tokensPerSecond": 11.22151684801328,
             "tokenCountSource": "tokenizer",
             "chunks": 37
           },
@@ -15349,7 +14993,6 @@
             "ttftMs": 1475.7800000002608,
             "totalMs": 4765.965000000317,
             "outputTokens": 43,
-            "tokensPerSecond": 12.765821640196545,
             "tokenCountSource": "tokenizer",
             "chunks": 38
           },
@@ -15376,7 +15019,6 @@
             "ttftMs": 1615.404999999795,
             "totalMs": 5592.264999999665,
             "outputTokens": 41,
-            "tokensPerSecond": 10.058755706772748,
             "tokenCountSource": "tokenizer",
             "chunks": 36
           },
@@ -15403,7 +15045,6 @@
             "ttftMs": 1779.5150000001304,
             "totalMs": 4863.200000000186,
             "outputTokens": 43,
-            "tokensPerSecond": 13.620554064682652,
             "tokenCountSource": "tokenizer",
             "chunks": 38
           },
@@ -15430,7 +15071,6 @@
             "ttftMs": 1372.4350000000559,
             "totalMs": 4999.595000000205,
             "outputTokens": 42,
-            "tokensPerSecond": 11.304108078301628,
             "tokenCountSource": "tokenizer",
             "chunks": 37
           },
@@ -15457,7 +15097,6 @@
             "ttftMs": 2395.4849999998696,
             "totalMs": 5564.064999999944,
             "outputTokens": 42,
-            "tokensPerSecond": 12.940040271930364,
             "tokenCountSource": "tokenizer",
             "chunks": 37
           },
@@ -15484,7 +15123,6 @@
             "ttftMs": 1396.0800000000745,
             "totalMs": 3937.2050000000745,
             "outputTokens": 39,
-            "tokensPerSecond": 14.954712800644497,
             "tokenCountSource": "tokenizer",
             "chunks": 34
           },
@@ -15518,7 +15156,6 @@
             "ttftMs": 1374.6850000000559,
             "totalMs": 4172.48499999987,
             "outputTokens": 40,
-            "tokensPerSecond": 13.940196556771264,
             "tokenCountSource": "tokenizer",
             "chunks": 35
           },
@@ -15545,7 +15182,6 @@
             "ttftMs": 1460.8150000004098,
             "totalMs": 5001.345000000205,
             "outputTokens": 44,
-            "tokensPerSecond": 12.14555458579537,
             "tokenCountSource": "tokenizer",
             "chunks": 39
           },
@@ -15572,7 +15208,6 @@
             "ttftMs": 1655.4500000001863,
             "totalMs": 4945.395000000019,
             "outputTokens": 43,
-            "tokensPerSecond": 12.766636523220404,
             "tokenCountSource": "tokenizer",
             "chunks": 38
           },
@@ -15599,7 +15234,6 @@
             "ttftMs": 1354.2450000001118,
             "totalMs": 4700.825000000186,
             "outputTokens": 44,
-            "tokensPerSecond": 12.84939906647636,
             "tokenCountSource": "tokenizer",
             "chunks": 39
           },
@@ -15626,7 +15260,6 @@
             "ttftMs": 1438.375,
             "totalMs": 4601.854999999981,
             "outputTokens": 44,
-            "tokensPerSecond": 13.593141469830108,
             "tokenCountSource": "tokenizer",
             "chunks": 39
           },
@@ -15653,7 +15286,6 @@
             "ttftMs": 1472.9050000002608,
             "totalMs": 4872.810000000056,
             "outputTokens": 40,
-            "tokensPerSecond": 11.471786024717224,
             "tokenCountSource": "tokenizer",
             "chunks": 35
           },
@@ -15680,7 +15312,6 @@
             "ttftMs": 1320.785000000149,
             "totalMs": 3963.9850000003353,
             "outputTokens": 41,
-            "tokensPerSecond": 15.134517483206269,
             "tokenCountSource": "tokenizer",
             "chunks": 36
           },
@@ -15707,7 +15338,6 @@
             "ttftMs": 1336.1750000002794,
             "totalMs": 4698.695000000298,
             "outputTokens": 42,
-            "tokensPerSecond": 12.193779982573101,
             "tokenCountSource": "tokenizer",
             "chunks": 37
           },
@@ -15741,7 +15371,6 @@
             "ttftMs": 1526.505000000354,
             "totalMs": 4337.380000000354,
             "outputTokens": 39,
-            "tokensPerSecond": 13.51952325891666,
             "tokenCountSource": "tokenizer",
             "chunks": 34
           },
@@ -15775,7 +15404,6 @@
             "ttftMs": 1627.6750000002794,
             "totalMs": 4361.555000000168,
             "outputTokens": 40,
-            "tokensPerSecond": 14.266300620219052,
             "tokenCountSource": "tokenizer",
             "chunks": 35
           },
@@ -15802,7 +15430,6 @@
             "ttftMs": 1288.6850000000559,
             "totalMs": 3808.0500000002794,
             "outputTokens": 39,
-            "tokensPerSecond": 15.083824384590558,
             "tokenCountSource": "tokenizer",
             "chunks": 34
           },
@@ -15829,7 +15456,6 @@
             "ttftMs": 1343.6200000001118,
             "totalMs": 4820.790000000037,
             "outputTokens": 41,
-            "tokensPerSecond": 11.504153718502357,
             "tokenCountSource": "tokenizer",
             "chunks": 36
           },
@@ -15856,7 +15482,6 @@
             "ttftMs": 1474.0349999996834,
             "totalMs": 5515.139999999665,
             "outputTokens": 51,
-            "tokensPerSecond": 12.373266814650309,
             "tokenCountSource": "tokenizer",
             "chunks": 46
           },
@@ -15890,7 +15515,6 @@
             "ttftMs": 1412.3999999999069,
             "totalMs": 4141.5800000000745,
             "outputTokens": 40,
-            "tokensPerSecond": 14.29071341806178,
             "tokenCountSource": "tokenizer",
             "chunks": 35
           },
@@ -15917,7 +15541,6 @@
             "ttftMs": 1633.6749999998137,
             "totalMs": 5677.680000000168,
             "outputTokens": 42,
-            "tokensPerSecond": 10.138928043285055,
             "tokenCountSource": "tokenizer",
             "chunks": 37
           },
@@ -15944,7 +15567,6 @@
             "ttftMs": 1626.4050000002608,
             "totalMs": 5237.325000000186,
             "outputTokens": 42,
-            "tokensPerSecond": 11.355264688451307,
             "tokenCountSource": "tokenizer",
             "chunks": 37
           },
@@ -15971,7 +15593,6 @@
             "ttftMs": 1387.1099999998696,
             "totalMs": 5084.3849999997765,
             "outputTokens": 46,
-            "tokensPerSecond": 12.17161983974034,
             "tokenCountSource": "tokenizer",
             "chunks": 41
           },
@@ -15998,7 +15619,6 @@
             "ttftMs": 1477.3349999999627,
             "totalMs": 3921.2099999999627,
             "outputTokens": 40,
-            "tokensPerSecond": 15.958916021320084,
             "tokenCountSource": "tokenizer",
             "chunks": 35
           },
@@ -16025,7 +15645,6 @@
             "ttftMs": 1852.1999999997206,
             "totalMs": 5265.709999999963,
             "outputTokens": 40,
-            "tokensPerSecond": 11.425574830923402,
             "tokenCountSource": "tokenizer",
             "chunks": 35
           },
@@ -16052,7 +15671,6 @@
             "ttftMs": 1476.25,
             "totalMs": 5126.9550000000745,
             "outputTokens": 41,
-            "tokensPerSecond": 10.9572980398759,
             "tokenCountSource": "tokenizer",
             "chunks": 36
           },
@@ -16079,7 +15697,6 @@
             "ttftMs": 1290.7000000001863,
             "totalMs": 5277.5800000000745,
             "outputTokens": 46,
-            "tokensPerSecond": 11.287431946191928,
             "tokenCountSource": "tokenizer",
             "chunks": 41
           },
@@ -16106,7 +15723,6 @@
             "ttftMs": 2038.7949999999255,
             "totalMs": 5300.194999999832,
             "outputTokens": 47,
-            "tokensPerSecond": 14.105194084404415,
             "tokenCountSource": "tokenizer",
             "chunks": 42
           },
@@ -16133,7 +15749,6 @@
             "ttftMs": 1296.6749999998137,
             "totalMs": 4068.435000000056,
             "outputTokens": 43,
-            "tokensPerSecond": 15.153674495463923,
             "tokenCountSource": "tokenizer",
             "chunks": 38
           },
@@ -16167,7 +15782,6 @@
             "ttftMs": 1473.0499999998137,
             "totalMs": 4403.3499999996275,
             "outputTokens": 41,
-            "tokensPerSecond": 13.651364624536889,
             "tokenCountSource": "tokenizer",
             "chunks": 36
           },
@@ -16194,7 +15808,6 @@
             "ttftMs": 1903.7100000004284,
             "totalMs": 5434.625,
             "outputTokens": 42,
-            "tokensPerSecond": 11.61229657239072,
             "tokenCountSource": "tokenizer",
             "chunks": 37
           },
@@ -16221,7 +15834,6 @@
             "ttftMs": 1469.1650000000373,
             "totalMs": 4193.274999999907,
             "outputTokens": 42,
-            "tokensPerSecond": 15.051671286182637,
             "tokenCountSource": "tokenizer",
             "chunks": 37
           },
@@ -16248,7 +15860,6 @@
             "ttftMs": 1399.625,
             "totalMs": 4420.779999999795,
             "outputTokens": 41,
-            "tokensPerSecond": 13.240407738357609,
             "tokenCountSource": "tokenizer",
             "chunks": 36
           },
@@ -16275,7 +15886,6 @@
             "ttftMs": 1486.7299999999814,
             "totalMs": 4774.270000000019,
             "outputTokens": 41,
-            "tokensPerSecond": 12.167874074672167,
             "tokenCountSource": "tokenizer",
             "chunks": 36
           },
@@ -16302,7 +15912,6 @@
             "ttftMs": 1934.9850000003353,
             "totalMs": 4872.39000000013,
             "outputTokens": 39,
-            "tokensPerSecond": 12.937469465020339,
             "tokenCountSource": "tokenizer",
             "chunks": 34
           },
@@ -16329,7 +15938,6 @@
             "ttftMs": 1537.7700000000186,
             "totalMs": 4779.125,
             "outputTokens": 40,
-            "tokensPerSecond": 12.032450593678512,
             "tokenCountSource": "tokenizer",
             "chunks": 35
           },
@@ -16356,7 +15964,6 @@
             "ttftMs": 2307.9550000000745,
             "totalMs": 6445.035000000149,
             "outputTokens": 42,
-            "tokensPerSecond": 9.910730904317536,
             "tokenCountSource": "tokenizer",
             "chunks": 37
           },
@@ -16383,7 +15990,6 @@
             "ttftMs": 1414.255000000354,
             "totalMs": 4480.030000000261,
             "outputTokens": 41,
-            "tokensPerSecond": 13.047676208868468,
             "tokenCountSource": "tokenizer",
             "chunks": 36
           },
@@ -16417,7 +16023,6 @@
             "ttftMs": 1487.3549999999814,
             "totalMs": 4594.489999999758,
             "outputTokens": 41,
-            "tokensPerSecond": 12.874693823688972,
             "tokenCountSource": "tokenizer",
             "chunks": 36
           },
@@ -16444,7 +16049,6 @@
             "ttftMs": 1618.0249999999069,
             "totalMs": 5211.0800000000745,
             "outputTokens": 41,
-            "tokensPerSecond": 11.133114474857198,
             "tokenCountSource": "tokenizer",
             "chunks": 36
           },
@@ -16471,7 +16075,6 @@
             "ttftMs": 1505.8900000001304,
             "totalMs": 4617.885000000242,
             "outputTokens": 42,
-            "tokensPerSecond": 13.17736899365068,
             "tokenCountSource": "tokenizer",
             "chunks": 37
           },
@@ -16498,7 +16101,6 @@
             "ttftMs": 1483.7250000000931,
             "totalMs": 4673.094999999739,
             "outputTokens": 41,
-            "tokensPerSecond": 12.542173056904792,
             "tokenCountSource": "tokenizer",
             "chunks": 36
           },
@@ -16525,7 +16127,6 @@
             "ttftMs": 1622.1049999999814,
             "totalMs": 4720.925000000279,
             "outputTokens": 40,
-            "tokensPerSecond": 12.58630900034055,
             "tokenCountSource": "tokenizer",
             "chunks": 35
           },
@@ -16552,7 +16153,6 @@
             "ttftMs": 1534.1749999998137,
             "totalMs": 4640.040000000037,
             "outputTokens": 41,
-            "tokensPerSecond": 12.879336714159221,
             "tokenCountSource": "tokenizer",
             "chunks": 36
           },
@@ -16579,7 +16179,6 @@
             "ttftMs": 1864.5400000000373,
             "totalMs": 5774.095000000205,
             "outputTokens": 42,
-            "tokensPerSecond": 10.48767697954878,
             "tokenCountSource": "tokenizer",
             "chunks": 37
           },
@@ -16606,7 +16205,6 @@
             "ttftMs": 1423.4849999998696,
             "totalMs": 4942.645000000019,
             "outputTokens": 41,
-            "tokensPerSecond": 11.366946340908628,
             "tokenCountSource": "tokenizer",
             "chunks": 36
           },
@@ -16633,7 +16231,6 @@
             "ttftMs": 1683.964999999851,
             "totalMs": 4867.680000000168,
             "outputTokens": 40,
-            "tokensPerSecond": 12.250475098552426,
             "tokenCountSource": "tokenizer",
             "chunks": 35
           },
@@ -16660,7 +16257,6 @@
             "ttftMs": 1423.2749999999069,
             "totalMs": 4619.6699999999255,
             "outputTokens": 42,
-            "tokensPerSecond": 12.827652664711236,
             "tokenCountSource": "tokenizer",
             "chunks": 37
           },
@@ -16687,7 +16283,6 @@
             "ttftMs": 1596.220000000205,
             "totalMs": 4934.964999999851,
             "outputTokens": 40,
-            "tokensPerSecond": 11.681438194709,
             "tokenCountSource": "tokenizer",
             "chunks": 35
           },
@@ -16714,7 +16309,6 @@
             "ttftMs": 1483.2700000000186,
             "totalMs": 5439.620000000112,
             "outputTokens": 44,
-            "tokensPerSecond": 10.869125616760556,
             "tokenCountSource": "tokenizer",
             "chunks": 39
           },
@@ -16741,7 +16335,6 @@
             "ttftMs": 1446.3350000004284,
             "totalMs": 4845.745000000112,
             "outputTokens": 41,
-            "tokensPerSecond": 11.767180451184212,
             "tokenCountSource": "tokenizer",
             "chunks": 36
           },
@@ -16768,7 +16361,6 @@
             "ttftMs": 1520.7700000000186,
             "totalMs": 4644.14000000013,
             "outputTokens": 41,
-            "tokensPerSecond": 12.807274531933755,
             "tokenCountSource": "tokenizer",
             "chunks": 36
           },
@@ -16795,7 +16387,6 @@
             "ttftMs": 1617.2000000001863,
             "totalMs": 4826.915000000037,
             "outputTokens": 43,
-            "tokensPerSecond": 13.08586508473166,
             "tokenCountSource": "tokenizer",
             "chunks": 38
           },
@@ -16822,7 +16413,6 @@
             "ttftMs": 1784.3899999996647,
             "totalMs": 6028.389999999665,
             "outputTokens": 44,
-            "tokensPerSecond": 10.132392670273292,
             "tokenCountSource": "tokenizer",
             "chunks": 39
           },
@@ -16849,7 +16439,6 @@
             "ttftMs": 1567.6400000001304,
             "totalMs": 4703.870000000112,
             "outputTokens": 42,
-            "tokensPerSecond": 13.073521018077077,
             "tokenCountSource": "tokenizer",
             "chunks": 37
           },
@@ -16876,7 +16465,6 @@
             "ttftMs": 1475.4249999998137,
             "totalMs": 4368.449999999721,
             "outputTokens": 42,
-            "tokensPerSecond": 14.172629541291203,
             "tokenCountSource": "tokenizer",
             "chunks": 37
           },
@@ -16903,7 +16491,6 @@
             "ttftMs": 1796.3549999999814,
             "totalMs": 4876.145000000019,
             "outputTokens": 36,
-            "tokensPerSecond": 11.36503854371602,
             "tokenCountSource": "tokenizer",
             "chunks": 31
           },
@@ -16930,7 +16517,6 @@
             "ttftMs": 1512.535000000149,
             "totalMs": 5302.805000000168,
             "outputTokens": 43,
-            "tokensPerSecond": 11.081691857727833,
             "tokenCountSource": "tokenizer",
             "chunks": 38
           },
@@ -16957,7 +16543,6 @@
             "ttftMs": 1683.4250000002794,
             "totalMs": 5297.850000000093,
             "outputTokens": 41,
-            "tokensPerSecond": 11.067180552750218,
             "tokenCountSource": "tokenizer",
             "chunks": 36
           },
@@ -16991,7 +16576,6 @@
             "ttftMs": 1860.345000000205,
             "totalMs": 5623.104999999981,
             "outputTokens": 43,
-            "tokensPerSecond": 11.16256818801037,
             "tokenCountSource": "tokenizer",
             "chunks": 38
           },
@@ -17025,7 +16609,6 @@
             "ttftMs": 1926.0300000002608,
             "totalMs": 6017.01500000013,
             "outputTokens": 41,
-            "tokensPerSecond": 9.778002671839364,
             "tokenCountSource": "tokenizer",
             "chunks": 36
           },
@@ -17071,15 +16654,6 @@
           "min": 3808.0500000002794,
           "max": 6820.875
         },
-        "tokensPerSecond": {
-          "n": 150,
-          "mean": 12.409767812269132,
-          "p50": 12.481059940631752,
-          "p90": 14.267938614042208,
-          "p95": 14.724637600583247,
-          "min": 9.706000619335864,
-          "max": 15.958916021320084
-        },
         "warm": {
           "ttftMs": {
             "n": 149,
@@ -17098,15 +16672,6 @@
             "p95": 5857.6829999999145,
             "min": 3808.0500000002794,
             "max": 6820.875
-          },
-          "tokensPerSecond": {
-            "n": 149,
-            "mean": 12.419359677726764,
-            "p50": 12.53320535198416,
-            "p90": 14.269576607865364,
-            "p95": 14.750201511701167,
-            "min": 9.706000619335864,
-            "max": 15.958916021320084
           }
         }
       },
@@ -17234,7 +16799,6 @@
             "ttftMs": 1372.6650000000373,
             "totalMs": 2378.2150000003166,
             "outputTokens": 16,
-            "tokensPerSecond": 14.91891569320659,
             "tokenCountSource": "tokenizer",
             "chunks": 11
           },
@@ -17261,7 +16825,6 @@
             "ttftMs": 834.9049999997951,
             "totalMs": 2015.929999999702,
             "outputTokens": 19,
-            "tokensPerSecond": 15.24396698834356,
             "tokenCountSource": "tokenizer",
             "chunks": 14
           },
@@ -17288,7 +16851,6 @@
             "ttftMs": 1003.1200000001118,
             "totalMs": 1891.0100000002421,
             "outputTokens": 17,
-            "tokensPerSecond": 18.022889069112864,
             "tokenCountSource": "tokenizer",
             "chunks": 12
           },
@@ -17315,7 +16877,6 @@
             "ttftMs": 973.2250000000931,
             "totalMs": 1985.0600000000559,
             "outputTokens": 18,
-            "tokensPerSecond": 16.803068042545746,
             "tokenCountSource": "tokenizer",
             "chunks": 13
           },
@@ -17342,7 +16903,6 @@
             "ttftMs": 887.1300000003539,
             "totalMs": 1381.6750000002794,
             "outputTokens": 12,
-            "tokensPerSecond": 22.24851592285665,
             "tokenCountSource": "tokenizer",
             "chunks": 7
           },
@@ -17369,7 +16929,6 @@
             "ttftMs": 960.4199999999255,
             "totalMs": 1855.2299999999814,
             "outputTokens": 15,
-            "tokensPerSecond": 15.648227838198626,
             "tokenCountSource": "tokenizer",
             "chunks": 10
           },
@@ -17396,7 +16955,6 @@
             "ttftMs": 1033.535000000149,
             "totalMs": 2031.1299999998882,
             "outputTokens": 15,
-            "tokensPerSecond": 14.036776354049177,
             "tokenCountSource": "tokenizer",
             "chunks": 10
           },
@@ -17423,7 +16981,6 @@
             "ttftMs": 1193.2250000000931,
             "totalMs": 1928.929999999702,
             "outputTokens": 13,
-            "tokensPerSecond": 16.31598626738649,
             "tokenCountSource": "tokenizer",
             "chunks": 8
           },
@@ -17450,7 +17007,6 @@
             "ttftMs": 1169.464999999851,
             "totalMs": 2029.5449999999255,
             "outputTokens": 15,
-            "tokensPerSecond": 16.28172028003924,
             "tokenCountSource": "tokenizer",
             "chunks": 10
           },
@@ -17477,7 +17033,6 @@
             "ttftMs": 999.4849999998696,
             "totalMs": 1930.2250000000931,
             "outputTokens": 17,
-            "tokensPerSecond": 17.19339343856538,
             "tokenCountSource": "tokenizer",
             "chunks": 12
           },
@@ -17504,7 +17059,6 @@
             "ttftMs": 1147.839999999851,
             "totalMs": 1998.8100000000559,
             "outputTokens": 15,
-            "tokensPerSecond": 16.4540374094297,
             "tokenCountSource": "tokenizer",
             "chunks": 10
           },
@@ -17531,7 +17085,6 @@
             "ttftMs": 945.4599999999627,
             "totalMs": 1832.0400000000373,
             "outputTokens": 16,
-            "tokensPerSecond": 16.9210463975142,
             "tokenCountSource": "tokenizer",
             "chunks": 11
           },
@@ -17558,7 +17111,6 @@
             "ttftMs": 993.0449999999255,
             "totalMs": 1985.1499999999069,
             "outputTokens": 16,
-            "tokensPerSecond": 15.121425043092938,
             "tokenCountSource": "tokenizer",
             "chunks": 11
           },
@@ -17585,7 +17137,6 @@
             "ttftMs": 995.3349999999627,
             "totalMs": 1979.119999999646,
             "outputTokens": 15,
-            "tokensPerSecond": 14.23299411364191,
             "tokenCountSource": "tokenizer",
             "chunks": 10
           },
@@ -17612,7 +17163,6 @@
             "ttftMs": 969.3900000001304,
             "totalMs": 1984.1499999999069,
             "outputTokens": 17,
-            "tokensPerSecond": 15.769606055530753,
             "tokenCountSource": "tokenizer",
             "chunks": 12
           },
@@ -17639,7 +17189,6 @@
             "ttftMs": 911.7799999997951,
             "totalMs": 1747.375,
             "outputTokens": 16,
-            "tokensPerSecond": 17.9550405783833,
             "tokenCountSource": "tokenizer",
             "chunks": 11
           },
@@ -17666,7 +17215,6 @@
             "ttftMs": 1710.6099999998696,
             "totalMs": 2468.535000000149,
             "outputTokens": 14,
-            "tokensPerSecond": 17.156280518378555,
             "tokenCountSource": "tokenizer",
             "chunks": 9
           },
@@ -17693,7 +17241,6 @@
             "ttftMs": 990.0550000001676,
             "totalMs": 2076.7050000000745,
             "outputTokens": 20,
-            "tokensPerSecond": 17.490242285885312,
             "tokenCountSource": "tokenizer",
             "chunks": 15
           },
@@ -17720,7 +17267,6 @@
             "ttftMs": 973.9499999997206,
             "totalMs": 1653.904999999795,
             "outputTokens": 13,
-            "tokensPerSecond": 17.65251033407279,
             "tokenCountSource": "tokenizer",
             "chunks": 8
           },
@@ -17747,7 +17293,6 @@
             "ttftMs": 1000.1450000000186,
             "totalMs": 1545.7450000001118,
             "outputTokens": 12,
-            "tokensPerSecond": 20.166465002018022,
             "tokenCountSource": "tokenizer",
             "chunks": 7
           },
@@ -17774,7 +17319,6 @@
             "ttftMs": 919.1549999997951,
             "totalMs": 2052.1999999997206,
             "outputTokens": 20,
-            "tokensPerSecond": 16.77089631613967,
             "tokenCountSource": "tokenizer",
             "chunks": 15
           },
@@ -17801,7 +17345,6 @@
             "ttftMs": 1850.8950000000186,
             "totalMs": 3221.850000000093,
             "outputTokens": 19,
-            "tokensPerSecond": 13.13120996804489,
             "tokenCountSource": "tokenizer",
             "chunks": 14
           },
@@ -17828,7 +17371,6 @@
             "ttftMs": 1697.464999999851,
             "totalMs": 2890.1099999998696,
             "outputTokens": 19,
-            "tokensPerSecond": 15.094845948711539,
             "tokenCountSource": "tokenizer",
             "chunks": 14
           },
@@ -17855,7 +17397,6 @@
             "ttftMs": 933.1749999998137,
             "totalMs": 2339.7649999996647,
             "outputTokens": 21,
-            "tokensPerSecond": 14.221160375581034,
             "tokenCountSource": "tokenizer",
             "chunks": 16
           },
@@ -17882,7 +17423,6 @@
             "ttftMs": 1531.3900000001304,
             "totalMs": 3124.4599999999627,
             "outputTokens": 23,
-            "tokensPerSecond": 13.81098412678435,
             "tokenCountSource": "tokenizer",
             "chunks": 18
           },
@@ -17909,7 +17449,6 @@
             "ttftMs": 1481.1149999997579,
             "totalMs": 2855.5849999999627,
             "outputTokens": 20,
-            "tokensPerSecond": 13.8254213115205,
             "tokenCountSource": "tokenizer",
             "chunks": 15
           },
@@ -17936,7 +17475,6 @@
             "ttftMs": 1535.7050000000745,
             "totalMs": 3942.2450000001118,
             "outputTokens": 31,
-            "tokensPerSecond": 12.466858933336129,
             "tokenCountSource": "tokenizer",
             "chunks": 26
           },
@@ -17963,7 +17501,6 @@
             "ttftMs": 1005.785000000149,
             "totalMs": 2437.8300000000745,
             "outputTokens": 18,
-            "tokensPerSecond": 11.873249568725223,
             "tokenCountSource": "tokenizer",
             "chunks": 13
           },
@@ -17990,7 +17527,6 @@
             "ttftMs": 1676.6650000000373,
             "totalMs": 2866.1099999998696,
             "outputTokens": 19,
-            "tokensPerSecond": 15.134889704489144,
             "tokenCountSource": "tokenizer",
             "chunks": 14
           },
@@ -18017,7 +17553,6 @@
             "ttftMs": 992.660000000149,
             "totalMs": 2264.045000000391,
             "outputTokens": 18,
-            "tokensPerSecond": 13.373138085516501,
             "tokenCountSource": "tokenizer",
             "chunks": 13
           },
@@ -18044,7 +17579,6 @@
             "ttftMs": 1632.2250000000931,
             "totalMs": 2843.8599999998696,
             "outputTokens": 20,
-            "tokensPerSecond": 15.683167009223187,
             "tokenCountSource": "tokenizer",
             "chunks": 15
           },
@@ -18071,7 +17605,6 @@
             "ttftMs": 913.4150000000373,
             "totalMs": 2089.0550000001676,
             "outputTokens": 19,
-            "tokensPerSecond": 15.312828321928393,
             "tokenCountSource": "tokenizer",
             "chunks": 14
           },
@@ -18098,7 +17631,6 @@
             "ttftMs": 1069.7250000000931,
             "totalMs": 2431.095000000205,
             "outputTokens": 18,
-            "tokensPerSecond": 12.489026186550857,
             "tokenCountSource": "tokenizer",
             "chunks": 13
           },
@@ -18125,7 +17657,6 @@
             "ttftMs": 1719.5849999999627,
             "totalMs": 3318.5849999999627,
             "outputTokens": 18,
-            "tokensPerSecond": 10.634670903850589,
             "tokenCountSource": "tokenizer",
             "chunks": 13
           },
@@ -18152,7 +17683,6 @@
             "ttftMs": 1111.3500000000931,
             "totalMs": 2214.314999999944,
             "outputTokens": 17,
-            "tokensPerSecond": 14.508523757710103,
             "tokenCountSource": "tokenizer",
             "chunks": 12
           },
@@ -18179,7 +17709,6 @@
             "ttftMs": 1472.345000000205,
             "totalMs": 2441.904999999795,
             "outputTokens": 16,
-            "tokensPerSecond": 15.473408946728323,
             "tokenCountSource": "tokenizer",
             "chunks": 11
           },
@@ -18206,7 +17735,6 @@
             "ttftMs": 960.4900000002235,
             "totalMs": 2121.2650000001304,
             "outputTokens": 18,
-            "tokensPerSecond": 14.64728056004308,
             "tokenCountSource": "tokenizer",
             "chunks": 13
           },
@@ -18233,7 +17761,6 @@
             "ttftMs": 1627.804999999702,
             "totalMs": 5088.270000000019,
             "outputTokens": 38,
-            "tokensPerSecond": 10.692621801966634,
             "tokenCountSource": "tokenizer",
             "chunks": 33
           },
@@ -18260,7 +17787,6 @@
             "ttftMs": 1010.9899999997579,
             "totalMs": 2188.7349999998696,
             "outputTokens": 18,
-            "tokensPerSecond": 14.43779645255031,
             "tokenCountSource": "tokenizer",
             "chunks": 13
           },
@@ -18287,7 +17813,6 @@
             "ttftMs": 1711.7649999996647,
             "totalMs": 2952.2599999997765,
             "outputTokens": 19,
-            "tokensPerSecond": 14.512208395312992,
             "tokenCountSource": "tokenizer",
             "chunks": 14
           },
@@ -18314,7 +17839,6 @@
             "ttftMs": 1569.029999999795,
             "totalMs": 2814.839999999851,
             "outputTokens": 20,
-            "tokensPerSecond": 15.25375422990368,
             "tokenCountSource": "tokenizer",
             "chunks": 15
           },
@@ -18341,7 +17865,6 @@
             "ttftMs": 862.1200000001118,
             "totalMs": 1744.255000000354,
             "outputTokens": 17,
-            "tokensPerSecond": 18.142029412761737,
             "tokenCountSource": "tokenizer",
             "chunks": 12
           },
@@ -18368,7 +17891,6 @@
             "ttftMs": 946.1749999998137,
             "totalMs": 1867.3700000001118,
             "outputTokens": 17,
-            "tokensPerSecond": 17.372138347364306,
             "tokenCountSource": "tokenizer",
             "chunks": 12
           },
@@ -18395,7 +17917,6 @@
             "ttftMs": 806.1949999998324,
             "totalMs": 1911.779999999795,
             "outputTokens": 20,
-            "tokensPerSecond": 17.187803896202887,
             "tokenCountSource": "tokenizer",
             "chunks": 15
           },
@@ -18422,7 +17943,6 @@
             "ttftMs": 829.1599999996834,
             "totalMs": 1743.2349999998696,
             "outputTokens": 18,
-            "tokensPerSecond": 18.600986946480454,
             "tokenCountSource": "tokenizer",
             "chunks": 13
           },
@@ -18449,7 +17969,6 @@
             "ttftMs": 1374.3549999999814,
             "totalMs": 2897.314999999944,
             "outputTokens": 24,
-            "tokensPerSecond": 15.104648948257097,
             "tokenCountSource": "tokenizer",
             "chunks": 19
           },
@@ -18476,7 +17995,6 @@
             "ttftMs": 965.8500000000931,
             "totalMs": 2241.3849999997765,
             "outputTokens": 16,
-            "tokensPerSecond": 11.761246692149369,
             "tokenCountSource": "tokenizer",
             "chunks": 11
           },
@@ -18503,7 +18021,6 @@
             "ttftMs": 1023.7199999997392,
             "totalMs": 1685.5150000001304,
             "outputTokens": 14,
-            "tokensPerSecond": 19.648147028591737,
             "tokenCountSource": "tokenizer",
             "chunks": 9
           },
@@ -18530,7 +18047,6 @@
             "ttftMs": 929.1000000000931,
             "totalMs": 2019.095000000205,
             "outputTokens": 18,
-            "tokensPerSecond": 15.598476854611686,
             "tokenCountSource": "tokenizer",
             "chunks": 13
           },
@@ -18557,7 +18073,6 @@
             "ttftMs": 1380.089999999851,
             "totalMs": 2933.6450000000186,
             "outputTokens": 23,
-            "tokensPerSecond": 14.162391126616855,
             "tokenCountSource": "tokenizer",
             "chunks": 18
           },
@@ -18584,7 +18099,6 @@
             "ttftMs": 951.4250000002794,
             "totalMs": 1867.125,
             "outputTokens": 17,
-            "tokensPerSecond": 17.476120519702178,
             "tokenCountSource": "tokenizer",
             "chunks": 12
           },
@@ -18611,7 +18125,6 @@
             "ttftMs": 1384.125,
             "totalMs": 2852.5150000001304,
             "outputTokens": 23,
-            "tokensPerSecond": 14.985865604034462,
             "tokenCountSource": "tokenizer",
             "chunks": 18
           },
@@ -18638,7 +18151,6 @@
             "ttftMs": 1478.4199999999255,
             "totalMs": 3157.125,
             "outputTokens": 23,
-            "tokensPerSecond": 13.10666742129181,
             "tokenCountSource": "tokenizer",
             "chunks": 18
           },
@@ -18665,7 +18177,6 @@
             "ttftMs": 1415.5750000001863,
             "totalMs": 2660.785000000149,
             "outputTokens": 20,
-            "tokensPerSecond": 15.306656784473757,
             "tokenCountSource": "tokenizer",
             "chunks": 15
           },
@@ -18692,7 +18203,6 @@
             "ttftMs": 1005.9599999999627,
             "totalMs": 2178.910000000149,
             "outputTokens": 20,
-            "tokensPerSecond": 16.20006224234492,
             "tokenCountSource": "tokenizer",
             "chunks": 15
           },
@@ -18719,7 +18229,6 @@
             "ttftMs": 1446.6499999999069,
             "totalMs": 3448.470000000205,
             "outputTokens": 23,
-            "tokensPerSecond": 10.991179578388445,
             "tokenCountSource": "tokenizer",
             "chunks": 18
           },
@@ -18746,7 +18255,6 @@
             "ttftMs": 1422.9150000000373,
             "totalMs": 2702.570000000298,
             "outputTokens": 22,
-            "tokensPerSecond": 16.412148115728613,
             "tokenCountSource": "tokenizer",
             "chunks": 17
           },
@@ -18773,7 +18281,6 @@
             "ttftMs": 1056.7600000002421,
             "totalMs": 2197.6500000003725,
             "outputTokens": 16,
-            "tokensPerSecond": 13.149705008284744,
             "tokenCountSource": "tokenizer",
             "chunks": 11
           },
@@ -18800,7 +18307,6 @@
             "ttftMs": 1561.1849999995902,
             "totalMs": 2522.839999999851,
             "outputTokens": 16,
-            "tokensPerSecond": 15.59997504003933,
             "tokenCountSource": "tokenizer",
             "chunks": 11
           },
@@ -18827,7 +18333,6 @@
             "ttftMs": 980.6750000002794,
             "totalMs": 2023.1850000000559,
             "outputTokens": 17,
-            "tokensPerSecond": 15.350372246529448,
             "tokenCountSource": "tokenizer",
             "chunks": 12
           },
@@ -18854,7 +18359,6 @@
             "ttftMs": 987.1800000001676,
             "totalMs": 1801.8900000001304,
             "outputTokens": 15,
-            "tokensPerSecond": 17.18708758662717,
             "tokenCountSource": "tokenizer",
             "chunks": 10
           },
@@ -18881,7 +18385,6 @@
             "ttftMs": 1467.9699999997392,
             "totalMs": 2974.8950000000186,
             "outputTokens": 19,
-            "tokensPerSecond": 11.946004061639313,
             "tokenCountSource": "tokenizer",
             "chunks": 14
           },
@@ -18908,7 +18411,6 @@
             "ttftMs": 1450.3599999998696,
             "totalMs": 2965.350000000093,
             "outputTokens": 23,
-            "tokensPerSecond": 14.522602450360175,
             "tokenCountSource": "tokenizer",
             "chunks": 18
           },
@@ -18935,7 +18437,6 @@
             "ttftMs": 824.7650000001304,
             "totalMs": 1573.6700000003912,
             "outputTokens": 15,
-            "tokensPerSecond": 18.697829716193656,
             "tokenCountSource": "tokenizer",
             "chunks": 10
           },
@@ -18962,7 +18463,6 @@
             "ttftMs": 881.9350000000559,
             "totalMs": 1682.9350000000559,
             "outputTokens": 16,
-            "tokensPerSecond": 18.73255530786693,
             "tokenCountSource": "tokenizer",
             "chunks": 11
           },
@@ -18989,7 +18489,6 @@
             "ttftMs": 1459.1499999999069,
             "totalMs": 2893.8549999999814,
             "outputTokens": 21,
-            "tokensPerSecond": 13.941751362805835,
             "tokenCountSource": "tokenizer",
             "chunks": 16
           },
@@ -19016,7 +18515,6 @@
             "ttftMs": 1564.5550000001676,
             "totalMs": 2803.4300000001676,
             "outputTokens": 20,
-            "tokensPerSecond": 15.338166201137101,
             "tokenCountSource": "tokenizer",
             "chunks": 15
           },
@@ -19043,7 +18541,6 @@
             "ttftMs": 1398.7250000000931,
             "totalMs": 4804.255000000354,
             "outputTokens": 41,
-            "tokensPerSecond": 11.746033144368127,
             "tokenCountSource": "tokenizer",
             "chunks": 36
           },
@@ -19070,7 +18567,6 @@
             "ttftMs": 948.5299999997951,
             "totalMs": 2360.25,
             "outputTokens": 21,
-            "tokensPerSecond": 14.168570568334918,
             "tokenCountSource": "tokenizer",
             "chunks": 16
           },
@@ -19097,7 +18593,6 @@
             "ttftMs": 847.1400000001304,
             "totalMs": 1531.5,
             "outputTokens": 14,
-            "tokensPerSecond": 18.99862625318482,
             "tokenCountSource": "tokenizer",
             "chunks": 9
           },
@@ -19124,7 +18619,6 @@
             "ttftMs": 1545.0450000003912,
             "totalMs": 3377.8600000003353,
             "outputTokens": 22,
-            "tokensPerSecond": 11.459598095524518,
             "tokenCountSource": "tokenizer",
             "chunks": 17
           },
@@ -19151,7 +18645,6 @@
             "ttftMs": 1837.1850000000559,
             "totalMs": 2832.189999999944,
             "outputTokens": 14,
-            "tokensPerSecond": 13.067756316501791,
             "tokenCountSource": "tokenizer",
             "chunks": 9
           },
@@ -19178,7 +18671,6 @@
             "ttftMs": 1179.9900000002235,
             "totalMs": 2421.9550000000745,
             "outputTokens": 19,
-            "tokensPerSecond": 14.49444580889095,
             "tokenCountSource": "tokenizer",
             "chunks": 14
           },
@@ -19205,7 +18697,6 @@
             "ttftMs": 1201.8150000004098,
             "totalMs": 2200.255000000354,
             "outputTokens": 16,
-            "tokensPerSecond": 15.025994971300069,
             "tokenCountSource": "tokenizer",
             "chunks": 11
           },
@@ -19232,7 +18723,6 @@
             "ttftMs": 1022.6599999996834,
             "totalMs": 2101.089999999851,
             "outputTokens": 18,
-            "tokensPerSecond": 15.766361077490032,
             "tokenCountSource": "tokenizer",
             "chunks": 13
           },
@@ -19259,7 +18749,6 @@
             "ttftMs": 981.8300000000745,
             "totalMs": 1724.5699999998324,
             "outputTokens": 15,
-            "tokensPerSecond": 18.851918182677924,
             "tokenCountSource": "tokenizer",
             "chunks": 10
           },
@@ -19286,7 +18775,6 @@
             "ttftMs": 1622.6499999999069,
             "totalMs": 2946.0200000000186,
             "outputTokens": 18,
-            "tokensPerSecond": 12.84749643859534,
             "tokenCountSource": "tokenizer",
             "chunks": 13
           },
@@ -19313,7 +18801,6 @@
             "ttftMs": 1064.1900000004098,
             "totalMs": 1918.3600000003353,
             "outputTokens": 15,
-            "tokensPerSecond": 16.392770788088534,
             "tokenCountSource": "tokenizer",
             "chunks": 10
           },
@@ -19340,7 +18827,6 @@
             "ttftMs": 930.0699999998324,
             "totalMs": 1807.4150000000373,
             "outputTokens": 16,
-            "tokensPerSecond": 17.100740462056923,
             "tokenCountSource": "tokenizer",
             "chunks": 11
           },
@@ -19367,7 +18853,6 @@
             "ttftMs": 1736.2199999997392,
             "totalMs": 3489.904999999795,
             "outputTokens": 21,
-            "tokensPerSecond": 11.405759908753922,
             "tokenCountSource": "tokenizer",
             "chunks": 16
           },
@@ -19394,7 +18879,6 @@
             "ttftMs": 1068.0449999999255,
             "totalMs": 2400.714999999851,
             "outputTokens": 19,
-            "tokensPerSecond": 13.508240026415924,
             "tokenCountSource": "tokenizer",
             "chunks": 14
           },
@@ -19421,7 +18905,6 @@
             "ttftMs": 1507.2599999997765,
             "totalMs": 2658.220000000205,
             "outputTokens": 18,
-            "tokensPerSecond": 14.771562136137364,
             "tokenCountSource": "tokenizer",
             "chunks": 13
           },
@@ -19448,7 +18931,6 @@
             "ttftMs": 1114,
             "totalMs": 2450.5150000001304,
             "outputTokens": 18,
-            "tokensPerSecond": 12.721646630071628,
             "tokenCountSource": "tokenizer",
             "chunks": 13
           },
@@ -19475,7 +18957,6 @@
             "ttftMs": 1079.625,
             "totalMs": 1840.8199999998324,
             "outputTokens": 13,
-            "tokensPerSecond": 15.771834132875771,
             "tokenCountSource": "tokenizer",
             "chunks": 8
           },
@@ -19502,7 +18983,6 @@
             "ttftMs": 947.875,
             "totalMs": 2089.505000000354,
             "outputTokens": 16,
-            "tokensPerSecond": 13.140834705820728,
             "tokenCountSource": "tokenizer",
             "chunks": 11
           },
@@ -19529,7 +19009,6 @@
             "ttftMs": 966.4350000000559,
             "totalMs": 2241.9300000001676,
             "outputTokens": 22,
-            "tokensPerSecond": 16.466068138156952,
             "tokenCountSource": "tokenizer",
             "chunks": 17
           },
@@ -19556,7 +19035,6 @@
             "ttftMs": 921.8899999996647,
             "totalMs": 1846.875,
             "outputTokens": 16,
-            "tokensPerSecond": 16.219109354634128,
             "tokenCountSource": "tokenizer",
             "chunks": 11
           },
@@ -19583,7 +19061,6 @@
             "ttftMs": 1479.4750000000931,
             "totalMs": 3024.4500000001863,
             "outputTokens": 22,
-            "tokensPerSecond": 13.593552772112977,
             "tokenCountSource": "tokenizer",
             "chunks": 17
           },
@@ -19610,7 +19087,6 @@
             "ttftMs": 1423.4300000001676,
             "totalMs": 2775.2599999997765,
             "outputTokens": 22,
-            "tokensPerSecond": 15.535876778303468,
             "tokenCountSource": "tokenizer",
             "chunks": 17
           },
@@ -19637,7 +19113,6 @@
             "ttftMs": 865.3999999999069,
             "totalMs": 1767.9449999998324,
             "outputTokens": 17,
-            "tokensPerSecond": 17.7302017364509,
             "tokenCountSource": "tokenizer",
             "chunks": 12
           },
@@ -19664,7 +19139,6 @@
             "ttftMs": 998.7099999999627,
             "totalMs": 1965.2749999999069,
             "outputTokens": 17,
-            "tokensPerSecond": 16.555434838847976,
             "tokenCountSource": "tokenizer",
             "chunks": 12
           },
@@ -19691,7 +19165,6 @@
             "ttftMs": 1386.8799999998882,
             "totalMs": 3181.0550000001676,
             "outputTokens": 29,
-            "tokensPerSecond": 15.607493826676675,
             "tokenCountSource": "tokenizer",
             "chunks": 24
           },
@@ -19718,7 +19191,6 @@
             "ttftMs": 968.2550000003539,
             "totalMs": 2162.975000000093,
             "outputTokens": 19,
-            "tokensPerSecond": 15.067931256751057,
             "tokenCountSource": "tokenizer",
             "chunks": 14
           },
@@ -19745,7 +19217,6 @@
             "ttftMs": 966.0249999999069,
             "totalMs": 1853.1749999998137,
             "outputTokens": 17,
-            "tokensPerSecond": 18.037721384840758,
             "tokenCountSource": "tokenizer",
             "chunks": 12
           },
@@ -19772,7 +19243,6 @@
             "ttftMs": 1302.1749999998137,
             "totalMs": 2635.3349999999627,
             "outputTokens": 21,
-            "tokensPerSecond": 15.004370022765777,
             "tokenCountSource": "tokenizer",
             "chunks": 16
           },
@@ -19799,7 +19269,6 @@
             "ttftMs": 989.7900000000373,
             "totalMs": 2339.9799999999814,
             "outputTokens": 21,
-            "tokensPerSecond": 14.814705076261149,
             "tokenCountSource": "tokenizer",
             "chunks": 16
           },
@@ -19826,7 +19295,6 @@
             "ttftMs": 1386.9750000000931,
             "totalMs": 5448.589999999851,
             "outputTokens": 57,
-            "tokensPerSecond": 13.788094226850767,
             "tokenCountSource": "tokenizer",
             "chunks": 52
           },
@@ -19853,7 +19321,6 @@
             "ttftMs": 1572.4749999996275,
             "totalMs": 3081.704999999609,
             "outputTokens": 20,
-            "tokensPerSecond": 12.590869631482951,
             "tokenCountSource": "tokenizer",
             "chunks": 15
           },
@@ -19880,7 +19347,6 @@
             "ttftMs": 1468.3999999999069,
             "totalMs": 2643.864999999758,
             "outputTokens": 21,
-            "tokensPerSecond": 17.01765581791108,
             "tokenCountSource": "tokenizer",
             "chunks": 16
           },
@@ -19907,7 +19373,6 @@
             "ttftMs": 979.6850000000559,
             "totalMs": 2122.5150000001304,
             "outputTokens": 18,
-            "tokensPerSecond": 14.878477844198022,
             "tokenCountSource": "tokenizer",
             "chunks": 13
           },
@@ -19934,7 +19399,6 @@
             "ttftMs": 929.1299999998882,
             "totalMs": 1784.4300000001676,
             "outputTokens": 15,
-            "tokensPerSecond": 16.37139683096711,
             "tokenCountSource": "tokenizer",
             "chunks": 10
           },
@@ -19961,7 +19425,6 @@
             "ttftMs": 971.2849999996834,
             "totalMs": 1817.9549999996088,
             "outputTokens": 15,
-            "tokensPerSecond": 16.538200289420324,
             "tokenCountSource": "tokenizer",
             "chunks": 10
           },
@@ -19988,7 +19451,6 @@
             "ttftMs": 1394.6100000003353,
             "totalMs": 2708.9950000001118,
             "outputTokens": 21,
-            "tokensPerSecond": 15.219252354228098,
             "tokenCountSource": "tokenizer",
             "chunks": 16
           },
@@ -20015,7 +19477,6 @@
             "ttftMs": 1558.1049999999814,
             "totalMs": 2604.560000000056,
             "outputTokens": 17,
-            "tokensPerSecond": 15.291615893727352,
             "tokenCountSource": "tokenizer",
             "chunks": 12
           },
@@ -20042,7 +19503,6 @@
             "ttftMs": 937.7299999999814,
             "totalMs": 2077.5500000002794,
             "outputTokens": 18,
-            "tokensPerSecond": 14.91777672475727,
             "tokenCountSource": "tokenizer",
             "chunks": 13
           },
@@ -20069,7 +19529,6 @@
             "ttftMs": 932.179999999702,
             "totalMs": 1687.6049999999814,
             "outputTokens": 13,
-            "tokensPerSecond": 15.88825262321867,
             "tokenCountSource": "tokenizer",
             "chunks": 8
           },
@@ -20096,7 +19555,6 @@
             "ttftMs": 907.9449999998324,
             "totalMs": 1633.3799999998882,
             "outputTokens": 15,
-            "tokensPerSecond": 19.302490710678327,
             "tokenCountSource": "tokenizer",
             "chunks": 10
           },
@@ -20123,7 +19581,6 @@
             "ttftMs": 1395.3199999998324,
             "totalMs": 3118.2450000001118,
             "outputTokens": 28,
-            "tokensPerSecond": 15.672389023523941,
             "tokenCountSource": "tokenizer",
             "chunks": 23
           },
@@ -20150,7 +19607,6 @@
             "ttftMs": 847.9799999999814,
             "totalMs": 1431.0849999999627,
             "outputTokens": 13,
-            "tokensPerSecond": 20.591667238648867,
             "tokenCountSource": "tokenizer",
             "chunks": 8
           },
@@ -20177,7 +19633,6 @@
             "ttftMs": 1562.25,
             "totalMs": 3560.285000000149,
             "outputTokens": 25,
-            "tokensPerSecond": 12.013034142043669,
             "tokenCountSource": "tokenizer",
             "chunks": 20
           },
@@ -20204,7 +19659,6 @@
             "ttftMs": 991.9250000002794,
             "totalMs": 1845.5900000003166,
             "outputTokens": 15,
-            "tokensPerSecond": 16.402661917705142,
             "tokenCountSource": "tokenizer",
             "chunks": 10
           },
@@ -20231,7 +19685,6 @@
             "ttftMs": 1381.3250000001863,
             "totalMs": 2333.6200000001118,
             "outputTokens": 17,
-            "tokensPerSecond": 16.803722024429725,
             "tokenCountSource": "tokenizer",
             "chunks": 12
           },
@@ -20258,7 +19711,6 @@
             "ttftMs": 841.304999999702,
             "totalMs": 1557.7549999998882,
             "outputTokens": 16,
-            "tokensPerSecond": 20.939484888669014,
             "tokenCountSource": "tokenizer",
             "chunks": 11
           },
@@ -20285,7 +19737,6 @@
             "ttftMs": 829.9150000000373,
             "totalMs": 1731.0799999996088,
             "outputTokens": 17,
-            "tokensPerSecond": 17.757258279330117,
             "tokenCountSource": "tokenizer",
             "chunks": 12
           },
@@ -20312,7 +19763,6 @@
             "ttftMs": 1274.8700000001118,
             "totalMs": 2656.9150000000373,
             "outputTokens": 23,
-            "tokensPerSecond": 15.921492567560147,
             "tokenCountSource": "tokenizer",
             "chunks": 18
           },
@@ -20339,7 +19789,6 @@
             "ttftMs": 1013.4350000000559,
             "totalMs": 1783.2399999997579,
             "outputTokens": 14,
-            "tokensPerSecond": 16.892330881778037,
             "tokenCountSource": "tokenizer",
             "chunks": 9
           },
@@ -20366,7 +19815,6 @@
             "ttftMs": 1546.8349999999627,
             "totalMs": 3240.9849999998696,
             "outputTokens": 23,
-            "tokensPerSecond": 12.986744665841062,
             "tokenCountSource": "tokenizer",
             "chunks": 18
           },
@@ -20393,7 +19841,6 @@
             "ttftMs": 960.2199999997392,
             "totalMs": 1494.4199999999255,
             "outputTokens": 13,
-            "tokensPerSecond": 22.467913011721503,
             "tokenCountSource": "tokenizer",
             "chunks": 8
           },
@@ -20420,7 +19867,6 @@
             "ttftMs": 1368.3700000001118,
             "totalMs": 2384.5,
             "outputTokens": 19,
-            "tokensPerSecond": 17.716186689238075,
             "tokenCountSource": "tokenizer",
             "chunks": 14
           },
@@ -20447,7 +19893,6 @@
             "ttftMs": 857.0550000001676,
             "totalMs": 1640.1800000001676,
             "outputTokens": 16,
-            "tokensPerSecond": 19.157822138785644,
             "tokenCountSource": "tokenizer",
             "chunks": 11
           },
@@ -20474,7 +19919,6 @@
             "ttftMs": 824.2349999998696,
             "totalMs": 1742.4849999998696,
             "outputTokens": 19,
-            "tokensPerSecond": 19.606027764314558,
             "tokenCountSource": "tokenizer",
             "chunks": 14
           },
@@ -20501,7 +19945,6 @@
             "ttftMs": 1435.8600000003353,
             "totalMs": 3034.2050000000745,
             "outputTokens": 24,
-            "tokensPerSecond": 14.391190088852472,
             "tokenCountSource": "tokenizer",
             "chunks": 19
           },
@@ -20528,7 +19971,6 @@
             "ttftMs": 906.9399999999441,
             "totalMs": 1917.5400000000373,
             "outputTokens": 19,
-            "tokensPerSecond": 17.813492731101714,
             "tokenCountSource": "tokenizer",
             "chunks": 14
           },
@@ -20555,7 +19997,6 @@
             "ttftMs": 1430.1400000001304,
             "totalMs": 2541.529999999795,
             "outputTokens": 20,
-            "tokensPerSecond": 17.09724734318434,
             "tokenCountSource": "tokenizer",
             "chunks": 15
           },
@@ -20582,7 +20023,6 @@
             "ttftMs": 907.2849999996834,
             "totalMs": 1285.8649999997579,
             "outputTokens": 11,
-            "tokensPerSecond": 26.426712120593304,
             "tokenCountSource": "tokenizer",
             "chunks": 6
           },
@@ -20609,7 +20049,6 @@
             "ttftMs": 1369.5149999996647,
             "totalMs": 4838.264999999665,
             "outputTokens": 47,
-            "tokensPerSecond": 13.261815629049789,
             "tokenCountSource": "tokenizer",
             "chunks": 42
           },
@@ -20636,7 +20075,6 @@
             "ttftMs": 894.6999999997206,
             "totalMs": 2143.189999999944,
             "outputTokens": 18,
-            "tokensPerSecond": 13.61824845292489,
             "tokenCountSource": "tokenizer",
             "chunks": 13
           },
@@ -20663,7 +20101,6 @@
             "ttftMs": 1760.4399999999441,
             "totalMs": 3376.385000000242,
             "outputTokens": 20,
-            "tokensPerSecond": 11.759608838273078,
             "tokenCountSource": "tokenizer",
             "chunks": 15
           },
@@ -20690,7 +20127,6 @@
             "ttftMs": 1099.3099999995902,
             "totalMs": 2066.8549999999814,
             "outputTokens": 16,
-            "tokensPerSecond": 15.506600643005845,
             "tokenCountSource": "tokenizer",
             "chunks": 11
           },
@@ -20717,7 +20153,6 @@
             "ttftMs": 988.179999999702,
             "totalMs": 2662.7199999997392,
             "outputTokens": 23,
-            "tokensPerSecond": 13.139505715682501,
             "tokenCountSource": "tokenizer",
             "chunks": 18
           },
@@ -20744,7 +20179,6 @@
             "ttftMs": 1406.9249999998137,
             "totalMs": 2296.279999999795,
             "outputTokens": 17,
-            "tokensPerSecond": 17.99491643610416,
             "tokenCountSource": "tokenizer",
             "chunks": 12
           },
@@ -20771,7 +20205,6 @@
             "ttftMs": 904.8549999999814,
             "totalMs": 1950.410000000149,
             "outputTokens": 18,
-            "tokensPerSecond": 16.261640225561703,
             "tokenCountSource": "tokenizer",
             "chunks": 13
           },
@@ -20798,7 +20231,6 @@
             "ttftMs": 1598.4550000000745,
             "totalMs": 2996.8300000000745,
             "outputTokens": 19,
-            "tokensPerSecond": 12.873740787230792,
             "tokenCountSource": "tokenizer",
             "chunks": 14
           },
@@ -20825,7 +20257,6 @@
             "ttftMs": 1032.0800000000745,
             "totalMs": 2175.320000000298,
             "outputTokens": 20,
-            "tokensPerSecond": 16.62095902933247,
             "tokenCountSource": "tokenizer",
             "chunks": 15
           },
@@ -20852,7 +20283,6 @@
             "ttftMs": 1512.2649999996647,
             "totalMs": 2614.6049999999814,
             "outputTokens": 17,
-            "tokensPerSecond": 14.51675096966992,
             "tokenCountSource": "tokenizer",
             "chunks": 12
           },
@@ -20879,7 +20309,6 @@
             "ttftMs": 1019.1100000003353,
             "totalMs": 1685.0100000002421,
             "outputTokens": 13,
-            "tokensPerSecond": 18.025731732051533,
             "tokenCountSource": "tokenizer",
             "chunks": 8
           },
@@ -20906,7 +20335,6 @@
             "ttftMs": 1059.820000000298,
             "totalMs": 1936.875,
             "outputTokens": 14,
-            "tokensPerSecond": 14.825374198146827,
             "tokenCountSource": "tokenizer",
             "chunks": 9
           },
@@ -20933,7 +20361,6 @@
             "ttftMs": 1001.3650000002235,
             "totalMs": 2725.7000000001863,
             "outputTokens": 24,
-            "tokensPerSecond": 13.339867935309027,
             "tokenCountSource": "tokenizer",
             "chunks": 19
           },
@@ -20960,7 +20387,6 @@
             "ttftMs": 972.8400000003166,
             "totalMs": 2072.5200000000186,
             "outputTokens": 20,
-            "tokensPerSecond": 17.279403405865747,
             "tokenCountSource": "tokenizer",
             "chunks": 15
           },
@@ -20987,7 +20413,6 @@
             "ttftMs": 1009.5649999999441,
             "totalMs": 1773.3599999998696,
             "outputTokens": 13,
-            "tokensPerSecond": 15.717606994333194,
             "tokenCountSource": "tokenizer",
             "chunks": 8
           },
@@ -21014,7 +20439,6 @@
             "ttftMs": 1043.0150000001304,
             "totalMs": 1786.0099999997765,
             "outputTokens": 14,
-            "tokensPerSecond": 17.5004038554771,
             "tokenCountSource": "tokenizer",
             "chunks": 9
           },
@@ -21041,7 +20465,6 @@
             "ttftMs": 1596.6749999998137,
             "totalMs": 2898.7050000000745,
             "outputTokens": 20,
-            "tokensPerSecond": 14.593830650112364,
             "tokenCountSource": "tokenizer",
             "chunks": 15
           },
@@ -21068,7 +20491,6 @@
             "ttftMs": 1479.429999999702,
             "totalMs": 2757.9799999999814,
             "outputTokens": 20,
-            "tokensPerSecond": 14.862211653536647,
             "tokenCountSource": "tokenizer",
             "chunks": 15
           },
@@ -21095,7 +20517,6 @@
             "ttftMs": 1458.3300000000745,
             "totalMs": 2923.435000000056,
             "outputTokens": 23,
-            "tokensPerSecond": 15.017321114698609,
             "tokenCountSource": "tokenizer",
             "chunks": 18
           },
@@ -21122,7 +20543,6 @@
             "ttftMs": 1063.279999999795,
             "totalMs": 2049.6749999998137,
             "outputTokens": 16,
-            "tokensPerSecond": 15.210050801563357,
             "tokenCountSource": "tokenizer",
             "chunks": 11
           },
@@ -21149,7 +20569,6 @@
             "ttftMs": 1465.2999999998137,
             "totalMs": 2625.5449999999255,
             "outputTokens": 22,
-            "tokensPerSecond": 18.10134165420026,
             "tokenCountSource": "tokenizer",
             "chunks": 17
           },
@@ -21176,7 +20595,6 @@
             "ttftMs": 1015.6899999999441,
             "totalMs": 2190.7450000001118,
             "outputTokens": 18,
-            "tokensPerSecond": 14.46876236760225,
             "tokenCountSource": "tokenizer",
             "chunks": 13
           },
@@ -21203,7 +20621,6 @@
             "ttftMs": 902.3150000004098,
             "totalMs": 2046.0900000003166,
             "outputTokens": 17,
-            "tokensPerSecond": 13.990355398752458,
             "tokenCountSource": "tokenizer",
             "chunks": 12
           },
@@ -21230,7 +20647,6 @@
             "ttftMs": 1417.2099999999627,
             "totalMs": 2768.5949999997392,
             "outputTokens": 23,
-            "tokensPerSecond": 16.281281336839864,
             "tokenCountSource": "tokenizer",
             "chunks": 18
           },
@@ -21257,7 +20673,6 @@
             "ttftMs": 847.4350000000559,
             "totalMs": 1611.8900000001304,
             "outputTokens": 16,
-            "tokensPerSecond": 19.62490269319177,
             "tokenCountSource": "tokenizer",
             "chunks": 11
           },
@@ -21284,7 +20699,6 @@
             "ttftMs": 1514.9599999999627,
             "totalMs": 2992.7649999996647,
             "outputTokens": 21,
-            "tokensPerSecond": 13.534730117484187,
             "tokenCountSource": "tokenizer",
             "chunks": 16
           },
@@ -21311,7 +20725,6 @@
             "ttftMs": 868.4749999996275,
             "totalMs": 1733.1949999998324,
             "outputTokens": 17,
-            "tokensPerSecond": 18.506416521594577,
             "tokenCountSource": "tokenizer",
             "chunks": 12
           },
@@ -21338,7 +20751,6 @@
             "ttftMs": 1446.4399999999441,
             "totalMs": 2904.1749999998137,
             "outputTokens": 24,
-            "tokensPerSecond": 15.779633981096726,
             "tokenCountSource": "tokenizer",
             "chunks": 19
           },
@@ -21365,7 +20777,6 @@
             "ttftMs": 968.6450000000186,
             "totalMs": 1781.0500000002794,
             "outputTokens": 15,
-            "tokensPerSecond": 17.235223873246447,
             "tokenCountSource": "tokenizer",
             "chunks": 10
           },
@@ -21392,7 +20803,6 @@
             "ttftMs": 1726.6949999998324,
             "totalMs": 5234.100000000093,
             "outputTokens": 43,
-            "tokensPerSecond": 11.97502352236668,
             "tokenCountSource": "tokenizer",
             "chunks": 38
           },
@@ -21419,7 +20829,6 @@
             "ttftMs": 1008.7000000001863,
             "totalMs": 2099.3549999999814,
             "outputTokens": 18,
-            "tokensPerSecond": 15.588536007226809,
             "tokenCountSource": "tokenizer",
             "chunks": 13
           },
@@ -21446,7 +20855,6 @@
             "ttftMs": 938.4699999997392,
             "totalMs": 1530.2549999998882,
             "outputTokens": 13,
-            "tokensPerSecond": 20.28277569784595,
             "tokenCountSource": "tokenizer",
             "chunks": 8
           },
@@ -21473,7 +20881,6 @@
             "ttftMs": 1727.1299999998882,
             "totalMs": 3639.6450000000186,
             "outputTokens": 25,
-            "tokensPerSecond": 12.55023361736989,
             "tokenCountSource": "tokenizer",
             "chunks": 20
           },
@@ -21500,7 +20907,6 @@
             "ttftMs": 1577.3799999998882,
             "totalMs": 3613.1399999996647,
             "outputTokens": 24,
-            "tokensPerSecond": 11.299185230491512,
             "tokenCountSource": "tokenizer",
             "chunks": 19
           },
@@ -21527,7 +20933,6 @@
             "ttftMs": 1515.7099999999627,
             "totalMs": 2488.5550000001676,
             "outputTokens": 18,
-            "tokensPerSecond": 17.477754416987707,
             "tokenCountSource": "tokenizer",
             "chunks": 13
           },
@@ -21554,7 +20959,6 @@
             "ttftMs": 933.25,
             "totalMs": 1808,
             "outputTokens": 16,
-            "tokensPerSecond": 17.150109189030694,
             "tokenCountSource": "tokenizer",
             "chunks": 11
           },
@@ -21581,7 +20985,6 @@
             "ttftMs": 952.8450000002049,
             "totalMs": 1946.0100000002421,
             "outputTokens": 17,
-            "tokensPerSecond": 16.112302750172,
             "tokenCountSource": "tokenizer",
             "chunks": 12
           },
@@ -21608,7 +21011,6 @@
             "ttftMs": 1121.1650000000373,
             "totalMs": 1979.1850000000559,
             "outputTokens": 16,
-            "tokensPerSecond": 17.48547248660942,
             "tokenCountSource": "tokenizer",
             "chunks": 11
           },
@@ -21635,7 +21037,6 @@
             "ttftMs": 1505.7599999997765,
             "totalMs": 2681.6200000001118,
             "outputTokens": 20,
-            "tokensPerSecond": 16.160172828789584,
             "tokenCountSource": "tokenizer",
             "chunks": 15
           },
@@ -21662,7 +21063,6 @@
             "ttftMs": 954.5100000002421,
             "totalMs": 1670.8300000000745,
             "outputTokens": 15,
-            "tokensPerSecond": 19.547748867282344,
             "tokenCountSource": "tokenizer",
             "chunks": 10
           },
@@ -21689,7 +21089,6 @@
             "ttftMs": 921.6650000000373,
             "totalMs": 1549.5749999997206,
             "outputTokens": 14,
-            "tokensPerSecond": 20.708221163801415,
             "tokenCountSource": "tokenizer",
             "chunks": 9
           },
@@ -21716,7 +21115,6 @@
             "ttftMs": 1628.4849999998696,
             "totalMs": 3010.8300000000745,
             "outputTokens": 18,
-            "tokensPerSecond": 12.299188615291568,
             "tokenCountSource": "tokenizer",
             "chunks": 13
           },
@@ -21743,7 +21141,6 @@
             "ttftMs": 867.4399999999441,
             "totalMs": 1645.125,
             "outputTokens": 16,
-            "tokensPerSecond": 19.290619614700173,
             "tokenCountSource": "tokenizer",
             "chunks": 11
           },
@@ -21770,7 +21167,6 @@
             "ttftMs": 1290.6099999998696,
             "totalMs": 2241.7700000000186,
             "outputTokens": 18,
-            "tokensPerSecond": 17.874886310462596,
             "tokenCountSource": "tokenizer",
             "chunks": 13
           },
@@ -21797,7 +21193,6 @@
             "ttftMs": 1295.964999999851,
             "totalMs": 2414.904999999795,
             "outputTokens": 20,
-            "tokensPerSecond": 16.982557126187867,
             "tokenCountSource": "tokenizer",
             "chunks": 15
           },
@@ -21824,7 +21219,6 @@
             "ttftMs": 1339.1750000002794,
             "totalMs": 2791.795000000391,
             "outputTokens": 22,
-            "tokensPerSecond": 14.458080173496036,
             "tokenCountSource": "tokenizer",
             "chunks": 17
           },
@@ -21851,7 +21245,6 @@
             "ttftMs": 988.5349999996834,
             "totalMs": 1891.3899999996647,
             "outputTokens": 17,
-            "tokensPerSecond": 17.724014932482945,
             "tokenCountSource": "tokenizer",
             "chunks": 12
           },
@@ -21878,7 +21271,6 @@
             "ttftMs": 921.0949999997392,
             "totalMs": 1898.6349999997765,
             "outputTokens": 17,
-            "tokensPerSecond": 16.369458682460387,
             "tokenCountSource": "tokenizer",
             "chunks": 12
           },
@@ -21905,7 +21297,6 @@
             "ttftMs": 1032.8300000000745,
             "totalMs": 2044.9900000002235,
             "outputTokens": 16,
-            "tokensPerSecond": 14.82228085257432,
             "tokenCountSource": "tokenizer",
             "chunks": 11
           },
@@ -21932,7 +21323,6 @@
             "ttftMs": 1095.6049999999814,
             "totalMs": 1987.035000000149,
             "outputTokens": 16,
-            "tokensPerSecond": 16.830294530154276,
             "tokenCountSource": "tokenizer",
             "chunks": 11
           },
@@ -21959,7 +21349,6 @@
             "ttftMs": 1545.5600000000559,
             "totalMs": 3006.8349999999627,
             "outputTokens": 19,
-            "tokensPerSecond": 12.320665863542095,
             "tokenCountSource": "tokenizer",
             "chunks": 14
           },
@@ -21986,7 +21375,6 @@
             "ttftMs": 1397.6849999995902,
             "totalMs": 2289.989999999758,
             "outputTokens": 17,
-            "tokensPerSecond": 17.933902361109585,
             "tokenCountSource": "tokenizer",
             "chunks": 12
           },
@@ -22013,7 +21401,6 @@
             "ttftMs": 862.9699999997392,
             "totalMs": 2046.7700000000186,
             "outputTokens": 19,
-            "tokensPerSecond": 15.206812652065972,
             "tokenCountSource": "tokenizer",
             "chunks": 14
           },
@@ -22040,7 +21427,6 @@
             "ttftMs": 1505.5550000001676,
             "totalMs": 2598.820000000298,
             "outputTokens": 17,
-            "tokensPerSecond": 14.645979221020726,
             "tokenCountSource": "tokenizer",
             "chunks": 12
           },
@@ -22067,7 +21453,6 @@
             "ttftMs": 1510.375,
             "totalMs": 3374.079999999609,
             "outputTokens": 25,
-            "tokensPerSecond": 12.87892203422728,
             "tokenCountSource": "tokenizer",
             "chunks": 20
           },
@@ -22094,7 +21479,6 @@
             "ttftMs": 923.5600000000559,
             "totalMs": 1597.3500000000931,
             "outputTokens": 13,
-            "tokensPerSecond": 17.813536803508775,
             "tokenCountSource": "tokenizer",
             "chunks": 8
           },
@@ -22121,7 +21505,6 @@
             "ttftMs": 1014.1800000001676,
             "totalMs": 1824.8300000000745,
             "outputTokens": 17,
-            "tokensPerSecond": 19.740048239739256,
             "tokenCountSource": "tokenizer",
             "chunks": 12
           },
@@ -22148,7 +21531,6 @@
             "ttftMs": 916.9849999998696,
             "totalMs": 2694.810000000056,
             "outputTokens": 29,
-            "tokensPerSecond": 15.750689092646153,
             "tokenCountSource": "tokenizer",
             "chunks": 24
           },
@@ -22175,7 +21557,6 @@
             "ttftMs": 904.0049999998882,
             "totalMs": 2259.5300000002608,
             "outputTokens": 19,
-            "tokensPerSecond": 13.280212483396085,
             "tokenCountSource": "tokenizer",
             "chunks": 14
           },
@@ -22202,7 +21583,6 @@
             "ttftMs": 1373.6499999999069,
             "totalMs": 4714.674999999814,
             "outputTokens": 46,
-            "tokensPerSecond": 13.469384089962913,
             "tokenCountSource": "tokenizer",
             "chunks": 41
           },
@@ -22229,7 +21609,6 @@
             "ttftMs": 842.5200000000186,
             "totalMs": 1571.7849999996834,
             "outputTokens": 16,
-            "tokensPerSecond": 20.57147559194316,
             "tokenCountSource": "tokenizer",
             "chunks": 11
           },
@@ -22256,7 +21635,6 @@
             "ttftMs": 1470.785000000149,
             "totalMs": 3378.845000000205,
             "outputTokens": 26,
-            "tokensPerSecond": 13.103240431356756,
             "tokenCountSource": "tokenizer",
             "chunks": 21
           },
@@ -22283,7 +21661,6 @@
             "ttftMs": 915.9900000002235,
             "totalMs": 2061.8349999999627,
             "outputTokens": 19,
-            "tokensPerSecond": 15.710713397312892,
             "tokenCountSource": "tokenizer",
             "chunks": 14
           },
@@ -22310,7 +21687,6 @@
             "ttftMs": 1382.5200000000186,
             "totalMs": 2689.660000000149,
             "outputTokens": 22,
-            "tokensPerSecond": 16.067268296603146,
             "tokenCountSource": "tokenizer",
             "chunks": 17
           },
@@ -22337,7 +21713,6 @@
             "ttftMs": 865.7050000000745,
             "totalMs": 1894.0749999997206,
             "outputTokens": 17,
-            "tokensPerSecond": 15.568291282730183,
             "tokenCountSource": "tokenizer",
             "chunks": 12
           },
@@ -22364,7 +21739,6 @@
             "ttftMs": 1521.2750000003725,
             "totalMs": 2526.0550000001676,
             "outputTokens": 17,
-            "tokensPerSecond": 15.925785837999962,
             "tokenCountSource": "tokenizer",
             "chunks": 12
           },
@@ -22391,7 +21765,6 @@
             "ttftMs": 881.1200000001118,
             "totalMs": 1947.9900000002235,
             "outputTokens": 18,
-            "tokensPerSecond": 15.93647906931157,
             "tokenCountSource": "tokenizer",
             "chunks": 13
           },
@@ -22418,7 +21791,6 @@
             "ttftMs": 893.2400000002235,
             "totalMs": 1789.7700000000186,
             "outputTokens": 15,
-            "tokensPerSecond": 15.618724619574765,
             "tokenCountSource": "tokenizer",
             "chunks": 10
           },
@@ -22445,7 +21817,6 @@
             "ttftMs": 980.7800000002608,
             "totalMs": 1937.8400000003166,
             "outputTokens": 16,
-            "tokensPerSecond": 15.6752096559322,
             "tokenCountSource": "tokenizer",
             "chunks": 11
           },
@@ -22472,7 +21843,6 @@
             "ttftMs": 1403.4150000000373,
             "totalMs": 2396.570000000298,
             "outputTokens": 20,
-            "tokensPerSecond": 19.134901052415966,
             "tokenCountSource": "tokenizer",
             "chunks": 15
           },
@@ -22499,7 +21869,6 @@
             "ttftMs": 1299.779999999795,
             "totalMs": 2858.274999999907,
             "outputTokens": 23,
-            "tokensPerSecond": 14.117405477554506,
             "tokenCountSource": "tokenizer",
             "chunks": 18
           },
@@ -22526,7 +21895,6 @@
             "ttftMs": 1014.5200000000186,
             "totalMs": 1924.6650000000373,
             "outputTokens": 16,
-            "tokensPerSecond": 16.483516483516485,
             "tokenCountSource": "tokenizer",
             "chunks": 11
           },
@@ -22553,7 +21921,6 @@
             "ttftMs": 1381.6550000002608,
             "totalMs": 2059.8650000002235,
             "outputTokens": 15,
-            "tokensPerSecond": 20.64790165700375,
             "tokenCountSource": "tokenizer",
             "chunks": 10
           },
@@ -22580,7 +21947,6 @@
             "ttftMs": 971.1549999997951,
             "totalMs": 1992.154999999795,
             "outputTokens": 19,
-            "tokensPerSecond": 17.63210610609244,
             "tokenCountSource": "tokenizer",
             "chunks": 14
           },
@@ -22607,7 +21973,6 @@
             "ttftMs": 852.2299999999814,
             "totalMs": 1849.7299999999814,
             "outputTokens": 16,
-            "tokensPerSecond": 15.04076046084834,
             "tokenCountSource": "tokenizer",
             "chunks": 11
           },
@@ -22653,15 +22018,6 @@
           "min": 1285.8649999997579,
           "max": 5448.589999999851
         },
-        "tokensPerSecond": {
-          "n": 200,
-          "mean": 15.782744341120704,
-          "p50": 15.633476228886696,
-          "p90": 18.866588989728612,
-          "p95": 19.761369077853185,
-          "min": 10.634670903850589,
-          "max": 26.426712120593304
-        },
         "warm": {
           "ttftMs": {
             "n": 199,
@@ -22680,15 +22036,6 @@
             "p95": 3496.94299999983,
             "min": 1285.8649999997579,
             "max": 5448.589999999851
-          },
-          "tokensPerSecond": {
-            "n": 199,
-            "mean": 15.78708518859766,
-            "p50": 15.648227838198626,
-            "p90": 18.881259796779307,
-            "p95": 19.78268991596713,
-            "min": 10.634670903850589,
-            "max": 26.426712120593304
           }
         }
       },
@@ -62300,6 +61647,7 @@
     "Google Chrome 158.0.8127.88 Stable (the latest release when run), CPU-only Linux VM (4 cores, 16 GB), force-cpu preset, full suites.",
     "Translator API: Translator.create() succeeds but every translate() call fails with \"UnknownError: Other generic failures occurred.\", also in a second run after the language pack had installed. Not yet reproduced elsewhere; on Chrome 154 the same VM type got chrF 0.854.",
     "The Decisions API cells (and Gemini Nano on triage) come from a second run on the same VM type and Chrome version later that day, merged into this one.",
-    "Corrected after the run: chrome-translator no longer shows Gemini Nano’s v3Nano label (Chrome’s Translator API uses TranslateKit)."
+    "Corrected after the run: chrome-translator no longer shows Gemini Nano’s v3Nano label (Chrome’s Translator API uses TranslateKit).",
+    "Archived Chrome 158 snapshot (2026-11-30, before summarization grew from 60 to 100 and triage from 60 to 150). Corrected 2026-12-20: removed pre-fix tokens/s from the five cells recorded before first-chunk and empty-input framing-token subtraction (sentiment, summarization, extraction and translation on gemini-nano, plus chrome-summarizer, whose hidden ~464-token template inflated it to 96.9 tok/s and whose +5 Prompt API framing tokens inflated 1-token sentiment to 70.4 tok/s). Raw outputTokens on those cells and triage/gemini-nano still include those framing tokens; triage/gemini-nano tokens/s is kept because it already subtracted the first chunk. Re-rendered with 95% confidence intervals."
   ]
 }
