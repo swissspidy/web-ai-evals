@@ -1,14 +1,38 @@
 import type { BackendKind } from '../core/index.js';
-import { existsSync } from 'node:fs';
+import { readdirSync } from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { mockAdapter } from '../backends/mock.js';
 import { cloudAdapter } from './cloud.js';
-import { createTransformersBackend, TRANSFORMERS_TASKS } from '../backends/transformers.js';
+import { createTransformersBackend, effectiveTransformersOptions, TRANSFORMERS_TASKS } from '../backends/transformers.js';
 import { errorMessage, type BackendAdapter } from '../backends/types.js';
+
+/**
+ * Persistent cache for native Transformers.js models, outside `node_modules`
+ * (pnpm nests `@huggingface/transformers` under peer-dependency versions, so
+ * its default `.cache/` inside `node_modules` is lost on routine updates).
+ */
+export function defaultTransformersCacheDir(): string {
+  return process.env.WAE_CACHE_DIR || path.join(os.homedir(), '.cache', 'web-ai-evals', 'transformers');
+}
+
+function hasCachedOnnx(modelDir: string, dtype: string | Record<string, string>): boolean {
+  const suffix = typeof dtype === 'string' && dtype !== 'fp32' ? `_${dtype}.onnx` : '.onnx';
+  for (const dir of [path.join(modelDir, 'onnx'), modelDir]) {
+    try {
+      if (readdirSync(dir).some((f) => f.endsWith(suffix))) return true;
+    } catch {
+      /* directory does not exist */
+    }
+  }
+  return false;
+}
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 async function importTransformers(): Promise<any> {
-  return import('@huggingface/transformers');
+  const t = await import('@huggingface/transformers');
+  if (t.env) t.env.cacheDir = defaultTransformersCacheDir();
+  return t;
 }
 
 /**
@@ -31,7 +55,8 @@ const nativeTransformersAdapter: BackendAdapter = {
       };
     }
     const cacheDir = t.env?.cacheDir as string | undefined;
-    return { availability: cacheDir && existsSync(path.join(cacheDir, spec.model)) ? 'available' : 'downloadable' };
+    const { dtype } = effectiveTransformersOptions(spec, { device: 'cpu' });
+    return { availability: cacheDir && hasCachedOnnx(path.join(cacheDir, spec.model), dtype) ? 'available' : 'downloadable' };
   },
   async load(spec, _task, ctx) {
     return createTransformersBackend(await importTransformers(), spec, ctx, { device: 'cpu' });

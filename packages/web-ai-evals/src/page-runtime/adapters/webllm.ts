@@ -11,6 +11,17 @@ const loadWebLLM = () => import('@mlc-ai/web-llm');
 const LOGPROB_STEPS = 8;
 const round = (x: number) => Math.round(x * 1000) / 1000;
 
+/**
+ * WebLLM 0.2.89 implements `extra_body.enable_thinking: false` by prepending a
+ * hardcoded `<think>\n\n</think>\n\n` to the assistant turn (its own docs limit
+ * it to Qwen3 and MiniCPM5). Sending it to other models such as Gemma 4
+ * corrupts their prompt and degrades outputs.
+ */
+function usesThinkBlock(model: string): boolean {
+  const name = model.split('/').at(-1) ?? model;
+  return /^(qwen3|minicpm5)/i.test(name);
+}
+
 export const webllmAdapter: BackendAdapter = {
   kind: 'webllm',
   tasks: BACKEND_TASKS.webllm,
@@ -52,13 +63,28 @@ export const webllmAdapter: BackendAdapter = {
       chatOpts as never,
     );
     const record = webllm.prebuiltAppConfig.model_list.find((m) => m.model_id === model);
+    const thinking = spec.options?.thinking as boolean | undefined;
+    const enableThinking = thinking !== undefined ? thinking : usesThinkBlock(model) ? false : undefined;
     return {
       info: {
         model,
         modelVersion: webllm.modelVersion,
         dtype: /-(q\d+f\d+(?:_\d+)?)-MLC/.exec(model)?.[1],
         device: 'webgpu',
-        details: { vramRequiredMB: record?.vram_required_MB, modelLib: record?.model_lib, lowResourceRequired: record?.low_resource_required, chatOpts },
+        details: {
+          vramRequiredMB: record?.vram_required_MB,
+          modelLib: record?.model_lib,
+          lowResourceRequired: record?.low_resource_required,
+          chatOpts,
+          ...(enableThinking !== undefined ? { enableThinking } : {}),
+        },
+      },
+      async countTokens(text) {
+        try {
+          return typeof engine.tokenize === 'function' ? (await engine.tokenize(text)).length : undefined;
+        } catch {
+          return undefined;
+        }
       },
       async run(request, rctx) {
         await engine.resetChat();
@@ -78,8 +104,8 @@ export const webllmAdapter: BackendAdapter = {
             stream: true,
             stream_options: { include_usage: true },
             max_tokens: gen.maxTokens ?? 256,
-            // Off unless options.thinking: evals measure the answer, not the reasoning (Qwen3 etc.).
-            extra_body: { enable_thinking: spec.options?.thinking === true },
+            // Only send enable_thinking to models that use <think> blocks (or when explicitly set).
+            ...(enableThinking !== undefined ? { extra_body: { enable_thinking: enableThinking } } : {}),
             temperature: gen.temperature ?? 0,
             top_p: gen.topP,
             response_format: schema && spec.options?.responseFormat !== false ? { type: 'json_object', schema: JSON.stringify(schema) } : undefined,

@@ -1,4 +1,12 @@
-import { tokensPerSecondDistribution, type CellResult } from '../core/index.js';
+import {
+  computeRepeatStats,
+  scoreConfidenceInterval,
+  tokensPerSecondDistribution,
+  type CellResult,
+  type ConfidenceInterval,
+  type Distribution,
+  type RepeatStats,
+} from '../core/index.js';
 
 export function esc(s: unknown): string {
   return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
@@ -27,17 +35,81 @@ export function signed(v: number, digits = 3): string {
   return `${v >= 0 ? '+' : ''}${v.toFixed(digits)}`;
 }
 
+export function fmtCi(ci: ConfidenceInterval | undefined, digits = 3): string {
+  if (!ci) return '—';
+  return `${ci.low.toFixed(digits)}–${ci.high.toFixed(digits)}`;
+}
+
+export function fmtDeltaCi(ci: ConfidenceInterval | undefined, digits = 3): string {
+  if (!ci) return '—';
+  return `[${signed(ci.low, digits)}, ${signed(ci.high, digits)}]`;
+}
+
+/** Warm TTFT distribution, falling back to all examples when no warm examples exist. */
+export function cellTtftDist(cell: CellResult): Distribution | undefined {
+  return cell.summary.warm?.ttftMs ?? cell.summary.ttftMs;
+}
+
+/** Warm total-latency distribution, falling back to all examples when no warm examples exist. */
+export function cellLatencyDist(cell: CellResult): Distribution | undefined {
+  return cell.summary.warm?.totalMs ?? cell.summary.totalMs;
+}
+
 /**
- * Median decode throughput (tokens/s) for a cell. Re-evaluates per-example
- * timings when present so stored runs from before chunk-rate suppression still
- * hide chunk-only rates derived from tiny `n`.
+ * Warm decode throughput distribution (tokens/s) for a cell. Re-evaluates
+ * per-example timings when present so stored runs from before sparse-sample
+ * suppression still hide rates derived from a tiny share of examples.
  */
-export function cellTokensPerSecond(cell: CellResult): number | undefined {
-  if (!cell.summary.tokensPerSecond) return undefined;
+export function cellTokensPerSecondDist(cell: CellResult): Distribution | undefined {
+  const stored = cell.summary.warm?.tokensPerSecond ?? cell.summary.tokensPerSecond;
+  if (!stored) return undefined;
   const ok = cell.results.filter((r) => r.status === 'ok');
+  const warm = ok.filter((r) => r.phase === 'warm');
+  const pool = warm.length ? warm : ok;
   const hasSamples = ok.some((r) => typeof r.timings.tokensPerSecond === 'number' && Number.isFinite(r.timings.tokensPerSecond));
-  if (!hasSamples) return cell.summary.tokensPerSecond.p50;
-  return tokensPerSecondDistribution(ok)?.p50;
+  if (!hasSamples) return stored;
+  return tokensPerSecondDistribution(pool);
+}
+
+/** Median warm decode throughput (tokens/s) for a cell. */
+export function cellTokensPerSecond(cell: CellResult): number | undefined {
+  return cellTokensPerSecondDist(cell)?.p50;
+}
+
+/** 95% confidence interval for a cell's score, computed on the fly for older run files. */
+export function cellScoreCI(cell: CellResult, metric: string): ConfidenceInterval | undefined {
+  if (cell.load.status !== 'ok' || cell.summary.ok === 0) return undefined;
+  if (cell.summary.scoreCIs?.[metric]) return cell.summary.scoreCIs[metric];
+  if (!cell.results.length) return undefined;
+  return scoreConfidenceInterval(cell.results, metric);
+}
+
+/** Repeat variability stats for a cell, computed on the fly for older run files. */
+export function cellRepeatStats(cell: CellResult): RepeatStats | undefined {
+  if (cell.summary.repeatStats) return cell.summary.repeatStats;
+  if (!cell.results.length) return undefined;
+  return computeRepeatStats(cell.results, cell.scorers);
+}
+
+/** Total and per-result API cost in USD for a cell whose backend recorded `extra.costUsd`. */
+export function cellCostUsd(cell: CellResult): { total: number; perResult: number; n: number } | undefined {
+  let total = 0;
+  let n = 0;
+  for (const r of cell.results) {
+    const c = r.extra?.costUsd;
+    if (typeof c === 'number' && Number.isFinite(c)) {
+      total += c;
+      n++;
+    }
+  }
+  return n > 0 ? { total, perResult: total / n, n } : undefined;
+}
+
+export function fmtUsd(v: number | undefined): string {
+  if (v === undefined || !Number.isFinite(v)) return '—';
+  if (v === 0) return '$0.00';
+  if (v < 0.01) return `$${v.toFixed(4)}`;
+  return `$${v.toFixed(2)}`;
 }
 
 /** Human label for the model behind a cell. */

@@ -6,7 +6,7 @@
 #   scripts/run-mac-benchmarks.sh                       # first time: everything, full suites
 #   scripts/run-mac-benchmarks.sh                       # again: adds missing cells, retries failed ones
 #   scripts/run-mac-benchmarks.sh --browsers edge       # only retry/add Edge's cells
-#   scripts/run-mac-benchmarks.sh --browsers edge --backends phi-4-mini --rerun   # run those again
+#   scripts/run-mac-benchmarks.sh --browsers edge --backends edge-builtin --rerun   # run those again
 #   scripts/run-mac-benchmarks.sh --fresh               # start the machine's report over
 #   scripts/run-mac-benchmarks.sh --limit 20 --out reports/scratch   # a quick pass, somewhere else
 #
@@ -14,9 +14,9 @@
 #   1. Checks Node 24+, pnpm, Google Chrome, and Microsoft Edge (any channel,
 #      preferring Dev or Canary; offers to install Edge Dev with Homebrew).
 #   2. Once per machine: opens Edge so you can turn on the Prompt API flag
-#      for Phi-4-mini in the benchmark profile.
+#      for Edge's built-in model in the benchmark profile.
 #   3. Builds the project, runs `doctor`, then runs showcase.config.ts with
-#      --require-latest (a Chrome a major version behind is skipped). If the folder
+#      --require-latest (a Chrome or Edge channel a major version behind is skipped). If the folder
 #      already has a run.json, the run amends it: cells it is missing run, cells that
 #      failed run again (--retry), and with --rerun all selected cells run again.
 #   4. Writes run.json, index.html, summary.md, mtp.html, doctor.txt and run.log into the
@@ -73,7 +73,7 @@ fi
 CHROME_APP="/Applications/Google Chrome.app"
 [ -d "$CHROME_APP" ] || die "Google Chrome is not installed in /Applications (https://www.google.com/chrome/)"
 
-# Edge: any installed channel, preferring Dev and Canary, where the Prompt API (Phi-4-mini)
+# Edge: any installed channel, preferring Dev and Canary, where the Prompt API (Aion Instruct)
 # ships first. Playwright finds each channel by its app name in /Applications.
 find_edge() {
   local entry name
@@ -92,11 +92,11 @@ EDGE_APP=""
 EDGE_CHANNEL=""
 HAVE_EDGE=1
 if ! find_edge; then
-  if command -v brew >/dev/null && ask "Microsoft Edge is not installed (needed for Phi-4-mini). Install Edge Dev with Homebrew?"; then
+  if command -v brew >/dev/null && ask "Microsoft Edge is not installed (needed for Edge's built-in model). Install Edge Dev with Homebrew?"; then
     brew install --cask microsoft-edge@dev
     find_edge || die "Edge Dev was installed but not found in /Applications"
   else
-    warn "skipping Edge: Phi-4-mini will not be measured"
+    warn "skipping Edge: Edge's built-in model will not be measured"
     HAVE_EDGE=0
   fi
 fi
@@ -104,7 +104,7 @@ if [ "$HAVE_EDGE" = 1 ]; then
   EDGE_VERSION=$(defaults read "$EDGE_APP/Contents/Info" CFBundleShortVersionString 2>/dev/null || echo "?")
   echo "Edge: $EDGE_APP ($EDGE_CHANNEL, $EDGE_VERSION)"
   if [ "$EDGE_CHANNEL" = "msedge" ] || [ "$EDGE_CHANNEL" = "msedge-beta" ]; then
-    warn "the Prompt API may only be in Edge Dev or Canary; if Phi-4-mini reports unavailable, install Edge Dev (brew install --cask microsoft-edge@dev)"
+    warn "the Prompt API may only be in Edge Dev or Canary; if edge-builtin reports unavailable, install Edge Dev (brew install --cask microsoft-edge@dev)"
   fi
   export WAE_EDGE_CHANNEL="$EDGE_CHANNEL"
 fi
@@ -185,15 +185,15 @@ fi
 if [[ ",$BROWSERS," == *",edge,"* ]]; then
   STATE="$PROFILES/edge/Local State"
   if ! grep -qi "prompt-api" "$STATE" 2>/dev/null; then
-    say "Edge needs the Prompt API flag for Phi-4-mini (one time)"
+    say "Edge needs the Prompt API flag enabled (one time)"
     echo "$(basename "$EDGE_APP" .app) will open with the benchmark profile. In edge://flags:"
-    echo "  1. Search for \"Prompt API\" and enable \"Prompt API for Phi mini\"."
+    echo "  1. Search for \"Prompt API\" and enable \"Prompt API for on-device language model\"."
     echo "  2. If there is an on-device model performance flag, set it to bypass the check."
     echo "  3. Click Restart, then quit Edge (Cmd+Q)."
     mkdir -p "$PROFILES/edge"
     open -na "$EDGE_APP" --args --user-data-dir="$PROFILES/edge" "edge://flags/?search=prompt%20api"
     read -r -p "Press Enter once you have enabled the flag and quit Edge..."
-    grep -qi "prompt-api" "$STATE" 2>/dev/null || warn "the flag was not found in the profile; Phi-4-mini may report unavailable"
+    grep -qi "prompt-api" "$STATE" 2>/dev/null || warn "the flag was not found in the profile; edge-builtin may report unavailable"
   fi
 fi
 
@@ -245,7 +245,7 @@ pnpm -s wae run "${RUN_ARGS[@]}" 2>&1 | tee "$OUT/run.log"
 STATUS=${PIPESTATUS[0]}
 set -e
 if [ "$STATUS" = 3 ]; then
-  die "a Chrome channel is a major version behind its latest release. Update it (chrome://settings/help) and run this again."
+  die "a browser channel is a major version behind its latest release. Update it (chrome://settings/help or edge://settings/help) and continue with: $(again)"
 fi
 RESULTS=$(grep -Eo 'results: .*\.json' "$OUT/run.log" | tail -1 | sed 's/^results: //')
 if [ -z "$RESULTS" ] || [ ! -f "$RESULTS" ]; then
@@ -313,4 +313,4 @@ echo "Results are committed on branch $BRANCH. Push them with:"
 echo
 echo "  git push -u origin $BRANCH"
 echo
-echo "then open a pull request (or tell Claude the branch name)."
+echo "then open a pull request."

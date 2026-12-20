@@ -4,8 +4,9 @@ import type { BrowserChannel } from './config.js';
 /**
  * Is the installed browser the latest release of its channel? Built-in models
  * and their quality change with browser releases, so numbers from an old
- * Chrome describe a browser nobody runs any more. The latest versions come from
- * Chrome's public version history API; nothing about the machine is sent.
+ * browser describe a release nobody runs any more. Latest versions come from
+ * Chrome's public version history API and Microsoft Edge's public update API;
+ * nothing about the machine is sent.
  */
 
 const CHROME_CHANNELS: Partial<Record<BrowserChannel, string>> = {
@@ -14,6 +15,21 @@ const CHROME_CHANNELS: Partial<Record<BrowserChannel, string>> = {
   'chrome-dev': 'dev',
   'chrome-canary': 'canary',
 };
+
+const EDGE_CHANNELS: Partial<Record<BrowserChannel, string>> = {
+  msedge: 'Stable',
+  'msedge-beta': 'Beta',
+  'msedge-dev': 'Dev',
+  'msedge-canary': 'Canary',
+};
+
+/** Edge update API platform name for this machine. */
+export function edgePlatform(platform: NodeJS.Platform = process.platform): string | undefined {
+  if (platform === 'darwin') return 'MacOS';
+  if (platform === 'win32') return 'Windows';
+  if (platform === 'linux') return 'Linux';
+  return undefined;
+}
 
 /** Version history platform name for this machine. */
 export function chromePlatform(platform: NodeJS.Platform = process.platform, arch: string = process.arch): string | undefined {
@@ -79,10 +95,39 @@ export function freshness(installed: string, latest: LatestVersions, checkedAt =
   return { status, latest: latest.latest, rollingOut: latest.rollingOut, checkedAt: checkedAt.toISOString() };
 }
 
+interface EdgeProduct {
+  Product?: string;
+  Releases?: Array<{ Platform?: string; ProductVersion?: string }>;
+}
+
+/** The current release of a Microsoft Edge channel, or undefined when the lookup fails or the channel isn't Edge's. */
+export async function latestEdgeVersions(
+  channel: BrowserChannel,
+  options: { platform?: string; timeoutMs?: number; fetch?: typeof fetch } = {},
+): Promise<LatestVersions | undefined> {
+  const c = EDGE_CHANNELS[channel];
+  const p = options.platform ?? edgePlatform();
+  if (!c || !p) return undefined;
+  try {
+    const res = await (options.fetch ?? fetch)('https://edgeupdates.microsoft.com/api/products', { signal: AbortSignal.timeout(options.timeoutMs ?? 5000) });
+    if (!res.ok) return undefined;
+    const products = (await res.json()) as EdgeProduct[];
+    if (!Array.isArray(products)) return undefined;
+    const product = products.find((x) => x.Product === c);
+    const versions = (product?.Releases ?? [])
+      .filter((r) => r.Platform === p && typeof r.ProductVersion === 'string' && /^\d+(\.\d+)*$/.test(r.ProductVersion))
+      .map((r) => r.ProductVersion!)
+      .sort((a, b) => compareVersions(b, a));
+    return versions.length ? { latest: versions[0] } : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 /** Look up and compare in one go; undefined when the channel can't be checked or the lookup fails. */
 export async function checkFreshness(channel: BrowserChannel, installed: string): Promise<BrowserFreshness | undefined> {
   if (process.env.WAE_NO_VERSION_CHECK) return undefined;
-  const latest = await latestChromeVersions(channel);
+  const latest = channel in CHROME_CHANNELS ? await latestChromeVersions(channel) : await latestEdgeVersions(channel);
   return latest ? freshness(installed, latest) : undefined;
 }
 

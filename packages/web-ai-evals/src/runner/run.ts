@@ -14,11 +14,11 @@ import {
   type RunFile,
 } from '../core/index.js';
 import { createHash, randomUUID } from 'node:crypto';
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { resolveConfig, type EvalConfig, type ResolvedConfig, type SuiteConfig } from './config.js';
 import { checkFreshness, describeFreshness } from './freshness.js';
-import { hostInfo } from './host.js';
+import { builtInCpuFallbackWarning, hostInfo } from './host.js';
 import { scoreResults, summarize } from './scoring.js';
 import { startRuntimeServer } from './server.js';
 import { isNative, NATIVE_RUNTIMES, NativeSession } from './native.js';
@@ -151,7 +151,7 @@ const specSettings = (b: BackendSpec) =>
  * Why a stored cell no longer matches what the config would run now (a different dataset,
  * number of examples, prompt, task settings or backend settings), or undefined if it still does.
  */
-export function cellStale(cell: CellResult, loaded: LoadedSuite | undefined, spec: BackendSpec | undefined): string | undefined {
+export function cellStale(cell: CellResult, loaded: LoadedSuite | undefined, spec: BackendSpec | undefined, expectedRepeats?: number): string | undefined {
   if (loaded && loaded.ref.sha256 !== cell.dataset.sha256) return 'the dataset changed';
   if (loaded && loaded.ref.examples !== cell.dataset.examples) return `${cell.dataset.examples} examples, the config has ${loaded.ref.examples}`;
   if (loaded) {
@@ -166,6 +166,10 @@ export function cellStale(cell: CellResult, loaded: LoadedSuite | undefined, spe
     }
   }
   if (spec && specSettings(spec) !== specSettings(cell.backend)) return 'the backend settings changed';
+  if (expectedRepeats !== undefined && cell.load.status === 'ok' && cell.results.length > 0) {
+    const got = new Set(cell.results.map((r) => r.repeat)).size;
+    if (got !== expectedRepeats) return `${got} repeat(s), the config has ${expectedRepeats}`;
+  }
   return undefined;
 }
 
@@ -214,7 +218,7 @@ export async function runEvals(input: EvalConfig | ResolvedConfig, options: RunE
     if (!cellSelected(c, filter)) continue;
     const loaded = suites.find((s) => s.suite.id === c.dataset.id);
     const spec = loaded && backendsFor(config, loaded.suite, filter).find((b) => b.id === c.backend.id);
-    const why = cellStale(c, loaded, spec);
+    const why = cellStale(c, loaded, spec, spec ? (spec.repeats ?? config.run.repeats) : undefined);
     if (why) stale.set(c.key, why);
     else if (loaded && spec) verified.add(c.key);
   }
@@ -255,6 +259,7 @@ export async function runEvals(input: EvalConfig | ResolvedConfig, options: RunE
     clearKeptNote(cell.key);
     if (i >= 0) run.cells[i] = cell;
     else run.cells.push(cell);
+    run.tool = TOOL;
     ran.add(cell.key);
     return cell;
   };
@@ -263,7 +268,9 @@ export async function runEvals(input: EvalConfig | ResolvedConfig, options: RunE
   const file = options.resume?.file ?? path.join(config.run.outDir, `${runId}.json`);
   const save = async () => {
     run.finishedAt = new Date().toISOString();
-    await writeFile(file, JSON.stringify(run, null, 2));
+    const tmp = `${file}.tmp.${process.pid}`;
+    await writeFile(tmp, JSON.stringify(run, null, 2));
+    await rename(tmp, file);
   };
 
   const server = await startRuntimeServer(config.run.port);
@@ -277,6 +284,7 @@ export async function runEvals(input: EvalConfig | ResolvedConfig, options: RunE
           .filter((b) => !isNative(b) && (!b.browsers || b.browsers.includes(browser.id)) && supportsTask(b.kind, loaded.suite.task.type))
           .map((spec) => `${loaded.suite.id}/${spec.id}/${browser.id}`),
       );
+      if (!wanted.length) continue;
       if (options.resume && wanted.every((k) => done.has(k))) {
         log(`${browser.id}: nothing to run`);
         continue;
@@ -334,7 +342,7 @@ export async function runEvals(input: EvalConfig | ResolvedConfig, options: RunE
             for (let attempt = 1; ; attempt++) {
               try {
                 cell = await runCell(session, config, loaded, spec, log, failedLoads.get(spec.id));
-                if (cell && (cell.load.status === 'timeout' || cell.load.status === 'error') && !failedLoads.has(spec.id)) {
+                if (cell && session.alive && reusable(cell) && (cell.load.status === 'timeout' || cell.load.status === 'error') && !failedLoads.has(spec.id)) {
                   failedLoads.set(spec.id, cell.load);
                 }
               } catch (err) {
@@ -365,6 +373,21 @@ export async function runEvals(input: EvalConfig | ResolvedConfig, options: RunE
             }
             if (!cell) continue;
             const recorded = record(cell);
+            if (recorded.load.status === 'ok') {
+              const components = recorded.environment.backend.details?.builtInComponents as Record<string, string> | undefined;
+              const cpuWarn = builtInCpuFallbackWarning(components, {
+                webgpu: recorded.environment.webgpu,
+                isFallbackAdapter: recorded.environment.gpu?.isFallbackAdapter,
+                flags: recorded.environment.flags,
+              });
+              if (cpuWarn) {
+                const note = `browser ${browser.id} ${cpuWarn}`;
+                if (!run.notes?.includes(note)) {
+                  log(`warning: ${note}`);
+                  run.notes = [...(run.notes ?? []), note];
+                }
+              }
+            }
             await save();
             options.onCell?.(recorded, run);
           }
@@ -374,6 +397,16 @@ export async function runEvals(input: EvalConfig | ResolvedConfig, options: RunE
       }
     }
     for (const runtime of nativeRuntimes) {
+      const wanted = suites.flatMap((loaded) =>
+        backendsFor(config, loaded.suite, filter)
+          .filter((b) => b.runtime === runtime && supportsTask(b.kind, loaded.suite.task.type))
+          .map((spec) => `${loaded.suite.id}/${spec.id}/${runtime}`),
+      );
+      if (!wanted.length) continue;
+      if (options.resume && wanted.every((k) => done.has(k))) {
+        log(`${runtime}: nothing to run`);
+        continue;
+      }
       log(`running native backends in ${runtime}`);
       const session = new NativeSession(log, runtime);
       try {
@@ -420,8 +453,9 @@ export async function runCell(
     log(`- ${key}: skipped (${pre.reason})`);
     return undefined;
   }
-  log(`▶ ${key}: ${examples.length} examples`);
   const opts = config.run;
+  const repeats = spec.repeats ?? opts.repeats;
+  log(`▶ ${key}: ${examples.length} examples${repeats > 1 ? ` × ${repeats} repeats` : ''}`);
 
   const load: LoadReport = previousFailure
     ? { ...previousFailure, error: `${previousFailure.error ?? previousFailure.status} (from an earlier load in this browser)` }
@@ -434,7 +468,7 @@ export async function runCell(
     const request = (e: Example) => ({ exampleId: e.id, task, input: resolveInput(e, task), generation: spec.generation });
     for (const e of examples.slice(0, opts.warmup)) await session.run(request(e), { timeoutMs: opts.timeoutMs });
     let first = opts.warmup === 0;
-    for (let repeat = 1; repeat <= opts.repeats; repeat++) {
+    for (let repeat = 1; repeat <= repeats; repeat++) {
       for (const [i, e] of examples.entries()) {
         const res = await session.run(request(e), { timeoutMs: opts.timeoutMs, retries: opts.retries });
         results.push({
@@ -472,10 +506,14 @@ export async function runCell(
   await scoreResults(results, byId, task, suite.scorers);
   const summary = summarize(results, byId, task, suite.scorers);
   const primary = suite.scorers[0].name;
+  const primaryCi = summary.scoreCIs?.[primary];
+  const ttft = summary.warm?.ttftMs ?? summary.ttftMs;
   log(
     `✔ ${key}: ${summary.ok}/${summary.total} ok` +
-      (summary.scores[primary] !== undefined ? `, ${primary}=${summary.scores[primary].toFixed(3)}` : '') +
-      (summary.ttftMs ? `, ttft p50=${summary.ttftMs.p50.toFixed(0)} ms` : '') +
+      (summary.scores[primary] !== undefined
+        ? `, ${primary}=${summary.scores[primary].toFixed(3)}${primaryCi ? ` [${primaryCi.low.toFixed(3)}–${primaryCi.high.toFixed(3)}]` : ''}`
+        : '') +
+      (ttft ? `, ttft p50=${ttft.p50.toFixed(0)} ms` : '') +
       (load.status !== 'ok' ? ` (${load.status}: ${load.error ?? ''})` : ''),
   );
   return {

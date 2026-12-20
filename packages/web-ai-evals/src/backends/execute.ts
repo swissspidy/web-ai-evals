@@ -83,11 +83,24 @@ export async function executeRequest(
       tokensPerSecondBasis = 'tokens';
     } else if (first !== undefined && last !== undefined && last > first && chunks > 1) {
       const decodeMs = last - first;
-      const firstTokens = source !== 'chunks' && firstText && backend.countTokens ? await backend.countTokens(firstText) : undefined;
-      if (outputTokens !== undefined && firstTokens !== undefined && outputTokens > firstTokens) {
-        tokensPerSecond = ((outputTokens - firstTokens) / decodeMs) * 1000;
+      const firstTokens = firstText && backend.countTokens ? await backend.countTokens(firstText) : undefined;
+      // When the backend reported outputTokens itself (e.g. WebLLM, which counts EOS after the
+      // last streamed chunk), re-tokenize the streamed text so both counts share one basis.
+      const totalTokens =
+        firstTokens === undefined
+          ? undefined
+          : source === 'tokenizer'
+            ? outputTokens
+            : backend.countTokens && (streamed || raw)
+              ? await backend.countTokens(streamed || raw)
+              : undefined;
+      if (totalTokens !== undefined && firstTokens !== undefined && totalTokens > firstTokens) {
+        tokensPerSecond = ((totalTokens - firstTokens) / decodeMs) * 1000;
         tokensPerSecondBasis = 'tokens';
-      } else {
+      } else if (firstTokens === undefined && source !== 'reported') {
+        // Backends that report token counts without a local tokenizer (e.g. cloud SSE APIs)
+        // deliver buffered multi-token network frames, often in one read, so chunks/s is not
+        // a meaningful decode rate.
         tokensPerSecond = ((chunks - 1) / decodeMs) * 1000;
         tokensPerSecondBasis = 'chunks';
       }
@@ -112,8 +125,9 @@ export async function executeRequest(
   }
 }
 
-/** Drop a leading `<think>…</think>` block that reasoning models emit before the answer. */
+/** Drop a leading reasoning block (`<think>…</think>` or Gemma 4 `<|channel>thought…<channel|>`). */
 export function stripReasoning(output: string): string {
-  const m = /^\s*<think>[\s\S]*?<\/think>\s*/.exec(output);
-  return m ? output.slice(m[0].length) : output;
+  return output
+    .replace(/^\s*<think>[\s\S]*?<\/think>\s*/, '')
+    .replace(/^\s*<\|channel>thought\b[\s\S]*?<channel\|>\s*/, '');
 }

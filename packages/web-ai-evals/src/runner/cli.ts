@@ -7,7 +7,8 @@ import { parseArgs } from 'node:util';
 import { createInterface } from 'node:readline/promises';
 import { DEFAULT_PORT, findConfig, loadConfig } from './config.js';
 import { builtInDiagnostics } from './diagnostics.js';
-import { checkFreshness } from './freshness.js';
+import { checkFreshness, compareVersions } from './freshness.js';
+import { builtInCpuFallbackWarning, builtInModelVersions } from './host.js';
 import { initProject, promptInitChoices, type InitChoices } from './init.js';
 import { isNative, NATIVE_RUNTIMES, NativeSession, runtimeExecutable } from './native.js';
 import { mergeRuns } from './merge.js';
@@ -52,8 +53,8 @@ nightly  Runs the config, diffs it against the previous run with the same name i
          when drift is flagged.
 rescore  Re-applies the config's scorers to a stored run without a browser.
 
---require-latest skips any Chrome channel that is a major version behind its latest
-release and exits 3, so stale numbers are never published.
+--require-latest skips any Chrome or Edge channel that is a major version behind
+its latest release and exits 3, so stale numbers are never published.
 
 Exit codes: 0 ok · 1 error or no results · 2 flagged changes (--fail-on-flags)
 · 3 a channel too far behind (--require-latest) · 4 a browser failed to launch or
@@ -200,13 +201,32 @@ async function main(argv: string[]): Promise<number> {
             console.log(`  isolated: ${env.crossOriginIsolated}`);
             const fresh = await checkFreshness(browser.channel, session.browser.version);
             if (fresh) {
+              const newerRollout = fresh.rollingOut && compareVersions(fresh.rollingOut, session.browser.version) > 0;
               console.log(
                 `  latest:   ${fresh.status === 'latest' ? '✔ up to date' : `✖ ${fresh.latest} is out (${fresh.status === 'behind-major' ? 'major' : 'patch'} update)`}` +
-                  (fresh.rollingOut ? `, ${fresh.rollingOut} rolling out` : ''),
+                  (newerRollout ? `, ${fresh.rollingOut} rolling out` : ''),
               );
             }
             if (browser.channel !== 'chromium' && env.builtInApis.LanguageModel) {
+              const preferGemma4 = session.browser.flags.some((f) => f.includes('AIApiFoundationalModel:model_version/v4'));
               const diag = await builtInDiagnostics(session.browser.context);
+              const mv = await builtInModelVersions(session.browser.profileDir, { preferGemma4 });
+              if (mv?.baseModel) {
+                const ver = mv.baseModelVersion && mv.onDeviceModel && mv.baseModelVersion !== mv.onDeviceModel
+                  ? `${mv.baseModelVersion} (component ${mv.onDeviceModel})`
+                  : (mv.baseModelVersion ?? mv.onDeviceModel ?? '');
+                console.log(
+                  `  model:    ${mv.baseModel}${ver ? ` ${ver}` : ''}` +
+                    (mv.activeAsset ? ` [${mv.activeAsset}]` : '') +
+                    (mv.llmRuntime ? ` (runtime ${mv.llmRuntime})` : ''),
+                );
+              }
+              const cpuWarn = builtInCpuFallbackWarning(mv, {
+                webgpu: env.webgpu,
+                isFallbackAdapter: env.gpu?.isFallbackAdapter,
+                flags: session.browser.flags,
+              });
+              if (cpuWarn) console.log(`  ! warning: ${cpuWarn}`);
               if (diag) {
                 console.log(
                   `  on-device model: performance class ${diag.performanceClass ?? '?'}` +

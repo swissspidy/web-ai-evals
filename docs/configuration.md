@@ -14,11 +14,11 @@ export default defineConfig({
   browsers: ['chrome', 'chrome-canary', { id: 'edge', channel: 'msedge-dev' }],
   backends: [
     backend.promptApi({ id: 'gemini-nano', browsers: ['chrome', 'chrome-canary'] }),
-    backend.promptApi({ id: 'phi-4-mini', browsers: ['edge'] }),
+    backend.promptApi({ id: 'edge-builtin', browsers: ['edge'] }),
     backend.summarizer({ create: { type: 'key-points' } }),
     backend.translator(),
-    backend.webllm('gemma3-1b-it-q4f16_1-MLC'),
-    ...withNativeReference(backend.transformers('onnx-community/gemma-3-1b-it-ONNX-GQA', { device: 'webgpu', dtype: 'q4f16' })),
+    backend.webllm('gemma-4-E2B-it-q4f16_1-MLC'),
+    ...withNativeReference(backend.transformers('onnx-community/Qwen3-0.6B-ONNX', { device: 'webgpu', dtype: 'q4' })),
   ],
   suites: allSuites,
   run: { timeoutMs: 120_000, retries: 1, repeats: 1, coldStarts: 0 },
@@ -110,14 +110,14 @@ tasks it serves is in the [backend reference](backends.md).
 
 | Helper | Kind | Notes |
 |---|---|---|
-| `backend.promptApi(opts?)` | `prompt-api` | Chrome's Prompt API (Gemini Nano, or Gemma 4 with the `gemma4` preset) or Edge's (Phi-4-mini) |
+| `backend.promptApi(opts?)` | `prompt-api` | Chrome's Prompt API (Gemini Nano, or Gemma 4 with the `gemma4` preset) or Edge's (Aion Instruct) |
 | `backend.summarizer(opts?)` | `summarizer` | Takes `create: { type, length, format }` |
 | `backend.writer(opts?)` | `writer` | Needs the `writing-apis` preset |
 | `backend.rewriter(opts?)` | `rewriter` | Needs the `writing-apis` preset |
 | `backend.translator(opts?)` | `translator` | |
 | `backend.decisionModel(opts?)` | `decision` | The Decisions API; needs the `decisions` preset in Chrome 158. See [Decision tasks](#decision-tasks) |
 | `backend.classifier(opts?)` | `classifier` | The Classifier API polyfill from the WebAI Studio extension |
-| `backend.webllm(model, opts?)` | `webllm` | WebLLM (MLC) on WebGPU, e.g. `webllm('gemma-2-2b-it-q4f16_1-MLC')` |
+| `backend.webllm(model, opts?)` | `webllm` | WebLLM (MLC) on WebGPU, e.g. `webllm('gemma-4-E2B-it-q4f16_1-MLC')` |
 | `backend.transformers(model, opts?)` | `transformers` | Transformers.js, e.g. `transformers('onnx-community/Qwen3-0.6B-ONNX', { device: 'wasm' })` |
 | `backend.claude(model, opts?)` | `cloud` | Claude through the Anthropic API, e.g. `claude('claude-opus-5-5', { effort: 'low' })`. See [Cloud models](backends.md#cloud-models) |
 | `backend.gemini(model, opts?)` | `cloud` | A Gemini model through the Gemini API |
@@ -129,9 +129,10 @@ tasks it serves is in the [backend reference](backends.md).
 | Option | What it does |
 |---|---|
 | `id` | Label in reports. Defaults come from the kind (`prompt-api`, `summarizer`, …) or the model (`Qwen3-0.6B-wasm`, `gemma3-1b-it-q4f16_1-webllm`) |
-| `browsers` | Only run in these browser ids, e.g. the Prompt API as `phi-4-mini` only in Edge |
+| `browsers` | Only run in these browser ids, e.g. the Prompt API as `edge-builtin` only in Edge |
 | `generation` | [Generation options](#generation-options) |
 | `reference` | Compare against this backend id in the *Browser vs reference* section of reports |
+| `repeats` | Override `run.repeats` for this backend (e.g. `3` for stochastic built-in models, `1` for slow deterministic references) |
 
 The built-in API helpers (`promptApi`, `summarizer`, `writer`, `rewriter`,
 `translator`, `decisionModel`, `classifier`) also take:
@@ -178,7 +179,7 @@ reference. It returns `[browserSpec, nativeSpec]`; spread it into `backends`:
 
 ```ts
 backends: [
-  // Qwen2.5-0.5B in the page on Wasm, plus the same weights run natively in Node.
+  // Qwen3 0.6B in the page on Wasm, plus the same weights run natively in Node.
   ...withNativeReference(backend.transformers('onnx-community/Qwen3-0.6B-ONNX', { device: 'wasm', dtype: 'q4' })),
 ],
 ```
@@ -210,11 +211,15 @@ constraining output to the task's JSON schema.
 
 ### Thinking
 
-Reasoning models (Qwen3 and others) answer without thinking by default: the
-chat template gets `enable_thinking: false` in Transformers.js and WebLLM, and a
-leading `<think>…</think>` block is stripped from any output. Pass `thinking:
-true` to `backend.transformers()` or `backend.webllm()` to measure them with
-reasoning on.
+Reasoning models (Qwen3 and others) answer without thinking by default.
+Transformers.js passes `enable_thinking: false` to the chat template. WebLLM
+0.2.89 implements `enable_thinking: false` by prepending a literal
+`<think>\n\n</think>\n\n` to the assistant turn, so the WebLLM adapter sends it
+only for `Qwen3` / `Qwen3.5` and `MiniCPM5` models (or when `thinking` is set
+explicitly) to avoid corrupting other models' prompts such as Gemma 4. Leading
+`<think>…</think>` and Gemma 4 `<|channel>thought…<channel|>` blocks are
+stripped from outputs. Pass `thinking: true` to `backend.transformers()` or
+`backend.webllm()` to measure reasoning models with thinking on.
 
 ## Suites
 
@@ -244,8 +249,8 @@ suites: [
 | `license`, `description` | Recorded in the run file |
 
 **Bundled suites** (`web-ai-evals/suites`): `sentiment` (300 examples),
-`summarization` (60), `extraction` (150), `translation` (200) and `triage`
-(60, a decision task), CC0-1.0. `allSuites` holds the first four; add
+`summarization` (100), `extraction` (150), `translation` (200) and `triage`
+(150, a decision task), CC0-1.0. `allSuites` holds the first four; add
 `triage` yourself. Spread a suite to change its limit or scorers
 (`{ ...sentiment, limit: 20 }`). See
 [suites/README.md](../suites/README.md).
@@ -323,7 +328,7 @@ import { decisions } from 'web-ai-evals/scorers';
 `backend.decisionModel()` answers it with `DecisionModel` (in Chrome 158 behind
 the `decisions` preset). Its `backend` option picks `'embedding-gemma-v1'` (the
 default) or `'language-model'` (the options scored by the built-in language
-model; in Chrome 158–159 it needs the `force-cpu` preset). The Prompt API, WebLLM and Transformers.js answer the same questions
+model; in Chrome 158–160 it needs the `force-cpu` preset). The Prompt API, WebLLM and Transformers.js answer the same questions
 as JSON, constrained to the options where the runtime supports it, so one
 dataset compares single-pass decisions with generation. `DecisionModel` also
 serves `classify` tasks, as one choice question over the labels. The bundled
@@ -353,7 +358,7 @@ an existing run without launching a browser, run `web-ai-evals rescore`.
 | `port` | `47831` | Fixed port for the page runtime. A fixed origin keeps in-page model caches valid |
 | `profilesDir` | `~/.cache/web-ai-evals/profiles` | Where the browser profiles live |
 | `outDir` | `./results` | Where run files go, relative to the config |
-| `checkLatest` | `true` | Check each Chrome channel against its latest release (Chrome's public version history API) and record the result |
+| `checkLatest` | `true` | Check each Chrome and Edge channel against its latest release (via their public version APIs) and record the result |
 | `requireLatest` | `false` | Skip a browser that is a major version behind its channel's latest release, so stale numbers never get published (same as `--require-latest`) |
 
 `requireLatest` turns the version check on regardless of `checkLatest`;
@@ -365,6 +370,7 @@ an existing run without launching a browser, run `web-ai-evals rescore`.
 |---|---|
 | `WAE_BUN` | Path to the Bun binary for `runtime: 'bun'` backends (default: `bun` on the `PATH`) |
 | `WAE_CHROMIUM_EXECUTABLE` | Chromium binary for the `chromium` channel |
+| `WAE_CACHE_DIR` | Cache directory for native Transformers.js models (default: `~/.cache/web-ai-evals/transformers`) |
 | `WAE_NO_VERSION_CHECK=1` | Skip the latest-release check |
 | `HTTPS_PROXY` | Passed to the browser as its proxy unless `proxy: false` |
 | `ANTHROPIC_API_KEY`, `OPENAI_API_KEY` | Keys for [`llmJudge`](scorers.md#llmjudge) and the [cloud backends](backends.md#cloud-models) (the variable name is configurable) |

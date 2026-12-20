@@ -49,6 +49,22 @@ function makeWritingAdapter(api: WritingApi): BackendAdapter {
           m.addEventListener('downloadprogress', (e) => ctx.onProgress({ progress: (e as ProgressEvent).loaded }));
         },
       });
+      // measureInputUsage includes the API's built-in prompt template (e.g. ~464 tokens for
+      // Chrome's Summarizer, ~117 for Edge's). Edge's Summarizer omits its template wrapper
+      // for '' (38 vs 118 for 'a'), so fall back to `measure('a') - 1` when a single-character
+      // probe jumps by more than 2 tokens over ''.
+      let overhead: Promise<number> | undefined;
+      const framingOverhead = () =>
+        (overhead ??= (async () => {
+          try {
+            const empty = await (instance.measureInputUsage('') as Promise<number>);
+            const base = Number.isFinite(empty) && empty > 0 ? empty : 0;
+            const one = await (instance.measureInputUsage('a') as Promise<number>).catch(() => NaN);
+            return Number.isFinite(one) && one > base + 2 ? one - 1 : base;
+          } catch {
+            return 0;
+          }
+        })());
       return {
         info: { details: { inputQuota: instance.inputQuota, ...writingOptions(spec, task) } },
         async run(request, rctx) {
@@ -59,7 +75,9 @@ function makeWritingAdapter(api: WritingApi): BackendAdapter {
         },
         async countTokens(text) {
           try {
-            return await instance.measureInputUsage(text);
+            const empty = await framingOverhead();
+            const total = await instance.measureInputUsage(text);
+            return Number.isFinite(total) ? Math.max(0, total - empty) : undefined;
           } catch {
             return undefined;
           }

@@ -31,8 +31,8 @@ it; the report grows as models and browsers are added or re-run (see
 
 | Report | Machine | Backends |
 |---|---|---|
-| [m4-pro](m4-pro/index.html) ([summary](m4-pro/summary.md), [MTP diff](m4-pro/mtp.html), [doctor](m4-pro/doctor.txt), [run file](m4-pro/run.json)) | Apple M4 Pro, 48 GB, Metal GPU, Chrome 159.0.8154.34 / 160.0.8195.20 (triage), Edge Dev 160.0.4416.0, full suites, made with `scripts/run-mac-benchmarks.sh` | Gemini Nano and Gemma 4 (GPU), Gemma 4 + MTP, Summarizer, Translator and Decisions APIs (`language-model` on the `chrome-cpu` browser), Gemma 4 E2B and Qwen3 1.7B on WebLLM, Qwen3 on Transformers.js and natively, Phi-4-mini (Edge) |
-| [linux-cpu](linux-cpu/index.html) ([summary](linux-cpu/summary.md), [run file](linux-cpu/run.json)) | Linux VM, 4-core Xeon, 16 GB, **no GPU**, Chrome 158.0.8127.88 Stable, `force-cpu` preset | Gemini Nano, Summarizer and Translator APIs, Decisions API (`embedding-gemma-v1`, `language-model`) |
+| [m4-pro](m4-pro/index.html) ([summary](m4-pro/summary.md), [MTP diff](m4-pro/mtp.html), [doctor](m4-pro/doctor.txt), [run file](m4-pro/run.json)) | Apple M4 Pro, 48 GB, Metal GPU, Chrome 159.0.8154.34 / 160.0.8195.20 (triage), Edge Dev 160.0.4416.0, full suites, made with `scripts/run-mac-benchmarks.sh` | Gemini Nano and Gemma 4 (GPU), Gemma 4 + MTP, Summarizer, Translator and Decisions APIs (`language-model` on the `chrome-cpu` browser), Gemma 4 E2B and Qwen3 1.7B on WebLLM, Qwen3 on Transformers.js and natively, Edge's Aion-1.1-Instruct |
+| [linux-cpu](linux-cpu/index.html) ([summary](linux-cpu/summary.md), [run file](linux-cpu/run.json)) | Archived 2026-11-30 snapshot: Linux VM, 4-core Xeon, 16 GB, **no GPU**, Chrome 158.0.8127.88 Stable, `force-cpu` preset (60-item summarization/triage; pre-fix inflated `tokens/s` removed, re-rendered with 95% CIs) | Gemini Nano, Summarizer and Translator APIs, Decisions API (`embedding-gemma-v1`, `language-model`) |
 
 The first report (Chrome 154 and 156, 2026-09-29) is in the repository's
 history:

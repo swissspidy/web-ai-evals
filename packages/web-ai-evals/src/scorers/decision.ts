@@ -113,7 +113,7 @@ export function calibrationBins(points: ConfidencePoint[], bins = 10): Calibrati
   return Array.from({ length: bins }, (_, b) => {
     const lo = b / bins;
     const hi = (b + 1) / bins;
-    const inBin = points.filter((x) => x.confidence > lo && x.confidence <= hi + (b === bins - 1 ? 1e-9 : 0));
+    const inBin = points.filter((x) => (b === 0 ? x.confidence >= lo : x.confidence > lo) && x.confidence <= hi + (b === bins - 1 ? 1e-9 : 0));
     if (!inBin.length) return { lo, hi, n: 0 };
     return {
       lo,

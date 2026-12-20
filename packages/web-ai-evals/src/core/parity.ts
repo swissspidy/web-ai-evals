@@ -1,4 +1,5 @@
-import type { CellResult, ExampleResult } from './types.js';
+import { exampleScoreMeans, pairedDiffCI } from './stats.js';
+import type { CellResult, ConfidenceInterval, ExampleResult } from './types.js';
 
 /**
  * Parity: how far a browser run of a model is from a reference run of the same
@@ -19,6 +20,10 @@ export interface ParityResult {
   referenceScore?: number;
   /** score - referenceScore. */
   delta?: number;
+  /** Paired 95% bootstrap confidence interval of `delta` across shared examples. */
+  deltaCi?: ConfidenceInterval;
+  /** True when `deltaCi` excludes 0 (and at least 6 shared examples were compared). */
+  significant?: boolean;
   /** Examples that succeeded on both sides (first repeat). */
   compared: number;
   /** Examples both cells attempted; `score` and `referenceScore` are means over these. */
@@ -73,20 +78,25 @@ export function computeParity(cells: CellResult[], options: ParityOptions = {}):
     let diffSum = 0;
     let diffN = 0;
     let failedOnlyHere = 0;
-    // Scores are compared over the examples both cells attempted, so runs with different
-    // limits (same dataset file, different example sets) still compare like with like.
-    // As in summaries, a failed example scores 0.
+    // Scores are compared over the examples both cells attempted (averaged across repeats
+    // per example), so runs with different limits or repeat counts still compare like with
+    // like. As in summaries, a failed example scores 0.
+    const mineMeans = exampleScoreMeans(cell.results, metric);
+    const theirsMeans = exampleScoreMeans(ref.results, metric);
+    const paired = pairedDiffCI(theirsMeans, mineMeans);
+    if (!paired) continue;
     let mineSum = 0;
     let theirsSum = 0;
     let shared = 0;
     let okHere = 0;
-    for (const [id, r] of theirs) {
-      const m = mine.get(id);
-      if (!m || m.status === 'unavailable' || r.status === 'unavailable') continue;
+    const okIds = new Set(cell.results.filter((r) => r.status === 'ok').map((r) => r.exampleId));
+    for (const [id, rv] of theirsMeans) {
+      const mv = mineMeans.get(id);
+      if (mv === undefined) continue;
       shared++;
-      if (m.status === 'ok') okHere++;
-      mineSum += m.scores[metric] ?? 0;
-      theirsSum += r.scores[metric] ?? 0;
+      if (okIds.has(id)) okHere++;
+      mineSum += mv;
+      theirsSum += rv;
     }
     if (!shared) continue;
     for (const [id, r] of theirs) {
@@ -116,6 +126,8 @@ export function computeParity(cells: CellResult[], options: ParityOptions = {}):
       score,
       referenceScore,
       delta,
+      ...(paired.ci ? { deltaCi: paired.ci } : {}),
+      ...(paired.significant !== undefined ? { significant: paired.significant } : {}),
       compared,
       shared,
       agreement: compared ? same / compared : undefined,

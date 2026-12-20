@@ -1,7 +1,37 @@
-import { computeParity, type CellResult, type DecisionQuestion, type Example, type ParityResult, type RunFile } from '../core/index.js';
+import {
+  computeParity,
+  exampleScoreMeans,
+  pairedDiffCI,
+  type CellResult,
+  type ConfidenceInterval,
+  type DecisionQuestion,
+  type Example,
+  type PairedDiff,
+  type ParityResult,
+  type RunFile,
+} from '../core/index.js';
 import { aggregateDecisions, calibrationBins, decisionConfidences, type CalibrationBin } from '../scorers/decision.js';
 import { comparedOutputs, type RunDiff } from './diff.js';
-import { cellStatus, cellTokensPerSecond, esc, ms, modelLabel, num, pct, score, signed } from './format.js';
+import {
+  cellCostUsd,
+  cellLatencyDist,
+  cellRepeatStats,
+  cellScoreCI,
+  cellStatus,
+  cellTokensPerSecond,
+  cellTokensPerSecondDist,
+  cellTtftDist,
+  esc,
+  fmtCi,
+  fmtDeltaCi,
+  fmtUsd,
+  modelLabel,
+  ms,
+  num,
+  pct,
+  score,
+  signed,
+} from './format.js';
 
 export interface ReportOptions {
   title?: string;
@@ -73,6 +103,9 @@ td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; white-space:
 .status::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; background: var(--muted); }
 .status.good::before { background: var(--good); } .status.warning::before { background: var(--warning); } .status.critical::before { background: var(--critical); }
 .why { color: var(--muted); font-size: 12px; display: block; max-width: 40ch; }
+.ci { color: var(--muted); font-size: 11px; display: block; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.chart .whisker { stroke-width: 1.5; stroke-opacity: 0.55; stroke-linecap: round; pointer-events: none; }
+.scroll:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; border-radius: 4px; }
 details > summary { cursor: pointer; color: var(--ink-2); margin: 8px 0; }
 .out { max-width: 36ch; white-space: pre-wrap; word-break: break-word; }
 details.out summary { cursor: pointer; list-style: none; }
@@ -253,13 +286,17 @@ function scoreDomain(values: number[]): { lo: number; hi: number; step: number; 
 }
 
 function latencyOf(cell: CellResult): number | undefined {
-  return cell.summary.warm?.totalMs?.p50 ?? cell.summary.totalMs?.p50;
+  return cellLatencyDist(cell)?.p50;
+}
+
+function fmtMsCi(ci: ConfidenceInterval | undefined): string | undefined {
+  return ci ? `95% CI ${ms(ci.low)}–${ms(ci.high)} (n=${ci.n})` : undefined;
 }
 
 function scatter(cells: CellResult[], colors: Map<string, Series>, primary: string): string {
   const pts = cells
-    .map((c) => ({ c, x: latencyOf(c), y: c.summary.scores[primary] }))
-    .filter((p): p is { c: CellResult; x: number; y: number } => p.x !== undefined && p.x > 0 && p.y !== undefined)
+    .map((c) => ({ c, x: latencyOf(c), y: c.summary.scores[primary], ci: cellScoreCI(c, primary) }))
+    .filter((p): p is { c: CellResult; x: number; y: number; ci: ConfidenceInterval | undefined } => p.x !== undefined && p.x > 0 && p.y !== undefined)
     // Numbered by rank: 1 is the best score (the faster one on a tie).
     .sort((a, b) => b.y - a.y || a.x - b.x);
   if (!pts.length) return '<p class="meta">No backend produced results for this dataset, so there is nothing to plot.</p>';
@@ -268,10 +305,10 @@ function scatter(cells: CellResult[], colors: Map<string, Series>, primary: stri
   let lo = Math.floor(Math.log10(Math.min(...xs)));
   let hi = Math.ceil(Math.log10(Math.max(...xs)));
   if (hi === lo) hi = lo + 1;
-  const dom = scoreDomain(pts.map((p) => p.y));
+  const dom = scoreDomain(pts.flatMap((p) => (p.ci ? [p.y, p.ci.low, p.ci.high] : [p.y])));
   const X = (v: number) => L + ((Math.log10(v) - lo) / (hi - lo)) * (W - L - R);
   const Y = (v: number) => T + (1 - (v - dom.lo) / (dom.hi - dom.lo || 1)) * (H - T - B);
-  let svg = `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Quality (${esc(primary)}) against median latency per backend">`;
+  let svg = `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Quality (${esc(primary)}) with 95% confidence intervals against median latency per backend">`;
   for (let v = dom.lo; v <= dom.hi + 1e-9; v += dom.step) {
     svg += `<line class="gridline" x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}"/><text x="${L - 8}" y="${Y(v) + 4}" text-anchor="end">${v.toFixed(dom.decimals)}</text>`;
   }
@@ -287,18 +324,28 @@ function scatter(cells: CellResult[], colors: Map<string, Series>, primary: stri
   svg += `<text x="${(L + W - R) / 2}" y="${H - 6}" text-anchor="middle">median latency per example (warm, log scale) →</text>`;
   svg += `<text x="14" y="${(T + H - B) / 2}" text-anchor="middle" transform="rotate(-90 14 ${(T + H - B) / 2})">${esc(primary)} ↑</text>`;
 
-  // Worst first, so the best (lowest numbers) are drawn on top where markers overlap.
+  // Draw 95% CI whiskers behind all markers; markers worst first so the best sit on top.
+  const whiskers: string[] = [];
   const items: string[] = [];
   pts.forEach((p, i) => {
     const s = colors.get(p.c.key)!;
     const n = i + 1;
     const x = X(p.x), y = Y(p.y);
+    if (p.ci && p.ci.high > p.ci.low) {
+      const yLo = Y(p.ci.low), yHi = Y(p.ci.high);
+      whiskers.push(
+        `<line class="whisker" stroke="var(--s${s.color})" x1="${x.toFixed(1)}" x2="${x.toFixed(1)}" y1="${yHi.toFixed(1)}" y2="${yLo.toFixed(1)}"/>` +
+          `<line class="whisker" stroke="var(--s${s.color})" x1="${(x - 3.5).toFixed(1)}" x2="${(x + 3.5).toFixed(1)}" y1="${yHi.toFixed(1)}" y2="${yHi.toFixed(1)}"/>` +
+          `<line class="whisker" stroke="var(--s${s.color})" x1="${(x - 3.5).toFixed(1)}" x2="${(x + 3.5).toFixed(1)}" y1="${yLo.toFixed(1)}" y2="${yLo.toFixed(1)}"/>`,
+      );
+    }
+    const latCi = fmtMsCi(cellLatencyDist(p.c)?.p50Ci);
     const tip = [
-      `${n}. ${primary} ${score(p.y)}`,
+      `${n}. ${primary} ${score(p.y)}${p.ci ? ` (95% CI ${fmtCi(p.ci)})` : ''}`,
       s.label,
       modelLabel(p.c),
-      `median latency ${ms(p.x)}`,
-      `TTFT p50 ${ms(p.c.summary.ttftMs?.p50)}`,
+      `median latency ${ms(p.x)}${latCi ? ` · ${latCi}` : ''}`,
+      `TTFT p50 ${ms(cellTtftDist(p.c)?.p50)}`,
       `tokens/s p50 ${num(cellTokensPerSecond(p.c))}`,
       `${p.c.summary.ok}/${p.c.summary.total} ok`,
     ];
@@ -311,51 +358,123 @@ function scatter(cells: CellResult[], colors: Map<string, Series>, primary: stri
         `<circle class="hit" cx="${x}" cy="${y}" r="14" tabindex="0" data-tip="${esc(JSON.stringify(tip))}"/>`,
     );
   });
-  svg += items.join('') + '</svg>';
+  svg += whiskers.join('') + items.join('') + '</svg>';
   const list = `<ol class="ranked">${pts
     .map((p, i) => {
       const s = colors.get(p.c.key)!;
       return `<li><span class="n${s.family === 'cloud' ? ' diamond' : ''}" style="background:var(--s${s.color});color:var(--on-s${s.color})">${i + 1}</span>${esc(s.label)}<span class="v">${score(p.y)} · ${esc(ms(p.x))}</span></li>`;
     })
     .join('')}</ol>`;
-  const zoomed = dom.lo > 0 || dom.hi < 1 ? `<p class="meta">The ${esc(primary)} axis is zoomed to ${dom.lo.toFixed(dom.decimals)}–${dom.hi.toFixed(dom.decimals)} so close scores stay apart.</p>` : '';
+  const hasCi = pts.some((p) => p.ci && p.ci.high > p.ci.low);
+  const notes = [
+    dom.lo > 0 || dom.hi < 1 ? `The ${esc(primary)} axis is zoomed to ${dom.lo.toFixed(dom.decimals)}–${dom.hi.toFixed(dom.decimals)} so close scores stay apart.` : '',
+    hasCi ? 'Vertical bars show 95% confidence intervals across examples (overlapping bars do not replace the paired test in the table below).' : '',
+  ].filter(Boolean);
+  const zoomed = notes.length ? `<p class="meta">${notes.join(' ')}</p>` : '';
   return familyLegend(pts.map((p) => colors.get(p.c.key)!)) + svg + list + zoomed;
 }
 
-function summaryTable(cells: CellResult[], colors: Map<string, Series>, parity: ParityResult[] = []): string {
+/**
+ * Paired difference of each cell against the highest-scoring cell on the same dataset contents.
+ * When both local and cloud cells are present, compares against the best local (non-cloud) cell
+ * so on-device ties stay visible and cloud rows show how much quality they add over local.
+ */
+function compareToBest(cells: CellResult[], primary: string): { best?: CellResult; localOnly: boolean; diffs: Map<string, PairedDiff> } {
+  const diffs = new Map<string, PairedDiff>();
+  const ok = cells.filter((c) => c.load.status === 'ok' && c.summary.ok > 0 && c.summary.scores[primary] !== undefined);
+  if (ok.length < 2) return { localOnly: false, diffs };
+  const local = ok.filter((c) => familyOf(c) !== 'cloud');
+  const localOnly = local.length > 0 && local.length < ok.length;
+  const pool = localOnly ? local : ok;
+  const best = [...pool].sort((a, b) => b.summary.scores[primary] - a.summary.scores[primary] || (latencyOf(a) ?? Infinity) - (latencyOf(b) ?? Infinity))[0];
+  const bestMeans = exampleScoreMeans(best.results, primary);
+  if (bestMeans.size < 6) return { localOnly, diffs };
+  for (const c of ok) {
+    if (c === best || c.dataset.sha256 !== best.dataset.sha256) continue;
+    const d = pairedDiffCI(bestMeans, exampleScoreMeans(c.results, primary));
+    if (d && d.n >= 6) diffs.set(c.key, d);
+  }
+  return diffs.size ? { best, localOnly, diffs } : { localOnly, diffs };
+}
+
+function vsBestCell(c: CellResult, best: CellResult | undefined, localOnly: boolean, d: PairedDiff | undefined): string {
+  if (c === best) return `<strong>${localOnly ? 'best local' : 'best'}</strong>`;
+  if (!d) return '—';
+  const tag = d.significant ? '' : ' · tie';
+  const ci = d.ci ? `<span class="ci" title="paired 95% bootstrap CI vs ${esc(best?.backend.id ?? 'best')} (n=${d.n})">${esc(fmtDeltaCi(d.ci))}${tag}</span>` : '';
+  return `${signed(d.delta)}${ci}`;
+}
+
+function summaryTable(cells: CellResult[], colors: Map<string, Series>, parity: ParityResult[] = [], datasetId = ''): string {
   const byKey = new Map(parity.map((p) => [p.key, p]));
   const scorers = [...new Set(cells.flatMap((c) => c.scorers))];
+  const primary = cells[0]?.scorers[0];
+  const { best, localOnly, diffs: vsBest } = primary ? compareToBest(cells, primary) : { best: undefined, localOnly: false, diffs: new Map<string, PairedDiff>() };
+  const hasRepeats = cells.some((c) => (cellRepeatStats(c)?.repeats ?? 1) > 1);
+  const hasCost = cells.some((c) => cellCostUsd(c) !== undefined);
   const aggregates = [...new Set(cells.flatMap((c) => Object.keys(c.summary.aggregates)))].filter((k) => !k.includes('.f1:'));
   const head = [
     '<th>Backend</th><th>Model</th><th>Browser</th><th>Status</th>',
     ...scorers.map((s) => `<th class="n">${esc(s)}</th>`),
+    ...(best
+      ? [
+          `<th class="n" title="paired difference on ${esc(primary)} vs the top-scoring ${localOnly ? 'local (non-cloud) ' : ''}cell, with 95% bootstrap CI">${localOnly ? 'vs best local' : 'vs best'}</th>`,
+        ]
+      : []),
+    ...(hasRepeats ? ['<th class="n" title="passes per example, SD of per-repeat primary score, and share of identical outputs">Repeats</th>'] : []),
     ...aggregates.map((a) => `<th class="n">${esc(a)}</th>`),
     ...(parity.length ? ['<th class="n" title="primary metric minus the native reference run of the same model">vs reference</th>'] : []),
     '<th class="n">TTFT p50</th><th class="n">Latency p50</th><th class="n">Latency p95</th><th class="n">Tokens/s p50</th><th class="n">Load</th>',
+    ...(hasCost ? ['<th class="n" title="total estimated API cost in USD from configured token prices">Cost</th>'] : []),
   ].join('');
   const rows = cells.map((c) => {
     const s = colors.get(c.key)!;
     const st = cellStatus(c);
     const why = c.load.status !== 'ok' && c.load.error ? `<span class="why">${esc(c.load.error)}</span>` : '';
     const load = c.load.loadMs !== undefined ? `${ms(c.load.loadMs)}${c.load.downloaded ? ' (download)' : ''}` : '—';
-    const tps = cellTokensPerSecond(c);
-    const tpsSource = tps !== undefined ? c.results.find((r) => r.timings.tokenCountSource)?.timings.tokenCountSource : undefined;
+    const ttft = cellTtftDist(c);
+    const lat = cellLatencyDist(c);
+    const tpsDist = cellTokensPerSecondDist(c);
+    const tps = tpsDist?.p50;
+    const tpsBasis =
+      tps !== undefined
+        ? (c.results.find((r) => r.timings.tokensPerSecond !== undefined)?.timings.tokensPerSecondBasis ??
+          c.results.find((r) => r.timings.tokenCountSource)?.timings.tokenCountSource)
+        : undefined;
+    const tpsTitle = tpsDist
+      ? `basis: ${tpsBasis ?? 'n/a'}, n=${tpsDist.n}${tpsDist.p50Ci ? `, 95% CI ${num(tpsDist.p50Ci.low)}–${num(tpsDist.p50Ci.high)}` : ''}`
+      : 'n/a';
+    const rs = cellRepeatStats(c);
+    const repHtml = hasRepeats
+      ? `<td class="n">${rs ? `${rs.repeats}×<span class="ci">${[rs.scoreSd[primary] !== undefined ? `SD ${score(rs.scoreSd[primary])}` : '', rs.outputAgreement !== undefined ? `${pct(rs.outputAgreement)} same` : ''].filter(Boolean).join(' · ')}</span>` : '1×'}</td>`
+      : '';
     return `<tr>
-<td><span class="key" style="background:var(--s${s.color})"></span>${esc(c.backend.id)}</td>
+<td><span class="key${s.family === 'cloud' ? ' diamond' : ''}" style="background:var(--s${s.color})"></span>${esc(c.backend.id)}</td>
 <td>${esc(modelLabel(c))}${c.environment.backend.modelVersion ? `<span class="why">version ${esc(c.environment.backend.modelVersion)}</span>` : ''}</td>
 <td>${esc(c.environment.browser.id)} ${esc(c.environment.browser.version)}</td>
 <td><span class="status ${st.kind}">${esc(st.label)}</span>${why}</td>
-${scorers.map((k) => `<td class="n">${score(c.summary.scores[k])}</td>`).join('')}
+${scorers
+  .map((k) => {
+    const ci = cellScoreCI(c, k);
+    const digits = k === 'words' ? 1 : 3;
+    const val = k === 'words' ? num(c.summary.scores[k], 1) : score(c.summary.scores[k]);
+    const ciHtml = ci ? `<span class="ci" title="95% CI (${esc(ci.method)}, n=${ci.n})">${esc(fmtCi(ci, digits))}</span>` : '';
+    return `<td class="n">${val}${ciHtml}</td>`;
+  })
+  .join('')}
+${best ? `<td class="n">${vsBestCell(c, best, localOnly, vsBest.get(c.key))}</td>` : ''}
+${repHtml}
 ${aggregates.map((k) => `<td class="n">${score(c.summary.aggregates[k])}</td>`).join('')}
 ${parity.length ? `<td class="n">${parityCell(byKey.get(c.key))}</td>` : ''}
-<td class="n">${ms(c.summary.ttftMs?.p50)}</td>
-<td class="n">${ms(latencyOf(c))}</td>
-<td class="n">${ms(c.summary.totalMs?.p95)}</td>
-<td class="n" title="token counts: ${esc(tpsSource ?? 'n/a')}">${num(tps)}</td>
+<td class="n"${ttft?.p50Ci ? ` title="${esc(fmtMsCi(ttft.p50Ci))}"` : ''}>${ms(ttft?.p50)}</td>
+<td class="n"${lat?.p50Ci ? ` title="${esc(fmtMsCi(lat.p50Ci))}"` : ''}>${ms(lat?.p50)}</td>
+<td class="n">${ms(lat?.p95)}</td>
+<td class="n" title="${esc(tpsTitle)}">${num(tps)}${tps !== undefined && tpsBasis === 'chunks' ? '<span class="ci">chunks/s</span>' : ''}</td>
 <td class="n">${load}</td>
+${hasCost ? (() => { const cost = cellCostUsd(c); return `<td class="n"${cost ? ` title="${esc(`${fmtUsd(cost.perResult)}/result (n=${cost.n})`)}"` : ''}>${esc(fmtUsd(cost?.total))}</td>`; })() : ''}
 </tr>`;
   });
-  return `<div class="scroll"><table><thead><tr>${head}</tr></thead><tbody>${rows.join('')}</tbody></table></div>`;
+  return `<div class="scroll" tabindex="0" role="region" aria-label="${esc(datasetId ? `${datasetId} summary` : 'Summary')}"><table><thead><tr>${head}</tr></thead><tbody>${rows.join('')}</tbody></table></div>`;
 }
 
 function parityCell(p: ParityResult | undefined): string {
@@ -391,7 +510,7 @@ function parityChart(parity: ParityResult[], colors: Map<string, Series>): strin
     const tip = [
       `${metric} ${score(p.score)} vs ${score(p.referenceScore)}`,
       label,
-      `Δ ${p.delta === undefined ? '—' : signed(p.delta)}${p.flagged ? ' (flagged)' : ''}`,
+      `Δ ${p.delta === undefined ? '—' : signed(p.delta)}${p.deltaCi ? ` (95% CI ${fmtDeltaCi(p.deltaCi)})` : ''}${p.flagged ? ' (flagged)' : ''}`,
       p.compared ? `same output ${pct(p.agreement)} of ${p.compared} compared` : 'no example succeeded in both runs',
       `mean |Δ| per example ${score(p.meanAbsDiff)}`,
       `failed only here ${p.failedOnlyHere}`,
@@ -424,6 +543,7 @@ function parityTable(parity: ParityResult[], colors: Map<string, Series>): strin
 <td class="n">${score(p.score)}</td>
 <td class="n">${score(p.referenceScore)}</td>
 <td class="n ${p.flagged ? 'flag' : ''}">${p.delta === undefined ? '—' : signed(p.delta)}</td>
+<td class="n">${esc(fmtDeltaCi(p.deltaCi))}</td>
 <td class="n">${pct(p.agreement)}</td>
 <td class="n">${score(p.meanAbsDiff)}</td>
 <td class="n ${p.failedOnlyHere ? 'flag' : ''}">${p.failedOnlyHere}</td>
@@ -432,7 +552,7 @@ function parityTable(parity: ParityResult[], colors: Map<string, Series>): strin
   });
   return `<div class="card"><h3>Browser vs reference</h3>
 ${parityChart(parity, colors)}
-<div class="scroll"><table><thead><tr><th>Run</th><th>Reference</th><th class="n">${esc(parity[0].metric)}</th><th class="n">Reference</th><th class="n">Δ</th><th class="n">Same output</th><th class="n">Mean |Δ| per example</th><th class="n">Failed only here</th><th class="n">Compared</th></tr></thead><tbody>${rows.join('')}</tbody></table></div>
+<div class="scroll" tabindex="0" role="region" aria-label="Browser vs reference"><table><thead><tr><th>Run</th><th>Reference</th><th class="n">${esc(parity[0].metric)}</th><th class="n">Reference</th><th class="n">Δ</th><th class="n">95% CI (Δ)</th><th class="n">Same output</th><th class="n">Mean |Δ| per example</th><th class="n">Failed only here</th><th class="n">Compared</th></tr></thead><tbody>${rows.join('')}</tbody></table></div>
 <p class="meta">The same model run somewhere else, usually natively with the same weights and dtype. A gap here is caused by the browser build (kernels, precision, tokenizer, chat template), not by the model. Flagged: |Δ| ≥ 0.05, or examples that only fail in the browser.</p></div>`;
 }
 
@@ -551,7 +671,7 @@ function examplesTable(cells: CellResult[], colors: Map<string, Series>, primary
       .join('');
     return `<tr><td><code>${esc(id)}</code></td>${cellsHtml}</tr>`;
   });
-  return `<details><summary>Outputs for ${shown.length} of ${ids.length} examples</summary><div class="scroll"><table><thead><tr>${head}</tr></thead><tbody>${rows.join('')}</tbody></table></div></details>`;
+  return `<details><summary>Outputs for ${shown.length} of ${ids.length} examples</summary><div class="scroll" tabindex="0" role="region" aria-label="Example outputs"><table><thead><tr>${head}</tr></thead><tbody>${rows.join('')}</tbody></table></div></details>`;
 }
 
 function environmentTable(cells: CellResult[]): string {
@@ -569,7 +689,7 @@ function environmentTable(cells: CellResult[]): string {
 <td><details><summary>${e.flags.length} args</summary><code>${esc(e.flags.join(' '))}</code></details></td>
 </tr>`;
   });
-  return `<div class="scroll"><table><thead><tr><th>Cell</th><th>Browser</th><th>OS</th><th>CPU</th><th>GPU (WebGPU adapter)</th><th>Backend</th><th>Flags</th></tr></thead><tbody>${rows.join('')}</tbody></table></div>`;
+  return `<div class="scroll" tabindex="0" role="region" aria-label="Environment"><table><thead><tr><th>Cell</th><th>Browser</th><th>OS</th><th>CPU</th><th>GPU (WebGPU adapter)</th><th>Backend</th><th>Flags</th></tr></thead><tbody>${rows.join('')}</tbody></table></div>`;
 }
 
 /** Render one or more runs (e.g. from different machines) as one self-contained HTML report. */
@@ -600,8 +720,8 @@ export function renderReport(runs: RunFile[], options: ReportOptions = {}): stri
     body += `<h2>${esc(id)}</h2>
 <p class="meta">task <code>${esc(dc[0].task.type)}</code> · ${d.examples} examples · primary metric <code>${esc(primary)}</code>${d.license ? ` · data license ${esc(d.license)}` : ''} · sha256 ${esc(d.sha256.slice(0, 12))}</p>
 <div class="card">${scatter(dc, colors, primary)}</div>
-<div class="card">${summaryTable(dc, colors, parity.filter((p) => p.dataset === id))}
-<p class="meta">Scores are means over all examples; errors and timeouts count as 0. Latency is the median wall time per example after the first (warm). TTFT is the time to the first streamed text. Tokens/s is decode throughput after the first token; hover the column for how tokens were counted.</p></div>
+<div class="card">${summaryTable(dc, colors, parity.filter((p) => p.dataset === id), id)}
+<p class="meta">Scores are means over all attempted examples; errors and timeouts count as 0. Ranges under scores are 95% confidence intervals clustered by example (Wilson for binary 0/1 scores, 2,000-resample bootstrap otherwise; repeats are averaged per example first). <em>vs best</em> (or <em>vs best local</em> when a cloud API is included) is the paired difference against the top-scoring (non-cloud) cell with a 95% paired bootstrap CI (<em>tie</em> when the interval includes 0). TTFT, latency and tokens/s are over warm examples (hover for 95% median CIs and token-count basis).</p></div>
 ${calibrationChart(calibrations(dc, options.examples), colors)}
 ${parityTable(parity.filter((p) => p.dataset === id), colors)}
 ${examplesTable(dc, colors, primary, options.maxExamples ?? 60)}`;
@@ -626,9 +746,16 @@ export function renderDiff(diff: RunDiff, options: { title?: string } = {}): str
         .map((e) => `<tr><td>${esc(e.field)}</td><td><code>${esc(JSON.stringify(e.before))}</code></td><td><code>${esc(JSON.stringify(e.after))}</code></td></tr>`)
         .join('')}</tbody></table></div>`;
     }
-    body += `<h3>Metrics</h3><div class="scroll"><table><thead><tr><th>Metric</th><th class="n">Before</th><th class="n">After</th><th class="n">Change</th></tr></thead><tbody>
-${c.scores.map((s) => `<tr><td>${esc(s.metric)}</td><td class="n">${score(s.before)}</td><td class="n">${score(s.after)}</td><td class="n ${s.flagged ? (s.delta < 0 ? 'flag' : 'up') : ''}">${signed(s.delta)}</td></tr>`).join('')}
-${c.latency.map((l) => `<tr><td>${esc(l.metric)}</td><td class="n">${l.metric.startsWith('tokens') ? num(l.before) : ms(l.before)}</td><td class="n">${l.metric.startsWith('tokens') ? num(l.after) : ms(l.after)}</td><td class="n ${l.flagged ? 'flag' : ''}">${l.ratio ? `×${l.ratio.toFixed(2)}` : '—'}</td></tr>`).join('')}
+    body += `<h3>Metrics</h3><div class="scroll" tabindex="0" role="region" aria-label="${esc(c.key)} metrics"><table><thead><tr><th>Metric</th><th class="n">Before</th><th class="n">After</th><th class="n">Change</th><th class="n">95% CI (Δ)</th></tr></thead><tbody>
+${c.scores
+  .map((s) => {
+    const lowerBetter = /\.(mae|brier|ece|invalidLabelRate)$/.test(s.metric);
+    const bounded = s.before >= 0 && s.before <= 1 && s.after >= 0 && s.after <= 1;
+    const cls = !s.flagged ? '' : !bounded && !lowerBetter ? 'flag' : (lowerBetter ? s.delta < 0 : s.delta > 0) ? 'up' : 'flag';
+    return `<tr><td>${esc(s.metric)}</td><td class="n">${score(s.before)}</td><td class="n">${score(s.after)}</td><td class="n ${cls}">${signed(s.delta)}</td><td class="n">${s.ci ? `${esc(fmtDeltaCi(s.ci))}${s.significant === true ? '<span class="ci">excludes 0</span>' : s.significant === false ? '<span class="ci">includes 0</span>' : ''}` : '—'}</td></tr>`;
+  })
+  .join('')}
+${c.latency.map((l) => `<tr><td>${esc(l.metric)}</td><td class="n">${l.metric.startsWith('tokens') ? num(l.before) : ms(l.before)}</td><td class="n">${l.metric.startsWith('tokens') ? num(l.after) : ms(l.after)}</td><td class="n ${l.flagged ? 'flag' : ''}">${l.ratio ? `×${l.ratio.toFixed(2)}` : '—'}</td><td class="n">—</td></tr>`).join('')}
 </tbody></table></div>`;
     if (c.changedOutputs.length) {
       const compared = comparedOutputs(c);

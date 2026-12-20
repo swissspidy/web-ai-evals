@@ -33,10 +33,17 @@ fatal here. `packages/web-ai-evals/src/runner/browsers.ts` removes them with
 | `--disable-background-networking` | The model manifest isn't fetched. |
 | `--disable-field-trial-config` | Removed so the browser behaves like a user's install. |
 | `--disable-extensions` | Blocks extension polyfills, such as WebAI Studio's `Classifier`. |
+| `--optimization-guide-performance-class=8` | Added in Playwright 1.66 ([microsoft/playwright#43992](https://github.com/microsoft/playwright/issues/43992)) to skip the on-device model benchmark. Forces `kGpuBlocked` (8), writes it into `Local State` with `performance_class_gpu_id: "0:0:"` and the current browser version, and silently pushes Chrome onto the CPU model (`nano_v3_cpu_component`) while blocking GPU-only models like Gemma 4. |
 
 Chrome uses the last occurrence of a switch. The runner's own
 `--disable-features=` and `--enable-features=` are appended after Playwright's
-defaults, so they win.
+defaults, so they win. If a profile was already launched once with
+`--optimization-guide-performance-class=8` (leaving `performance_class: 8` and
+`performance_class_gpu_id: "0:0:"` in `Local State`), `launchBrowser` enables
+`OnDeviceModelFetchPerformanceClassEveryStartup` on the next launch so the
+browser re-runs its own hardware check instead of reusing the cached override.
+Both `doctor` and `run` also warn if a browser with a real GPU (and no
+`force-cpu` preset) resolves to a CPU model component or `performance_class` 8.
 
 ## User activation
 
@@ -53,14 +60,26 @@ the profile:
 
 - `OptGuideOnDeviceModel/<component version>/manifest.json`: the
   `BaseModelSpec` field holds the base model name and version, for example
-  `v3Nano` and `2025.08.14.1358`.
+  `v3Nano` and `2025.06.30.1229` (GPU) or `2025.08.14.1358` (CPU). When
+  `Local State`'s asset ledger requests a specific Nano version that is present
+  on disk, that version is picked over newer leftover folders.
+- `OptGuideManifestModel/<asset hash>/<version>/manifest.json`: Chrome models
+  installed by the manifest broker, such as Gemma 4.
+- `EdgeLLMOnDeviceModel/<asset hash>/<version>/manifest.json` (plus
+  `EdgeLLMRuntime/<version>/` and `EdgeOptimizationGuideModelsManifest/<version>/`):
+  Microsoft Edge's built-in model, for example `Aion-1.1-Instruct` `2026.10.2.1`.
 - `Local State` → `optimization_guide.on_device`: the performance class, VRAM
   and the requested asset, for example
   `nano_v3_cpu_component 2025.8.21.1028`.
-- `TranslateKit/<version>/` (and `TranslateKit<Pair>/<version>/` language packs)
-  for the Translator API, which does not run on Gemini Nano.
+- `TranslateKit/lib/<version>/` and `TranslateKit/models/<pair>/<version>/`
+  (plus the older `TranslateKit/<version>/` and `TranslateKit<Pair>/<version>/`
+  layout) for Chrome's Translator API, and
+  `EdgeTranslateKitLanguagePack/<pack>/<version>/` for Edge's (multilingual NMT
+  packs, e.g. `en-af` covers Germanic languages including German). Neither runs
+  on the foundational LLM.
 - For the Decisions API, the `language-model` backend tracks the foundational
   on-device language model above, while embedding backends track
+  `AIEmbeddings/<version>/` (EmbeddingGemma 300M),
   `OptimizationGuideModelsManifest` and any embedding/decision assets in the
   manifest ledger.
 
@@ -208,7 +227,7 @@ WebLLM 0.2.85 can't load its own prebuilt `gemma3-1b-it-q4f16_1-MLC`. The
 model record sets `context_window_size: 4096`, the model's
 `mlc-chat-config.json` sets `sliding_window_size: 512`, and WebLLM refuses a
 config where both are positive (`WindowSizeConfigurationError`, seen on an
-Apple M4 Pro with Chrome 156). The showcase config passes
+Apple M4 Pro with Chrome 156). The showcase config passed
 `options: { chatOpts: { sliding_window_size: -1 } }`; the WebLLM adapter hands
 `chatOpts` to `CreateMLCEngine`, which applies it after the model record.
 Prompts in these suites are well under 1,000 tokens.
@@ -245,17 +264,19 @@ article weren't in the prompt. So the fault is in WebLLM 0.2.85's Gemma 3
 build (its model library or converted weights), not in this project's setup
 or in WebLLM as a whole. The report shows the scores with that caveat.
 
-To reproduce, `WAE_WEBLLM_DIAG=1` adds the Gemma 2 control and records the
-first eight tokens of each answer with their top-5 alternatives
-(`extra.logprobs`, next to `extra.finishReason`). WebLLM computes logprobs
-after temperature, so they are one-hot at temperature 0; diagnostics decode at
-temperature 1 with `top_p` at WebLLM's 1e-5 minimum, which still picks the
-most likely token (the Gemma 3 answers come out identical).
-
-```sh
-WAE_WEBLLM_DIAG=1 pnpm wae run --config showcase.config.ts --browsers chrome \
-  --backends gemma3-1b-webllm,gemma2-2b-webllm --suites summarization
-```
+Upstream fixed Gemma 3's sliding-window/global-attention handling in
+[WebLLM 0.2.87](https://github.com/mlc-ai/web-llm/pull/878) (closing
+[mlc-ai/web-llm#873](https://github.com/mlc-ai/web-llm/issues/873)), and
+WebLLM 0.2.89 sets `sliding_window_size: -1` in its prebuilt record. Re-tested
+on 2026-12-20 with WebLLM 0.2.89 on Chrome 160.0.8195.45 (Apple M4 Pro, no
+`chatOpts` override) across the same 60 summaries (`sum01`–`sum60`): **60/60
+succeeded with 0 empty answers**, ROUGE-L **0.292** (95% CI 0.275–0.310, up from
+0.051; 39.8 words, 72 ms TTFT p50, 70.9 tokens/s), in line with the earlier
+Transformers.js WebGPU run (0.304). `gemma3-1b-it-q4f16_1-MLC` and the
+temporary `WAE_WEBLLM_DIAG` flag were removed from `showcase.config.ts`; to
+inspect first-token logprobs on any WebLLM backend, pass
+`options: { logprobs: 5 }` (with `temperature: 1` and `topP: 1e-5`, since
+WebLLM computes logprobs after temperature).
 
 ## Networks with TLS-intercepting proxies
 

@@ -52,7 +52,7 @@ an HTML report next to it.
 | `--resume <run.json>` | Add to an existing run: keep its cells (except those the browser died under) and run the ones it is missing into the same file: an interrupted run's rest, or browsers, backends and suites added to the config since |
 | `--retry` | With `--resume`: also run the selected cells that failed (the model did not load, or no example ran) or no longer match the config again, replacing them in place |
 | `--rerun` | With `--resume`: run all selected cells again, replacing them in place |
-| `--require-latest` | Skip any Chrome channel that is a major version behind its latest release and exit 3, so stale numbers are never published (same as `run.requireLatest`) |
+| `--require-latest` | Skip any Chrome or Edge channel that is a major version behind its latest release and exit 3, so stale numbers are never published (same as `run.requireLatest`) |
 
 In GitHub Actions, a Markdown summary is appended to the job summary.
 
@@ -73,7 +73,7 @@ web-ai-evals run --resume reports/m4-pro/run.json --rerun --backends gemini-nano
 A cell no longer matches the config when its dataset changed, it ran a
 different number of examples (`--limit`), its resolved prompt or task settings
 changed (including updates to the built-in default prompts, labels or
-questions), or its backend's settings (model, device, dtype, options,
+questions), its repeat count changed, or its backend's settings (model, device, dtype, options,
 generation) differ. A plain `--resume` keeps such
 cells and lists them; `--retry` runs them again. A browser with nothing left
 to run is not launched. If a browser was updated since the cells it kept were
@@ -195,7 +195,7 @@ Serves the page runtime for manual debugging (Ctrl+C to stop).
 | 0 | OK |
 | 1 | An error, or the run produced no results at all |
 | 2 | Flagged changes, with `--fail-on-flags` (`diff`, `nightly`) |
-| 3 | A Chrome channel is a major version behind its latest release, with `--require-latest` (`run`, `nightly`); that browser was skipped |
+| 3 | A Chrome or Edge channel is a major version behind its latest release, with `--require-latest` (`run`, `nightly`); that browser was skipped |
 | 4 | A browser failed to launch, or to relaunch after a crash: the other browsers ran, and its cells are missing (`run`, `nightly`) |
 
 When several apply, the first wins: 3, 1, 2, then 4. A browser that didn't

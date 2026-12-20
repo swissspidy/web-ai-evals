@@ -8,7 +8,7 @@ import type { CloudOptions, CloudProvider } from './cloud.js';
  *   backends: [
  *     backend.promptApi(),
  *     backend.summarizer(),
- *     ...withNativeReference(backend.transformers('onnx-community/Qwen2.5-0.5B-Instruct', { device: 'wasm', dtype: 'q4' })),
+ *     ...withNativeReference(backend.transformers('onnx-community/Qwen3-0.6B-ONNX', { device: 'wasm', dtype: 'q4' })),
  *   ]
  *
  * Each returns a plain BackendSpec; spell one out by hand when you need to.
@@ -23,6 +23,8 @@ export interface CommonBackendOptions {
   generation?: GenerationOptions;
   /** Compare against this backend id in the parity section of reports. */
   reference?: string;
+  /** Override `run.repeats` for this backend (e.g. 3 for stochastic models, 1 for deterministic ones). */
+  repeats?: number;
 }
 
 /** Built-in AI APIs: the options go to `create()`. */
@@ -64,6 +66,7 @@ function builtIn(kind: BackendSpec['kind'], defaultId: string, opts: BuiltInOpti
     ...(opts.generation ? { generation: opts.generation } : {}),
     ...(opts.browsers ? { browsers: opts.browsers } : {}),
     ...(opts.reference ? { reference: opts.reference } : {}),
+    ...(opts.repeats !== undefined ? { repeats: opts.repeats } : {}),
   };
 }
 
@@ -73,7 +76,7 @@ function shortModel(model: string): string {
 }
 
 export const backend = {
-  /** Chrome's Prompt API (Gemini Nano, or Gemma 4 with the `gemma4` preset) or Edge's (Phi-4-mini). */
+  /** Chrome's Prompt API (Gemini Nano, or Gemma 4 with the `gemma4` preset) or Edge's (Aion Instruct). */
   promptApi: (opts?: BuiltInOptions) => builtIn('prompt-api', 'prompt-api', opts),
   /** Chrome's Summarizer API. Takes `create: { type, length, format }`. */
   summarizer: (opts?: BuiltInOptions) => builtIn('summarizer', 'summarizer', opts),
@@ -96,25 +99,27 @@ export const backend = {
   /** The Classifier API polyfill from the WebAI Studio extension. */
   classifier: (opts?: BuiltInOptions) => builtIn('classifier', 'classifier', opts),
 
-  /** WebLLM (MLC) on WebGPU, e.g. `webllm('gemma-2-2b-it-q4f16_1-MLC')`. */
+  /** WebLLM (MLC) on WebGPU, e.g. `webllm('gemma-4-E2B-it-q4f16_1-MLC')`. */
   webllm(model: string, opts: WebLLMOptions = {}): BackendSpec {
+    const options = { ...opts.options, ...(opts.thinking !== undefined ? { thinking: opts.thinking } : {}) };
     return {
       id: opts.id ?? `${shortModel(model)}-webllm`,
       kind: 'webllm',
       model,
-      ...(opts.options || opts.thinking ? { options: { ...opts.options, ...(opts.thinking ? { thinking: true } : {}) } } : {}),
+      ...(Object.keys(options).length ? { options } : {}),
       ...(opts.generation ? { generation: opts.generation } : {}),
       ...(opts.browsers ? { browsers: opts.browsers } : {}),
       ...(opts.reference ? { reference: opts.reference } : {}),
+      ...(opts.repeats !== undefined ? { repeats: opts.repeats } : {}),
     };
   },
 
-  /** Transformers.js, e.g. `transformers('onnx-community/Qwen2.5-0.5B-Instruct', { device: 'wasm' })`. */
+  /** Transformers.js, e.g. `transformers('onnx-community/Qwen3-0.6B-ONNX', { device: 'wasm' })`. */
   transformers(model: string, opts: TransformersOptions = {}): BackendSpec {
     const native = opts.runtime === 'node' || opts.runtime === 'bun';
     const device = opts.device ?? (native ? 'cpu' : 'webgpu');
     const options = {
-      ...(opts.thinking ? { thinking: true } : {}),
+      ...(opts.thinking !== undefined ? { thinking: opts.thinking } : {}),
       ...(opts.pipeline ? { pipeline: opts.pipeline } : {}),
       ...(opts.pipelineOptions ? { pipelineOptions: opts.pipelineOptions } : {}),
     };
@@ -129,6 +134,7 @@ export const backend = {
       ...(opts.generation ? { generation: opts.generation } : {}),
       ...(opts.browsers ? { browsers: opts.browsers } : {}),
       ...(opts.reference ? { reference: opts.reference } : {}),
+      ...(opts.repeats !== undefined ? { repeats: opts.repeats } : {}),
     };
   },
 
@@ -138,7 +144,7 @@ export const backend = {
    */
   claude: (model: string, opts: CloudBackendOptions = {}) => cloud('anthropic', model, opts),
 
-  /** A Gemini model through the Gemini API, e.g. `gemini('gemini-3.8-flash')`. Key in GEMINI_API_KEY. */
+  /** A Gemini model through the Gemini API, e.g. `gemini('gemini-helium')`. Key in GEMINI_API_KEY. */
   gemini: (model: string, opts: CloudBackendOptions = {}) => cloud('gemini', model, opts),
 
   /**
@@ -156,6 +162,7 @@ export const backend = {
     ...(opts.runtime === 'node' || opts.runtime === 'bun' ? { runtime: opts.runtime } : {}),
     ...(opts.browsers ? { browsers: opts.browsers } : {}),
     ...(opts.reference ? { reference: opts.reference } : {}),
+    ...(opts.repeats !== undefined ? { repeats: opts.repeats } : {}),
   }),
 };
 
@@ -164,7 +171,7 @@ export type CloudBackendOptions = Omit<CommonBackendOptions, 'browsers'> & Omit<
 
 /** A cloud backend: runs once per run, as the browser id "cloud". */
 function cloud(provider: CloudProvider, model: string, opts: CloudBackendOptions): BackendSpec {
-  const { id, generation, reference, ...options } = opts;
+  const { id, generation, reference, repeats, ...options } = opts;
   return {
     id: id ?? `${shortModel(model)}${provider === 'anthropic' || provider === 'gemini' ? '' : `-${provider}`}`,
     kind: 'cloud',
@@ -173,6 +180,7 @@ function cloud(provider: CloudProvider, model: string, opts: CloudBackendOptions
     options: { provider, ...options },
     ...(generation ? { generation } : {}),
     ...(reference ? { reference } : {}),
+    ...(repeats !== undefined ? { repeats } : {}),
   };
 }
 
@@ -187,14 +195,14 @@ function cloud(provider: CloudProvider, model: string, opts: CloudBackendOptions
  */
 export function withNativeReference(
   spec: BackendSpec,
-  native: { id?: string; device?: Device; runtime?: 'node' | 'bun' } = {},
+  native: { id?: string; device?: Device; runtime?: 'node' | 'bun'; repeats?: number } = {},
 ): [BackendSpec, BackendSpec] {
   if (spec.kind !== 'transformers' && spec.kind !== 'mock') {
     throw new Error(`withNativeReference: ${spec.kind} has no native runtime (supported: transformers, mock)`);
   }
   const runtime = native.runtime ?? 'node';
   const id = native.id ?? `${spec.id.replace(/-(webgpu|wasm|webnn)$/, '')}-${runtime === 'bun' ? 'bun' : 'native'}`;
-  const { browsers: _browsers, reference: _reference, ...rest } = spec;
+  const { browsers: _browsers, reference: _reference, repeats: _repeats, ...rest } = spec;
   // A device override in pipelineOptions (e.g. 'wasm') is for the browser; the native twin uses its own device.
   const { device: _device, ...pipelineOptions } = (spec.options?.pipelineOptions ?? {}) as Record<string, unknown>;
   const options = spec.options?.pipelineOptions ? { ...spec.options, pipelineOptions } : spec.options;
@@ -204,6 +212,7 @@ export function withNativeReference(
     id,
     runtime,
     ...(spec.kind === 'transformers' ? { device: native.device ?? 'cpu' } : {}),
+    ...(native.repeats !== undefined ? { repeats: native.repeats } : {}),
   };
   return [{ ...spec, reference: id }, reference];
 }

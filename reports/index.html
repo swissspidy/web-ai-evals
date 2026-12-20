@@ -43,8 +43,8 @@
 <main>
   <h1>web-ai-evals</h1>
   <p class="lede">Evals for the AI that ships inside the browser.</p>
-  <p>Chrome and Edge ship language models behind web APIs: the Prompt API (Gemini Nano, Gemma 4, Phi-4-mini),
-    Summarizer, Writer, Rewriter and Translator. The browser is the only place those models run, and they change with
+  <p>Chrome and Edge ship language models behind web APIs: the Prompt API (Gemini Nano, Gemma 4, Aion Instruct),
+    Summarizer, Writer, Rewriter, Translator and the Decisions API (<code>DecisionModel</code>). The browser is the only place those models run, and they change with
     browser releases. web-ai-evals runs your dataset through them in real Chrome and Edge, scores the answers, and
     tells you when a browser update changes them.</p>
   <nav>
@@ -57,8 +57,8 @@
 
   <h2>What it measures</h2>
   <ul class="points">
-    <li><strong>Quality of built-in AI</strong> on your data: accuracy, ROUGE-L, chrF, JSON validity, an LLM judge or your own scorer.</li>
-    <li><strong>Drift across browser releases.</strong> Each run records browser, model and component versions, and checks that each Chrome channel is the latest release. <code>diff</code> and <code>nightly</code> flag when a new Chrome changes the model or its scores.</li>
+    <li><strong>Quality of built-in AI</strong> on your data: accuracy, ROUGE-L, chrF, JSON validity, decisions and calibration, an LLM judge or your own scorer, with 95% confidence intervals and paired comparisons.</li>
+    <li><strong>Drift across browser releases.</strong> Each run records browser, model and component versions, and checks that each Chrome and Edge channel is the latest release. <code>diff</code> and <code>nightly</code> flag when a new release changes the model or its scores.</li>
     <li><strong>Browser vs native.</strong> An open-weight model can be scored anywhere; what only the browser shows is whether its browser build keeps that quality. Pair a Transformers.js backend with the same weights run natively in Node and the report shows the gap.</li>
     <li><strong>Speed in context:</strong> time to first token, latency, tokens/s and cold starts next to the quality scores.</li>
   </ul>
@@ -154,12 +154,12 @@ npx web-ai-evals diff results/run.json --browsers chrome:chrome-canary</code></p
   <ul class="reports">
     <li>
       <a class="title" href="m4-pro/">Apple M4 Pro</a>
-      <small>Chrome 159–160 and Edge Dev 160 · Gemini Nano, Gemma 4 and Phi-4-mini on the GPU, Multi-Token Prediction, the Summarizer, Translator and Decisions APIs (the language-model backend on Chrome's CPU backend), Gemma 4 E2B and Qwen3 on WebLLM and Transformers.js with native references ·
+      <small>Chrome 159–160 and Edge Dev 160 · Gemini Nano, Gemma 4 and Edge's Aion-1.1-Instruct on the GPU, Multi-Token Prediction, the Summarizer, Translator and Decisions APIs (the language-model backend on Chrome's CPU backend), Gemma 4 E2B and Qwen3 on WebLLM and Transformers.js with native references ·
         <a href="m4-pro/mtp.html">MTP diff</a> · <a href="m4-pro/summary.md">summary</a> · <a href="m4-pro/run.json">run file</a></small>
     </li>
     <li>
-      <a class="title" href="linux-cpu/">CPU-only Linux VM</a>
-      <small>Chrome 158.0.8127.88 Stable · 4-core Xeon, no GPU · Gemini Nano, the Summarizer and Translator APIs, and the Decisions API's EmbeddingGemma and language-model backends ·
+      <a class="title" href="linux-cpu/">CPU-only Linux VM (2026-11-30 snapshot)</a>
+      <small>Archived Chrome 158.0.8127.88 Stable snapshot (pre-expansion 60-item summarization and triage) · 4-core Xeon, no GPU · Gemini Nano, the Summarizer and Translator APIs, and the Decisions API's EmbeddingGemma and language-model backends ·
         <a href="linux-cpu/summary.md">summary</a> · <a href="linux-cpu/run.json">run file</a></small>
     </li>
     <li>
@@ -170,7 +170,7 @@ npx web-ai-evals diff results/run.json --browsers chrome:chrome-canary</code></p
 
   <h2 id="compared">How it compares</h2>
   <p>There are good browser AI <em>benchmarks</em>. They measure speed, and none of them call the built-in AI APIs.</p>
-  <div class="scroll">
+  <div class="scroll" tabindex="0" role="region" aria-label="Comparison with other browser AI benchmarks">
     <table>
       <thead><tr><th>Project</th><th>Measures</th><th>Built-in AI</th><th>Answer quality</th></tr></thead>
       <tbody>

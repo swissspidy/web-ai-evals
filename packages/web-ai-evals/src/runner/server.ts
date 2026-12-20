@@ -28,7 +28,12 @@ export interface RuntimeServer {
  * `credentialless` COEP still allows model downloads from Hugging Face / CDNs.
  */
 export async function startRuntimeServer(port: number, root = pageRuntimeDir): Promise<RuntimeServer> {
+  const resolvedRoot = path.resolve(root);
   const server = http.createServer(async (req, res) => {
+    if (req.method !== 'GET' && req.method !== 'HEAD') {
+      res.writeHead(405, { allow: 'GET, HEAD' }).end();
+      return;
+    }
     const url = new URL(req.url ?? '/', 'http://127.0.0.1');
     let rel: string;
     try {
@@ -38,8 +43,8 @@ export async function startRuntimeServer(port: number, root = pageRuntimeDir): P
       return;
     }
     if (rel.endsWith('/')) rel += 'index.html';
-    const file = path.join(root, path.normalize(rel).replace(/^([/\\])+/, ''));
-    if (!file.startsWith(root)) {
+    const file = path.resolve(resolvedRoot, path.normalize(rel).replace(/^([/\\])+/, ''));
+    if (!file.startsWith(resolvedRoot + path.sep)) {
       res.writeHead(403).end();
       return;
     }
@@ -51,6 +56,7 @@ export async function startRuntimeServer(port: number, root = pageRuntimeDir): P
         'content-length': st.size,
         'cross-origin-opener-policy': 'same-origin',
         'cross-origin-embedder-policy': 'credentialless',
+        'x-content-type-options': 'nosniff',
         'cache-control': 'no-cache',
       });
       if (req.method === 'HEAD') res.end();

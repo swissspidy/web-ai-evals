@@ -17,9 +17,9 @@ Any machine that meets Chrome's requirements for Gemini Nano:
 - at least 22 GB of free disk per profile
 
 A **Mac mini (Apple silicon, 16 GB or more)** is the simplest choice: it has
-Metal WebGPU, Gemini Nano runs on the GPU, and it is quiet and cheap to leave
-on. A Windows PC with a discrete GPU also works and is the only way to test
-Edge's Phi-4-mini (Edge Dev or Canary). Linux works for Chrome; Edge's built-in
+Metal WebGPU, both Chrome's and Edge's built-in models (Edge Dev or Canary) run
+on the GPU, and it is quiet and cheap to leave on. A Windows PC with a discrete
+GPU also works for Chrome and Edge. Linux works for Chrome; Edge's built-in
 model isn't available on Linux.
 
 ## Setup (macOS)

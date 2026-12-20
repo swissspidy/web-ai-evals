@@ -3,7 +3,7 @@ import type { AvailabilityReport, BackendSpec, TaskDefinition } from '../../core
 import { errorMessage, g, pipeStream, type BackendAdapter, type LoadedBackend } from './types.js';
 
 /**
- * Prompt API (`LanguageModel`): Gemini Nano in Chrome, Phi-4-mini in Edge.
+ * Prompt API (`LanguageModel`): Gemini Nano or Gemma 4 in Chrome, Aion Instruct in Edge.
  * https://github.com/webmachinelearning/prompt-api
  */
 function coreOptions(spec: BackendSpec, task: TaskDefinition) {
@@ -57,6 +57,14 @@ export const promptApiAdapter: BackendAdapter = {
     const contextWindow = base.contextWindow ?? base.inputQuota;
     const measure = (s: typeof base, text: string): Promise<number> =>
       typeof s.measureContextUsage === 'function' ? s.measureContextUsage(text) : s.measureInputUsage(text);
+    // measureContextUsage/measureInputUsage includes per-turn framing tokens (e.g. 5 in Chrome,
+    // ~38 in Edge without a system prompt). Measure an empty string once and subtract it.
+    let overhead: Promise<number> | undefined;
+    const framingOverhead = () =>
+      (overhead ??= Promise.resolve()
+        .then(() => measure(base, ''))
+        .then((n) => (Number.isFinite(n) && n > 0 ? n : 0))
+        .catch(() => 0));
 
     return {
       info: {
@@ -80,7 +88,9 @@ export const promptApiAdapter: BackendAdapter = {
       },
       async countTokens(text) {
         try {
-          return await measure(base, text);
+          const empty = await framingOverhead();
+          const total = await measure(base, text);
+          return Number.isFinite(total) ? Math.max(0, total - empty) : undefined;
         } catch {
           return undefined;
         }

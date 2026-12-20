@@ -352,7 +352,9 @@ export class BrowserSession implements EvalSession {
         modelVersion:
           model?.modelVersion ??
           (builtIn?.baseModelVersion
-            ? `${builtIn.baseModelVersion} (component ${builtIn.onDeviceModel})`
+            ? builtIn.onDeviceModel && builtIn.onDeviceModel !== builtIn.baseModelVersion
+              ? `${builtIn.baseModelVersion} (component ${builtIn.onDeviceModel})`
+              : builtIn.baseModelVersion
             : (builtIn?.onDeviceModel ?? builtIn?.translateKit)),
         dtype: model?.dtype ?? spec.dtype,
         device: model?.device ?? spec.device,

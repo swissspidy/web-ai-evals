@@ -64,7 +64,7 @@ an HTML report next to it.</p>
 <tr><td><code>--resume &lt;run.json&gt;</code></td><td>Add to an existing run: keep its cells (except those the browser died under) and run the ones it is missing into the same file: an interrupted run's rest, or browsers, backends and suites added to the config since</td></tr>
 <tr><td><code>--retry</code></td><td>With <code>--resume</code>: also run the selected cells that failed (the model did not load, or no example ran) or no longer match the config again, replacing them in place</td></tr>
 <tr><td><code>--rerun</code></td><td>With <code>--resume</code>: run all selected cells again, replacing them in place</td></tr>
-<tr><td><code>--require-latest</code></td><td>Skip any Chrome channel that is a major version behind its latest release and exit 3, so stale numbers are never published (same as <code>run.requireLatest</code>)</td></tr>
+<tr><td><code>--require-latest</code></td><td>Skip any Chrome or Edge channel that is a major version behind its latest release and exit 3, so stale numbers are never published (same as <code>run.requireLatest</code>)</td></tr>
 </tbody>
 </table>
 </div>
@@ -81,7 +81,7 @@ web-ai-evals run --resume reports/m4-pro/run.json --rerun --backends gemini-nano
 <p>A cell no longer matches the config when its dataset changed, it ran a
 different number of examples (<code>--limit</code>), its resolved prompt or task settings
 changed (including updates to the built-in default prompts, labels or
-questions), or its backend's settings (model, device, dtype, options,
+questions), its repeat count changed, or its backend's settings (model, device, dtype, options,
 generation) differ. A plain <code>--resume</code> keeps such
 cells and lists them; <code>--retry</code> runs them again. A browser with nothing left
 to run is not launched. If a browser was updated since the cells it kept were
@@ -168,7 +168,7 @@ to add a scorer, or an LLM judge, to a run you already have.</p>
 <tr><td>0</td><td>OK</td></tr>
 <tr><td>1</td><td>An error, or the run produced no results at all</td></tr>
 <tr><td>2</td><td>Flagged changes, with <code>--fail-on-flags</code> (<code>diff</code>, <code>nightly</code>)</td></tr>
-<tr><td>3</td><td>A Chrome channel is a major version behind its latest release, with <code>--require-latest</code> (<code>run</code>, <code>nightly</code>); that browser was skipped</td></tr>
+<tr><td>3</td><td>A Chrome or Edge channel is a major version behind its latest release, with <code>--require-latest</code> (<code>run</code>, <code>nightly</code>); that browser was skipped</td></tr>
 <tr><td>4</td><td>A browser failed to launch, or to relaunch after a crash: the other browsers ran, and its cells are missing (<code>run</code>, <code>nightly</code>)</td></tr>
 </tbody>
 </table>

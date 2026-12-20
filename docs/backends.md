@@ -17,7 +17,7 @@ serves.
 
 | Kind | Helper | Runs in | Needs |
 |---|---|---|---|
-| `prompt-api` | `backend.promptApi()` | Chrome (Gemini Nano, Gemma 4), Edge (Phi-4-mini) | A machine that meets the built-in model's requirements; the `gemma4` preset for Gemma 4 |
+| `prompt-api` | `backend.promptApi()` | Chrome (Gemini Nano, Gemma 4), Edge (Aion Instruct) | A machine that meets the built-in model's requirements; the `gemma4` preset for Gemma 4 |
 | `summarizer` | `backend.summarizer()` | Chrome | Same as Gemini Nano |
 | `writer` | `backend.writer()` | Chrome | `writing-apis` preset |
 | `rewriter` | `backend.rewriter()` | Chrome | `writing-apis` preset |
@@ -72,9 +72,9 @@ details.
 ### `prompt-api`
 
 The Prompt API (`LanguageModel`): Gemini Nano in Chrome, Gemma 4 in Chrome
-with the `gemma4` preset, Phi-4-mini in Edge (Edge Dev or Canary with
-"Prompt API for on-device language model" enabled in `edge://flags`; not
-available on Linux).
+with the `gemma4` preset, Aion Instruct in Edge (which replaced Phi-4-mini;
+Edge Dev or Canary with "Prompt API for on-device language model" enabled in
+`edge://flags`; not available on Linux).
 
 - Each example gets a fresh context: the adapter clones a base session that
   holds the task's `system` prompt.
@@ -91,7 +91,7 @@ available on Linux).
 ```ts
 backend.promptApi({ id: 'gemini-nano', browsers: ['chrome'] }),
 backend.promptApi({ id: 'gemma4', browsers: ['chrome-gemma4'] }), // browser with presets: ['gemma4']
-backend.promptApi({ id: 'phi-4-mini', browsers: ['edge'] }),
+backend.promptApi({ id: 'edge-builtin', browsers: ['edge'] }),
 ```
 
 ### `summarizer`, `writer`, `rewriter`
@@ -136,7 +136,7 @@ confidence per question. In Chrome 158 it is behind
   descriptions).
 - `backend.decisionModel({ backend })` picks the DevTrial backend:
   `'embedding-gemma-v1'` (the default) or `'language-model'` (the options
-  scored by the Prompt API's model). In Chrome 158–159 the `language-model`
+  scored by the Prompt API's model). In Chrome 158–160 the `language-model`
   backend only runs on Chrome's CPU backend: with the on-device model on the
   GPU it reports `unavailable`, so add the `force-cpu` preset.
 - The structured result is kept in `extra.decision`, so the
@@ -184,6 +184,9 @@ Runtime. The `device` picks where it runs:
   run of the same model and dtype is a reference for what the browser build
   should produce. `withNativeReference()` sets that up
   ([details](configuration.md#native-backends-and-withnativereference)).
+- Native runs cache downloaded models under `~/.cache/web-ai-evals/transformers`
+  (override with `WAE_CACHE_DIR`) instead of inside `node_modules`, so package
+  updates do not wipe the cache.
 - ONNX Runtime's Wasm is served from the runner's own origin, not a CDN.
 
 ```ts
@@ -196,7 +199,7 @@ backend.transformers('onnx-community/gemma-3-1b-it-ONNX-GQA', { device: 'webgpu'
 
 ```ts
 backend.claude('claude-opus-5-5', { effort: 'low', prices: { 'claude-opus-5-5': { input: 4, output: 20 } } }),
-backend.gemini('gemini-3.8-flash', { effort: 'low' }),
+backend.gemini('gemini-helium', { effort: 'low' }),
 backend.openai('gpt-model-id'),                                         // OpenAI, key in OPENAI_API_KEY
 backend.openai('llama3', { baseUrl: 'http://localhost:11434/v1' }),     // any OpenAI-compatible server
 ```
@@ -205,7 +208,7 @@ Optional, for comparison: a cloud model on the same suites puts the built-in,
 in-page and cloud models in one report, showing how much quality the cloud
 adds on each task and what it costs in time and money. Nothing calls a cloud
 API unless a config lists one of these backends; each call is billed by the
-provider. The showcase config only adds them with `WAE_CLOUD=1`. They get the same prompts as the other chat
+provider. The showcase config only adds them with `WAE_CLOUD=1` (or `WAE_CLOUD=gemini` / `WAE_CLOUD=claude` for one provider). They get the same prompts as the other chat
 models, with the task's JSON schema as structured output, and run once per
 run as the browser id `cloud` (`--browsers cloud` selects them).
 
@@ -251,7 +254,7 @@ in headless Chromium.
 | Backend | Adapter | Verified end to end |
 |---|---|---|
 | Prompt API (Gemini Nano, Chrome) | `prompt-api` | ✅ Chrome 158 Stable (latest, 2026-11-30) and 154, Linux, CPU backend; Chrome 155–156 and 159–160, macOS, Apple M4 Pro GPU |
-| Prompt API (Phi-4-mini, Edge) | `prompt-api` | ✅ Edge Dev 160, macOS, Apple M4 Pro, on every suite ([results](../reports/m4-pro/run.json)). A first run failed with "The device is unable to create a session" while the model was still being set up; a later run in the same profile worked |
+| Prompt API (Aion Instruct, Edge) | `prompt-api` | ✅ Edge Dev 160 (`Aion-1.1-Instruct` `2026.10.2.1`, formerly mislabeled `phi-4-mini`), macOS, Apple M4 Pro, on every suite ([results](../reports/m4-pro/run.json)). A first run failed with "The device is unable to create a session" while the model was still being set up; a later run in the same profile worked |
 | Prompt API (Gemma 4 2B, Chrome flag) | `prompt-api` + `gemma4` preset | ✅ Chrome 155–156 and 159–160, macOS, Apple M4 Pro GPU; crashes without a GPU ([details](browser-automation.md#gemma-4-as-the-built-in-model)) |
 | Summarizer / Writer / Rewriter | `summarizer`, `writer`, `rewriter` | ✅ Summarizer on Chrome 158 and 154 (the `plain-text` issue from 154 is fixed in 158); Writer and Rewriter need the `writing-apis` flag preset |
 | Translator | `translator` | ✅ Chrome 154 (fails on first use until Chrome installs the translation runtime; the runner retries — [details](browser-automation.md#known-api-issues-seen-during-runs-chrome-154-stable-linux-cpu-backend)); ⚠️ Chrome 158 on the CPU-only Linux VM: `create()` succeeds but every `translate()` fails with `UnknownError`, ✅ Chrome 159 on an Apple M4 Pro (chrF 0.812) |

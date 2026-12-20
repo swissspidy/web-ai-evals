@@ -169,9 +169,17 @@ already in the first chunk left out, so a streamer that buffers tokens
 before its first text doesn't inflate the rate. <code>tokensPerSecondBasis</code> says
 whether tokens or only chunks were counted, and <code>tokenCountSource</code> whether
 the token count was reported by the backend, re-tokenized, or taken from
-chunk counts. Chunk-only rates from a tiny share of examples (e.g. a
-sentence-chunked translator emitting two chunks on a handful of inputs) are
-suppressed from cell summaries and reports</li>
+chunk counts. Built-in AI adapters subtract the empty-input framing overhead
+reported by <code>measureContextUsage('')</code> / <code>measureInputUsage('')</code> so
+<code>outputTokens</code> reflects the answer rather than the API's hidden prompt
+template; WebLLM counts streamed tokens with <code>engine.tokenize()</code>. Backends
+that report token counts without a local tokenizer (such as cloud SSE APIs)
+leave <code>tokensPerSecond</code> unset instead of reporting buffered network frames
+per second; chunk-based rates are labeled <code>chunks/s</code> in HTML reports. Rates
+derived from only a small share of examples (fewer than 25%, or fewer than 10
+and under 50% — e.g. a sentence-chunked translator or a 1-token classifier
+with a few multi-token outliers) are suppressed from cell summaries and
+reports</li>
 <li>status (<code>ok</code>, <code>error</code>, <code>timeout</code> or <code>unavailable</code>) and attempts</li>
 <li>JS heap</li>
 </ul>
@@ -196,10 +204,34 @@ latest release of its channel (<code>browsers[].freshness</code>: <code>latest</
 <code>behind-patch</code> or <code>behind-major</code>). Reports show a banner for older versions.</p>
 <h3 id="summaries">Summaries <a class="anchor" href="#summaries" aria-label="Link to this section">#</a></h3>
 <p>Each cell's summary has the counts (<code>ok</code>, <code>errors</code>, <code>timeouts</code>,
-<code>unavailable</code>), the mean of each score, the scorers' dataset-level metrics,
-and distributions (n, mean, p50, p90, p95, min, max) of time to first token,
-total latency and tokens/second, both over all examples and over warm
-examples only, so a cold first example doesn't skew the medians.</p>
+<code>unavailable</code>), the mean of each score, <strong>95% confidence intervals</strong>
+(<code>scoreCIs</code>), optional run-to-run variability (<code>repeatStats</code> when
+<code>repeats &gt; 1</code>), the scorers' dataset-level metrics (computed per repeat and
+averaged across repeats), and distributions (n, mean, p50, p90, p95, min, max,
+plus a distribution-free 95% order-statistic CI <code>p50Ci</code> for the median when
+n ≥ 6) of time to first token, total latency and tokens/second, both over all
+examples and over warm examples only. Reports, Markdown summaries and diffs
+display the warm distributions (falling back to all examples when none are
+warm), so a cold first example never skews them.</p>
+<h3 id="confidence-intervals-and-repeats">Confidence intervals and repeats <a class="anchor" href="#confidence-intervals-and-repeats" aria-label="Link to this section">#</a></h3>
+<ul>
+<li><strong>Per-cell score CIs (<code>scoreCIs</code>)</strong> are 95% intervals clustered by
+<code>exampleId</code>: when <code>repeats &gt; 1</code>, each example's repeats are averaged first so
+repeating the same dataset does not artificially shrink the interval
+(pseudoreplication). Binary 0/1 scores use the <strong>Wilson score interval</strong>
+(accurate near 0 and 1); continuous or fractional scores use a deterministic
+2,000-resample <strong>percentile bootstrap</strong>.</li>
+<li><strong>Paired comparisons (<code>vs best</code> / <code>vs best local</code>, parity, and <code>diff</code>)</strong> compute a
+deterministic 2,000-resample <strong>paired bootstrap</strong> 95% CI over per-example
+differences on shared examples, and mark a difference as excluding 0 when
+n ≥ 6 and the interval does not cross 0. When a table mixes local and cloud
+backends, HTML reports compare against the best local (non-cloud) cell so
+on-device ties stay visible and cloud rows show the gain over local.</li>
+<li><strong>Repeat stability (<code>repeatStats</code>)</strong> records, when <code>repeats &gt; 1</code>, the sample
+standard deviation of each scorer's per-repeat dataset mean (<code>scoreSd</code>) and
+the share of examples whose repeats all succeeded with the same
+whitespace-normalized output (<code>outputAgreement</code>).</li>
+</ul>
 <p>Summaries count failed examples as 0, so a backend can't look better by
 failing the hard ones.</p>
 <h3 id="browser-vs-reference">Browser vs reference <a class="anchor" href="#browser-vs-reference" aria-label="Link to this section">#</a></h3>

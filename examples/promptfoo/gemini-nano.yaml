@@ -11,10 +11,10 @@ providers:
       browser: { channel: chrome }
       backend: { kind: prompt-api }
   - id: file://node_modules/web-ai-evals/dist/promptfoo/provider.js
-    label: qwen2.5-0.5b-wasm
+    label: qwen3-0.6b-wasm
     config:
       browser: { channel: chrome }
-      backend: { kind: transformers, model: onnx-community/Qwen2.5-0.5B-Instruct, device: wasm, dtype: q4, generation: { maxTokens: 8 } }
+      backend: { kind: transformers, model: onnx-community/Qwen3-0.6B-ONNX, device: wasm, dtype: q4, generation: { maxTokens: 8 } }
 defaultTest:
   options:
     transform: output.trim().toLowerCase().replace(/[^a-z]/g, '')

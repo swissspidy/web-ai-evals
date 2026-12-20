@@ -170,7 +170,14 @@ describe('diff thresholds', () => {
       return c;
     };
     expect(diffRuns(run('a', [withWords(41)]), run('b', [withWords(42.3)])).flags).toEqual([]);
-    expect(diffRuns(run('a', [withWords(40)]), run('b', [withWords(60)])).flags.join()).toContain('words improved');
+    expect(diffRuns(run('a', [withWords(40)]), run('b', [withWords(60)])).flags.join()).toContain('words changed');
+    const withEce = (ece: number) => {
+      const c = cell('chrome', '154', 'v1', 1, 100);
+      c.summary.aggregates['decisions.ece'] = ece;
+      return c;
+    };
+    expect(diffRuns(run('a', [withEce(0.3)]), run('b', [withEce(0.1)])).flags.join()).toContain('decisions.ece improved');
+    expect(diffRuns(run('a', [withEce(0.1)]), run('b', [withEce(0.3)])).flags.join()).toContain('decisions.ece regressed');
   });
 });
 
@@ -318,6 +325,80 @@ describe('builtInModelVersions', () => {
       translateKit: '2025.11.24.0',
       baseModel: 'TranslateKit',
       'pack:TranslateKitDeEn': '2024.10.8.1',
+    });
+    // Current Chrome layout: TranslateKit/lib/<version> and TranslateKit/models/<pair>/<version>.
+    const modern = await mkdtemp(path.join(os.tmpdir(), 'wae-translate-modern-'));
+    await mkdir(path.join(modern, 'TranslateKit', 'lib', '2025.11.24.0'), { recursive: true });
+    await mkdir(path.join(modern, 'TranslateKit', 'models', 'de_en', '2024.10.8.1'), { recursive: true });
+    expect(await translatorModelVersions(modern)).toEqual({
+      translateKit: '2025.11.24.0',
+      baseModel: 'TranslateKit',
+      'pack:de_en': '2024.10.8.1',
+    });
+    // Edge layout: EdgeTranslateKitLanguagePack/<pack>/<version>.
+    const edgeTr = await mkdtemp(path.join(os.tmpdir(), 'wae-translate-edge-'));
+    await mkdir(path.join(edgeTr, 'EdgeTranslateKitLanguagePack', 'en-af', '2026.11.24.1'), { recursive: true });
+    expect(await translatorModelVersions(edgeTr)).toEqual({
+      translateKit: '2026.11.24.1',
+      baseModel: 'EdgeTranslateKit',
+      'pack:en-af': '2026.11.24.1',
+    });
+  });
+
+  it('reads Edge Aion Instruct manifests and prefers the ledger-requested Nano component', async () => {
+    const { mkdtemp, mkdir, writeFile } = await import('node:fs/promises');
+    const os = await import('node:os');
+    const path = await import('node:path');
+    const { builtInModelVersions, decisionModelVersions } = await import('web-ai-evals');
+
+    const edge = await mkdtemp(path.join(os.tmpdir(), 'wae-edge-'));
+    await mkdir(path.join(edge, 'EdgeLLMOnDeviceModel', 'eafb', '2026.10.2.1'), { recursive: true });
+    await writeFile(
+      path.join(edge, 'EdgeLLMOnDeviceModel', 'eafb', '2026.10.2.1', 'manifest.json'),
+      JSON.stringify({ BaseModelSpec: { name: 'Aion-1.1-Instruct', version: '2026.10.2.1', type: 'webgpu' } }),
+    );
+    await mkdir(path.join(edge, 'EdgeLLMRuntime', '2026.11.10.1'), { recursive: true });
+    await mkdir(path.join(edge, 'EdgeOptimizationGuideModelsManifest', '2026.12.1.1'), { recursive: true });
+    await writeFile(
+      path.join(edge, 'Local State'),
+      JSON.stringify({ optimization_guide: { model_execution: { manifest_asset_ledger: { eafb: { asset_id: 'edge_base_model', requested_version: '2026.10.2.1' } } } } }),
+    );
+    expect(await builtInModelVersions(edge)).toMatchObject({
+      baseModel: 'Aion-1.1-Instruct',
+      baseModelVersion: '2026.10.2.1',
+      onDeviceModel: '2026.10.2.1',
+      activeAsset: 'edge_base_model',
+      llmRuntime: '2026.11.10.1',
+      modelsManifest: '2026.12.1.1',
+    });
+
+    // Leftover newer CPU Nano folder must not shadow the active GPU Nano requested in Local State.
+    const chrome = await mkdtemp(path.join(os.tmpdir(), 'wae-nano-'));
+    await mkdir(path.join(chrome, 'OptGuideOnDeviceModel', '2025.8.8.1141'), { recursive: true });
+    await writeFile(path.join(chrome, 'OptGuideOnDeviceModel', '2025.8.8.1141', 'manifest.json'), JSON.stringify({ BaseModelSpec: { name: 'v3Nano', version: '2025.06.30.1229' } }));
+    await mkdir(path.join(chrome, 'OptGuideOnDeviceModel', '2025.8.21.1028'), { recursive: true });
+    await writeFile(path.join(chrome, 'OptGuideOnDeviceModel', '2025.8.21.1028', 'manifest.json'), JSON.stringify({ BaseModelSpec: { name: 'v3Nano', version: '2025.08.14.1358' } }));
+    await writeFile(
+      path.join(chrome, 'Local State'),
+      JSON.stringify({ optimization_guide: { model_execution: { manifest_asset_ledger: { n1: { asset_id: 'nano_v3_gpu_component', requested_version: '2025.8.8.1141' } } } } }),
+    );
+    expect(await builtInModelVersions(chrome)).toMatchObject({
+      baseModel: 'v3Nano',
+      baseModelVersion: '2025.06.30.1229',
+      onDeviceModel: '2025.8.8.1141',
+      activeAsset: 'nano_v3_gpu_component',
+    });
+
+    // Chrome AIEmbeddings component for EmbeddingGemma 300M.
+    await mkdir(path.join(chrome, 'AIEmbeddings', '2026.5.19.1005'), { recursive: true });
+    await writeFile(
+      path.join(chrome, 'AIEmbeddings', '2026.5.19.1005', 'manifest.json'),
+      JSON.stringify({ name: 'Chrome Component - On Device EmbeddingGemma 300M', version: '2026.5.19.1005' }),
+    );
+    expect(await decisionModelVersions(chrome, { backend: 'embedding-gemma-v1' })).toMatchObject({
+      aiEmbeddings: '2026.5.19.1005',
+      onDeviceModel: '2026.5.19.1005',
+      baseModel: 'EmbeddingGemma 300M',
     });
   });
 
@@ -513,5 +594,53 @@ describe('report charts', () => {
     // Without the dataset, or for other backends, there is nothing to plot.
     expect(renderReport([run('a', [c])])).not.toContain('<h3>Calibration</h3>');
     expect(renderReport([run('a', [cell('chrome', '154', 'v1', 1, 100)])], { examples: { abc: examples } })).not.toContain('<h3>Calibration</h3>');
+    // Confidence 0 belongs to the first bin rather than being dropped.
+    expect(calibrationBins([{ confidence: 0, correct: false }])[0].n).toBe(1);
+  });
+
+  it('renders 95% CI whiskers, vs best paired CIs, and diff CIs', () => {
+    const mk = (id: string, scores: number[]) => {
+      const c = cell('chrome', '160', 'v1', scores.reduce((a, b) => a + b, 0) / scores.length, 100);
+      c.key = `sentiment/${id}/chrome`;
+      c.backend = { id, kind: 'prompt-api' };
+      c.dataset.examples = scores.length;
+      c.results = scores.map((s, i) => ({
+        exampleId: `e${i}`,
+        phase: i === 0 ? ('cold' as const) : ('warm' as const),
+        repeat: 1,
+        status: 'ok' as const,
+        output: s ? 'positive' : 'negative',
+        attempts: 1,
+        timings: { totalMs: 100, ttftMs: 80 },
+        scores: { accuracy: s },
+      }));
+      c.summary.total = c.summary.ok = scores.length;
+      return c;
+    };
+    const top = mk('top', [1, 1, 1, 1, 1, 1, 1, 1, 1, 0]);
+    const close = mk('close', [1, 1, 1, 1, 1, 1, 1, 1, 0, 1]);
+    const low = mk('low', [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
+    const html = renderReport([run('a', [top, close, low])]);
+    expect(html).toContain('class="whisker"');
+    expect(html).toContain('vs best');
+    expect(html).toContain('· tie');
+    expect(html).toContain('95% CI (wilson, n=10)');
+    expect(renderMarkdown([run('a', [top, close])])).toContain('| 95% CI |');
+
+    const d = diffRuns(run('a', [top]), run('b', [{ ...low, key: top.key, backend: top.backend }]));
+    expect(d.cells[0].scores[0].significant).toBe(true);
+    expect(renderDiff(d)).toContain('excludes 0');
+
+    // With a cloud cell present, compare against best local and show the Cost column.
+    const cloud = mk('gemini-helium', [1, 1, 1, 1, 1, 1, 1, 1, 1, 1]);
+    cloud.key = 'sentiment/gemini-helium/cloud';
+    cloud.backend = { id: 'gemini-helium', kind: 'cloud', runtime: 'cloud', model: 'gemini-helium' };
+    cloud.environment.browser = { ...cloud.environment.browser, id: 'cloud', name: 'Cloud API', version: 'gemini' };
+    cloud.results = cloud.results.map((r) => ({ ...r, extra: { costUsd: 0.003 } }));
+    const withCloud = renderReport([run('a', [top, close, cloud])]);
+    expect(withCloud).toContain('vs best local');
+    expect(withCloud).toContain('<strong>best local</strong>');
+    expect(withCloud).toContain('$0.03');
+    expect(renderMarkdown([run('a', [top, cloud])])).toContain('| Cost |');
   });
 });

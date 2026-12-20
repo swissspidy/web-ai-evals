@@ -153,9 +153,17 @@ Recorded for each example:
   before its first text doesn't inflate the rate. `tokensPerSecondBasis` says
   whether tokens or only chunks were counted, and `tokenCountSource` whether
   the token count was reported by the backend, re-tokenized, or taken from
-  chunk counts. Chunk-only rates from a tiny share of examples (e.g. a
-  sentence-chunked translator emitting two chunks on a handful of inputs) are
-  suppressed from cell summaries and reports
+  chunk counts. Built-in AI adapters subtract the empty-input framing overhead
+  reported by `measureContextUsage('')` / `measureInputUsage('')` so
+  `outputTokens` reflects the answer rather than the API's hidden prompt
+  template; WebLLM counts streamed tokens with `engine.tokenize()`. Backends
+  that report token counts without a local tokenizer (such as cloud SSE APIs)
+  leave `tokensPerSecond` unset instead of reporting buffered network frames
+  per second; chunk-based rates are labeled `chunks/s` in HTML reports. Rates
+  derived from only a small share of examples (fewer than 25%, or fewer than 10
+  and under 50% — e.g. a sentence-chunked translator or a 1-token classifier
+  with a few multi-token outliers) are suppressed from cell summaries and
+  reports
 - status (`ok`, `error`, `timeout` or `unavailable`) and attempts
 - JS heap
 
@@ -180,10 +188,34 @@ latest release of its channel (`browsers[].freshness`: `latest`,
 ### Summaries
 
 Each cell's summary has the counts (`ok`, `errors`, `timeouts`,
-`unavailable`), the mean of each score, the scorers' dataset-level metrics,
-and distributions (n, mean, p50, p90, p95, min, max) of time to first token,
-total latency and tokens/second, both over all examples and over warm
-examples only, so a cold first example doesn't skew the medians.
+`unavailable`), the mean of each score, **95% confidence intervals**
+(`scoreCIs`), optional run-to-run variability (`repeatStats` when
+`repeats > 1`), the scorers' dataset-level metrics (computed per repeat and
+averaged across repeats), and distributions (n, mean, p50, p90, p95, min, max,
+plus a distribution-free 95% order-statistic CI `p50Ci` for the median when
+n ≥ 6) of time to first token, total latency and tokens/second, both over all
+examples and over warm examples only. Reports, Markdown summaries and diffs
+display the warm distributions (falling back to all examples when none are
+warm), so a cold first example never skews them.
+
+### Confidence intervals and repeats
+
+- **Per-cell score CIs (`scoreCIs`)** are 95% intervals clustered by
+  `exampleId`: when `repeats > 1`, each example's repeats are averaged first so
+  repeating the same dataset does not artificially shrink the interval
+  (pseudoreplication). Binary 0/1 scores use the **Wilson score interval**
+  (accurate near 0 and 1); continuous or fractional scores use a deterministic
+  2,000-resample **percentile bootstrap**.
+- **Paired comparisons (`vs best` / `vs best local`, parity, and `diff`)** compute a
+  deterministic 2,000-resample **paired bootstrap** 95% CI over per-example
+  differences on shared examples, and mark a difference as excluding 0 when
+  n ≥ 6 and the interval does not cross 0. When a table mixes local and cloud
+  backends, HTML reports compare against the best local (non-cloud) cell so
+  on-device ties stay visible and cloud rows show the gain over local.
+- **Repeat stability (`repeatStats`)** records, when `repeats > 1`, the sample
+  standard deviation of each scorer's per-repeat dataset mean (`scoreSd`) and
+  the share of examples whose repeats all succeeded with the same
+  whitespace-normalized output (`outputAgreement`).
 
 Summaries count failed examples as 0, so a backend can't look better by
 failing the hard ones.
