@@ -3,11 +3,11 @@
 **Evals for the AI that ships inside the browser.**
 
 Chrome and Edge ship language models behind web APIs: the Prompt API (Gemini
-Nano, Gemma 4, Phi-4-mini), Summarizer, Writer, Rewriter and Translator. The
-browser is the only place those models run, and they change with browser
-releases. web-ai-evals launches Chrome or Edge with Playwright, runs your
-dataset through them, scores the answers, and tells you when a browser
-update changes them.
+Nano, Gemma 4, Aion Instruct), Summarizer, Writer, Rewriter, Translator and the
+Decisions API (`DecisionModel`). The browser is the only place those models run,
+and they change with browser releases. web-ai-evals launches Chrome or Edge with
+Playwright, runs your dataset through them, scores the answers (with 95%
+confidence intervals), and tells you when a browser update changes them.
 
 It also runs open-weight models in the page (Transformers.js, WebLLM), and
 can run the same Transformers.js model natively in Node or Bun as a reference, so
@@ -52,18 +52,19 @@ export default defineConfig({
 });
 ```
 
-The CLI also has `report` (merge runs from several machines), `diff` (flag
-model, score and latency changes between runs or browser channels),
-`nightly`, `rescore` and `serve`. `--require-latest` skips any Chrome
-channel that is a major version behind its latest release.
+The CLI also has `report` (combine runs from several machines), `merge` (fold
+runs from the same machine together), `diff` (flag model, score and latency
+changes between runs or browser channels, with paired 95% CIs), `nightly`,
+`rescore` and `serve`. `--require-latest` skips any Chrome or Edge channel that
+is a major version behind its latest release.
 
 ## Entry points
 
 | Import | Contents |
 |---|---|
 | `web-ai-evals` | `defineConfig`, `backend.*`, `withNativeReference`, `runEvals`, `BrowserSession` (run requests in a browser from your own code), `computeParity`, types |
-| `web-ai-evals/scorers` | `exactMatch`, `contains`, `regex`, `rougeL`, `chrF`, `jsonValid`, `jsonSchema`, `jsonFieldMatch`, `classification`, `embeddingSimilarity`, `llmJudge`, `custom` |
-| `web-ai-evals/suites` | Example suites with their data (CC0-1.0): `sentiment`, `summarization`, `extraction`, `translation`, `allSuites` |
+| `web-ai-evals/scorers` | `exactMatch`, `contains`, `regex`, `rougeL`, `chrF`, `wordCount`, `jsonValid`, `jsonSchema`, `jsonFieldMatch`, `classification`, `decisions`, `embeddingSimilarity`, `llmJudge`, `custom` |
+| `web-ai-evals/suites` | Example suites with their data (CC0-1.0): `sentiment`, `summarization`, `extraction`, `translation`, `triage`, `allSuites` |
 | `web-ai-evals/report` | HTML reports, run diffs, Markdown summaries |
 | `web-ai-evals/promptfoo` | A [promptfoo](https://www.promptfoo.dev) provider: `id: file://node_modules/web-ai-evals/dist/promptfoo/provider.js` |
 

@@ -57,32 +57,66 @@ fatal here. <code>packages/web-ai-evals/src/runner/browsers.ts</code> removes th
 <tr><td><code>--disable-background-networking</code></td><td>The model manifest isn't fetched.</td></tr>
 <tr><td><code>--disable-field-trial-config</code></td><td>Removed so the browser behaves like a user's install.</td></tr>
 <tr><td><code>--disable-extensions</code></td><td>Blocks extension polyfills, such as WebAI Studio's <code>Classifier</code>.</td></tr>
+<tr><td><code>--optimization-guide-performance-class=8</code></td><td>Added in Playwright 1.66 (<a href="https://github.com/microsoft/playwright/issues/43992">microsoft/playwright#43992</a>) to skip the on-device model benchmark. Forces <code>kGpuBlocked</code> (8), writes it into <code>Local State</code> with <code>performance_class_gpu_id: &quot;0:0:&quot;</code> and the current browser version, and silently pushes Chrome onto the CPU model (<code>nano_v3_cpu_component</code>) while blocking GPU-only models like Gemma 4.</td></tr>
 </tbody>
 </table>
 </div>
 <p>Chrome uses the last occurrence of a switch. The runner's own
 <code>--disable-features=</code> and <code>--enable-features=</code> are appended after Playwright's
-defaults, so they win.</p>
+defaults, so they win. If a profile was already launched once with
+<code>--optimization-guide-performance-class=8</code> (leaving <code>performance_class: 8</code> and
+<code>performance_class_gpu_id: &quot;0:0:&quot;</code> in <code>Local State</code>), <code>launchBrowser</code> enables
+<code>OnDeviceModelFetchPerformanceClassEveryStartup</code> on the next launch so the
+browser re-runs its own hardware check instead of reusing the cached override.
+Both <code>doctor</code> and <code>run</code> also warn if a browser with a real GPU (and no
+<code>force-cpu</code> preset) resolves to a CPU model component or <code>performance_class</code> 8.</p>
 <h2 id="user-activation">User activation <a class="anchor" href="#user-activation" aria-label="Link to this section">#</a></h2>
 <p><code>LanguageModel.create()</code> (and <code>Summarizer.create()</code> and the others) needs
 transient user activation while the model is <code>downloadable</code> or <code>downloading</code>.
 The page runtime has a <code>#wae-activate</code> button. The runner arms a load, then
 clicks the button with a trusted Playwright click, so downloads start without
 a human.</p>
+<h2 id="per-session-sampling-seeds">Per-session sampling seeds <a class="anchor" href="#per-session-sampling-seeds" aria-label="Link to this section">#</a></h2>
+<p>In Chrome 160, <code>LanguageModel.create()</code> and <code>Summarizer.create()</code> bind a
+sampling seed to the created instance. Calling <code>base.clone()</code> repeatedly on the
+same <code>LanguageModel</code>, or calling <code>summarize()</code> repeatedly on the same
+<code>Summarizer</code>, produces byte-identical outputs even in the default <code>balanced</code>
+mode — while a fresh <code>create()</code> draws a new seed and produces different wording
+(0.0% identical summaries across 3 repeats for <code>gemini-nano</code>, <code>gemma4-builtin</code>,
+<code>chrome-summarizer</code> and <code>gemma4-summarizer</code>; <code>most-predictable</code> and
+<code>gemma4-summarizer</code> with MTP remain 100.0% identical). When <code>repeats &gt; 1</code>,
+<code>runCell</code> unloads and recreates the session between repeats for <code>prompt-api</code>,
+<code>summarizer</code>, <code>writer</code> and <code>rewriter</code> (keeping the model warm in the browser)
+so repeat statistics measure real cross-session variance rather than a reused
+seed. In Edge Dev 161, <code>Aion-1.1-Instruct</code> remained 99–100% identical across
+fresh sessions and separate browser launches (only <code>sum01</code>, immediately after
+warmup, differed between repeat 1 and repeats 2–3).</p>
 <h2 id="model-version">Model version <a class="anchor" href="#model-version" aria-label="Link to this section">#</a></h2>
 <p>JavaScript can't read the built-in model version. The runner reads it from
 the profile:</p>
 <ul>
 <li><code>OptGuideOnDeviceModel/&lt;component version&gt;/manifest.json</code>: the
 <code>BaseModelSpec</code> field holds the base model name and version, for example
-<code>v3Nano</code> and <code>2025.08.14.1358</code>.</li>
+<code>v3Nano</code> and <code>2025.06.30.1229</code> (GPU) or <code>2025.08.14.1358</code> (CPU). When
+<code>Local State</code>'s asset ledger requests a specific Nano version that is present
+on disk, that version is picked over newer leftover folders.</li>
+<li><code>OptGuideManifestModel/&lt;asset hash&gt;/&lt;version&gt;/manifest.json</code>: Chrome models
+installed by the manifest broker, such as Gemma 4.</li>
+<li><code>EdgeLLMOnDeviceModel/&lt;asset hash&gt;/&lt;version&gt;/manifest.json</code> (plus
+<code>EdgeLLMRuntime/&lt;version&gt;/</code> and <code>EdgeOptimizationGuideModelsManifest/&lt;version&gt;/</code>):
+Microsoft Edge's built-in model, for example <code>Aion-1.1-Instruct</code> <code>2026.12.19.1</code>.</li>
 <li><code>Local State</code> → <code>optimization_guide.on_device</code>: the performance class, VRAM
 and the requested asset, for example
 <code>nano_v3_cpu_component 2025.8.21.1028</code>.</li>
-<li><code>TranslateKit/&lt;version&gt;/</code> (and <code>TranslateKit&lt;Pair&gt;/&lt;version&gt;/</code> language packs)
-for the Translator API, which does not run on Gemini Nano.</li>
+<li><code>TranslateKit/lib/&lt;version&gt;/</code> and <code>TranslateKit/models/&lt;pair&gt;/&lt;version&gt;/</code>
+(plus the older <code>TranslateKit/&lt;version&gt;/</code> and <code>TranslateKit&lt;Pair&gt;/&lt;version&gt;/</code>
+layout) for Chrome's Translator API, and
+<code>EdgeTranslateKitLanguagePack/&lt;pack&gt;/&lt;version&gt;/</code> for Edge's (multilingual NMT
+packs, e.g. <code>en-af</code> covers Germanic languages including German). Neither runs
+on the foundational LLM.</li>
 <li>For the Decisions API, the <code>language-model</code> backend tracks the foundational
 on-device language model above, while embedding backends track
+<code>AIEmbeddings/&lt;version&gt;/</code> (EmbeddingGemma 300M),
 <code>OptimizationGuideModelsManifest</code> and any embedding/decision assets in the
 manifest ledger.</li>
 </ul>
@@ -152,7 +186,10 @@ zero).</li>
 <li>Gemini Nano reaches the first token sooner (136 ms vs 866 ms on sentiment).
 Gemma 4 streams faster once it starts (106 vs 55 tokens/s on summaries).</li>
 </ul>
-<p>The numbers are in the <a href="https://github.com/swissspidy/web-ai-evals/tree/2234bfb/reports/2026-09-29-cpu">first report</a>.</p>
+<p>The numbers are in the <a href="https://github.com/swissspidy/web-ai-evals/tree/2234bfb/reports/2026-09-29-cpu">first report</a>.
+By Chrome 160.0.8195.45 (<code>gemma4 2026.12.4.1031</code>), the sentiment TTFT lag was
+gone (114 ms median vs 159 ms for Gemini Nano); see the
+<a href="results.html#apple-m4-pro-showcase-2026-12-2021">2026-12-20–21 M4 Pro results</a>.</p>
 <h2 id="headless">Headless <a class="anchor" href="#headless" aria-label="Link to this section">#</a></h2>
 <p>Checked with Chrome 154 on Linux. Once the model is in the profile, the Prompt
 API and Summarizer work in Chrome's new headless mode (<code>headless: true</code>, no X
@@ -224,7 +261,7 @@ isolate the cause on its own.</li>
 model record sets <code>context_window_size: 4096</code>, the model's
 <code>mlc-chat-config.json</code> sets <code>sliding_window_size: 512</code>, and WebLLM refuses a
 config where both are positive (<code>WindowSizeConfigurationError</code>, seen on an
-Apple M4 Pro with Chrome 156). The showcase config passes
+Apple M4 Pro with Chrome 156). The showcase config passed
 <code>options: { chatOpts: { sliding_window_size: -1 } }</code>; the WebLLM adapter hands
 <code>chatOpts</code> to <code>CreateMLCEngine</code>, which applies it after the model record.
 Prompts in these suites are well under 1,000 tokens.</p>
@@ -258,14 +295,19 @@ Transformers.js's summaries, gets almost nothing. The model behaves as if the
 article weren't in the prompt. So the fault is in WebLLM 0.2.85's Gemma 3
 build (its model library or converted weights), not in this project's setup
 or in WebLLM as a whole. The report shows the scores with that caveat.</p>
-<p>To reproduce, <code>WAE_WEBLLM_DIAG=1</code> adds the Gemma 2 control and records the
-first eight tokens of each answer with their top-5 alternatives
-(<code>extra.logprobs</code>, next to <code>extra.finishReason</code>). WebLLM computes logprobs
-after temperature, so they are one-hot at temperature 0; diagnostics decode at
-temperature 1 with <code>top_p</code> at WebLLM's 1e-5 minimum, which still picks the
-most likely token (the Gemma 3 answers come out identical).</p>
-<pre><code class="language-sh">WAE_WEBLLM_DIAG=1 pnpm wae run --config showcase.config.ts --browsers chrome \
-  --backends gemma3-1b-webllm,gemma2-2b-webllm --suites summarization</code></pre>
+<p>Upstream fixed Gemma 3's sliding-window/global-attention handling in
+<a href="https://github.com/mlc-ai/web-llm/pull/878">WebLLM 0.2.87</a> (closing
+<a href="https://github.com/mlc-ai/web-llm/issues/873">mlc-ai/web-llm#873</a>), and
+WebLLM 0.2.89 sets <code>sliding_window_size: -1</code> in its prebuilt record. Re-tested
+on 2026-12-20 with WebLLM 0.2.89 on Chrome 160.0.8195.45 (Apple M4 Pro, no
+<code>chatOpts</code> override) across the same 60 summaries (<code>sum01</code>–<code>sum60</code>): <strong>60/60
+succeeded with 0 empty answers</strong>, ROUGE-L <strong>0.292</strong> (95% CI 0.275–0.310, up from
+0.051; 39.8 words, 72 ms TTFT p50, 70.9 tokens/s), in line with the earlier
+Transformers.js WebGPU run (0.304). <code>gemma3-1b-it-q4f16_1-MLC</code> and the
+temporary <code>WAE_WEBLLM_DIAG</code> flag were removed from <code>showcase.config.ts</code>; to
+inspect first-token logprobs on any WebLLM backend, pass
+<code>options: { logprobs: 5 }</code> (with <code>temperature: 1</code> and <code>topP: 1e-5</code>, since
+WebLLM computes logprobs after temperature).</p>
 <h2 id="networks-with-tls-intercepting-proxies">Networks with TLS-intercepting proxies <a class="anchor" href="#networks-with-tls-intercepting-proxies" aria-label="Link to this section">#</a></h2>
 <p>The runner passes <code>$HTTPS_PROXY</code> to the browser; set <code>proxy: false</code> to disable
 that. Chrome on Linux trusts only its NSS store (<code>~/.pki/nssdb</code>), not the

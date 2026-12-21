@@ -3,7 +3,7 @@
 **Evals for the AI that ships inside the browser.**
 
 Chrome and Edge ship language models behind web APIs: the Prompt API (Gemini
-Nano, Gemma 4, Phi-4-mini), Summarizer, Writer, Rewriter, Translator and the
+Nano, Gemma 4, Aion Instruct), Summarizer, Writer, Rewriter, Translator and the
 Decisions API (`DecisionModel`). You
 can't download those models and test them somewhere else. The browser is the
 only place they run, and they change with every browser release.
@@ -12,11 +12,12 @@ web-ai-evals runs your dataset through them in real Chrome and Edge, scores
 the answers, and tells you when a browser update changes them:
 
 - **Quality of built-in AI.** Accuracy, ROUGE-L, chrF, JSON validity, LLM
-  judge or your own scorer, on your data, per browser channel.
+  judge or your own scorer, on your data, per browser channel, with 95%
+  confidence intervals and paired comparisons.
 - **Drift.** Each run records the browser, model and component versions.
-  `diff` and `nightly` flag when a new Chrome changes the model or its scores.
-  Runs check that each Chrome channel is the latest release, so the numbers
-  are current.
+  `diff` and `nightly` flag when a new browser release changes the model or its
+  scores. Runs check that each Chrome and Edge channel is the latest release,
+  so the numbers are current.
 - **Browser vs native.** Open-weight models (Transformers.js, WebLLM) can be
   scored anywhere. What only the browser shows is whether *the browser build*
   keeps that quality. Pair a browser backend with the same model run natively
@@ -147,10 +148,13 @@ npx web-ai-evals diff results/run.json --browsers chrome:chrome-canary
 ### Fresh numbers on a Mac
 
 `scripts/run-mac-benchmarks.sh` runs the whole showcase (built-in models in
-Chrome and Edge Dev, Gemma 4 and Qwen3 in the page) on an Apple silicon Mac:
+Chrome and Edge Dev, Gemma 4, Qwen3.5, LFM3 and Qwen3 in the page, plus
+optional cloud baselines with `WAE_CLOUD=1` or `WAE_CLOUD=gemini`) on an Apple
+silicon Mac:
 it checks the browsers, walks you through the one Edge flag, runs `doctor`
-and the suites, builds `reports/<date>-<chip>/` and commits it on a branch for
-you to push. `--limit 20` gives a quick pass first.
+and the suites, builds `reports/<chip>/` (amending it on later runs, or
+starting over with `--fresh`) and commits it on a branch for you to push.
+`--limit 20 --out reports/scratch` gives a quick pass first.
 
 ### From this repository
 
@@ -182,10 +186,13 @@ answers like the original.
 
 Gemini Nano, Gemma 4 and the Summarizer, Translator and Decisions APIs are
 verified end to end in Chrome 154 to 160, on a CPU-only Linux VM and on an
-Apple M4 Pro, along with Phi-4-mini in Edge Dev 160, WebLLM, Transformers.js
-(WebGPU, Wasm, and natively in Node and Bun) and the mock backend. The
-Classifier polyfill and the cloud backends are not verified against the real
-services yet. The [backend reference](docs/backends.md#status)
+Apple M4 Pro, along with Edge Dev 161's built-in model (`Aion-1.1-Instruct`
+`2026.12.19.1`, which replaced Phi-4-mini), Summarizer, Translator
+(`EdgeTranslateKit`) and Decisions API (`language-model` on the GPU), WebLLM,
+Transformers.js (WebGPU, Wasm, and natively in Node and Bun), the Gemini cloud
+backend (`gemini-helium`) and the mock backend. The Classifier polyfill and
+the Claude and OpenAI-compatible cloud backends are not verified against the
+real services yet. The [backend reference](docs/backends.md#status)
 has the full table, with the browser and machine behind each result and the
 known issues.
 
@@ -213,33 +220,68 @@ re-run, so everything in it compares on the same examples (on
 [`reports/`](reports); [docs/results.md](docs/results.md) logs every run):
 
 - **[Apple M4 Pro](https://swissspidy.github.io/web-ai-evals/m4-pro/)**
-  (Chrome 159–160, Edge Dev 160): Gemini Nano, Gemma 4 and Phi-4-mini, Multi-Token
-  Prediction, the Summarizer, Translator and Decisions APIs, Gemma 4 E2B and
-  Qwen3 in the page, with native references.
-  - Gemini Nano leads on sentiment (0.933), translation (chrF 0.820) and
-    triage (0.722); Gemma 4 decodes about twice as fast (~95 vs ~50 tokens/s)
-    and extracts better (0.982 vs 0.970).
-  - Phi-4-mini (Edge) has the highest summarization ROUGE-L (0.376 on the 60
-    short blurbs; ROUGE-L measures lexical overlap, not overall summary
-    quality) and decodes faster than Gemini Nano and Gemma 4 without
-    Multi-Token Prediction (~110 tokens/s; Gemma 4 with MTP reaches 128–180),
-    but trails Gemini Nano on sentiment (0.850) and translation (0.730).
-  - Multi-Token Prediction makes Gemma 4 1.7–1.9× faster on triage and
-    extraction (1.4× on summaries, 1.1× on translation) at the same quality
-    (scores within 0.007, Summarizer +0.022), though many answers are worded
-    differently, e.g. 51 of 60 summaries
+  (2026-12-20–21, Chrome 160.0.8195.45, Edge Dev 161.0.4465.0, Node 26.13.1):
+  900 examples across the five suites (sentiment 300, summarization 100,
+  extraction 150, translation 200, triage 150), with 3× repeats (fresh session
+  per repeat on non-greedy built-in generative backends), 95% confidence
+  intervals and paired bootstrap comparisons, plus Gemini Helium as an
+  optional cloud reference ([summary](reports/m4-pro/summary.md)).
+  - **Sentiment:** Gemini Nano leads all local backends at 0.937 (95% CI
+    0.909–0.963; greedy 0.933), ahead of built-in Gemma 4 (0.881, paired
+    Δ +0.056), Gemma 4 E2B on WebLLM (0.873) and Edge's `Aion-1.1-Instruct`
+    (0.843).
+  - **Extraction and triage are tight ties at the top:** on extraction, Gemma 4
+    E2B on WebLLM (0.987), built-in Gemma 4 (greedy 0.985, MTP 0.982, default
+    0.979) and Qwen3.5 2B on WebLLM (0.983) are statistically tied; Gemini Nano
+    is close behind (0.971, greedy 0.973) and Edge trails (0.957). On triage,
+    Gemma 4 E2B on WebLLM (0.758), built-in Gemma 4 (0.735, greedy 0.731, MTP
+    0.729) and Gemini Nano (0.732, greedy 0.729) all tie within 95% paired CIs,
+    ahead of Qwen3.5 2B (0.642) and Edge (0.567). Built-in Gemma 4 matches
+    Gemma 4 E2B on WebLLM on all five suites while decoding 2.6–3.6× faster
+    (96.5–99.1 vs 27.6–38.3 tokens/s, and ~2× Gemini Nano's 44.2–48.9).
+  - **Summarization and translation:** every Summarizer API beats its own
+    browser's Prompt API on ROUGE-L (lexical overlap on 100 short texts, not
+    overall quality). Edge's Summarizer (0.383, 0.363–0.404, 110.1 tokens/s)
+    ties LFM3 1.7B on Transformers.js WebGPU (0.377) and beats Chrome's
+    Summarizer on Nano (0.357), Edge's Prompt API (0.356, 100.5–112.9
+    tokens/s across suites) and Gemma 4's Summarizer (0.347, 0.354 with MTP).
+    On translation, Edge's Translator (`EdgeTranslateKit`, chrF 0.830, 11 ms
+    median) ties Gemini Nano (0.822, 429 ms; greedy 0.823), Gemma 4 E2B on
+    WebLLM (0.813) and Gemma 4 + MTP (0.812), and edges out Chrome's Translator
+    (0.812, 3 ms; paired Δ +0.018, 0.002–0.033); Edge's Prompt API trails at
+    0.727.
+  - **Multi-Token Prediction** speeds up Gemma 4 decoding by 1.97× on
+    extraction (96.0 → 189.4 tokens/s), 1.67× on triage (95.6 → 160.1), 1.42×
+    on greedy summaries (95.6 → 136.2), 1.33× on the Summarizer (96.2 → 127.6)
+    and 1.21× on translation (95.6 → 115.9). Every paired score CI crosses
+    zero, though wording shifts (85/100 greedy summaries, 49/200 translations,
+    0/300 sentiment; the Summarizer also becomes 100% deterministic with MTP,
+    vs 0% identical across fresh sessions without it)
     ([diff](reports/m4-pro/mtp.md)).
-  - The Decisions API: EmbeddingGemma answers in ~30 ms but scores well below
-    the Prompt API (sentiment 0.763, triage 0.483); the `language-model`
-    backend matches it on sentiment (0.897) and only runs on Chrome's CPU
-    backend.
-  - Qwen3 0.6B on Transformers.js Wasm gives the same answer as in Node on
-    every example of every suite; on triage, Transformers.js WebGPU also
-    matches Node on all 60 examples at 94.6 tokens/s (vs 7.9 on Wasm and 48.1
-    in Node on CPU).
+  - **Decisions API:** EmbeddingGemma answers in 29 ms but trails on accuracy
+    (sentiment 0.763, triage 0.456). The `language-model` backend on Chrome's
+    CPU backend scores 0.897 (743 ms; behind Nano's GPU Prompt API, tied with
+    Gemma 4) and 0.629 (1.97 s); on Edge Dev 161 it runs on the GPU (67 ms /
+    256 ms) at 0.687 and 0.520. All three are overconfident (triage ECE
+    0.233–0.285).
+  - **Browser vs native:** Qwen3 0.6B (`q4`) is 100% identical across Wasm
+    (7.2–8.6 tokens/s), WebGPU (98.7–118.8, 12–14× Wasm) and Node (48.3–57.0)
+    on all five suites. Qwen3.5 0.8B (`q4`) is 100% identical between WebGPU
+    (90.9–111.8 tokens/s) and Node, but fails to load on Wasm (missing
+    `GatherBlockQuantized(1)` kernel). LFM3 1.7B (`q4f16`, external
+    `.onnx_data`) loads in ~1 s and decodes at 114.8–124.6 tokens/s on WebGPU,
+    with small `q4f16` divergence from Node (sentiment 0.663 vs 0.700,
+    Δ −0.037, 91.7% identical; 33.0% identical on summaries).
+  - **Cloud reference (`gemini-helium`, `effort: 'low'`):** beats the best
+    local backend on all five suites — sentiment 1.000 (+0.063), summarization
+    0.427 (+0.044), extraction 0.998 (+0.012), translation 0.894 (+0.063),
+    triage 0.842 (+0.084) — at 1.97–2.34 s median latency and $1.00 total
+    ($0.9999) for all 900 examples.
 - **[CPU-only Linux VM](https://swissspidy.github.io/web-ai-evals/linux-cpu/)**
-  (Chrome 158 Stable): Gemini Nano, the Summarizer and Translator APIs and the
-  Decisions API without a GPU.
+  (archived 2026-11-30 snapshot, Chrome 158.0.8127.88 Stable, pre-expansion
+  60-item summarization and triage): Gemini Nano, the Summarizer and Translator
+  APIs and the Decisions API without a GPU, re-rendered with 95% CIs and
+  pre-fix `tokens/s` removed from five affected cells.
 
 To fill in or redo part of a report, resume it: `wae run --resume
 reports/<machine>/run.json --retry` runs what is missing, what failed and what
@@ -301,6 +343,9 @@ request that changes the package.
   redistributed. Their own terms apply:
   - Gemini Nano: Google's Generative AI Prohibited Use Policy and the Chrome
     terms
-  - Phi-4-mini: MIT
-  - Gemma, Gemma 4 and EmbeddingGemma: the Gemma Terms of Use
-  - Qwen2.5 and Qwen3: Apache-2.0
+  - Aion Instruct (Edge built-in; formerly Phi-4-mini): Microsoft Edge terms
+    (the open-weights Aion-1.0-Instruct-2.3B and Phi-4-mini releases are MIT)
+  - Gemma 4: Apache-2.0
+  - Earlier Gemma (1–3) and EmbeddingGemma: the Gemma Terms of Use
+  - Qwen2.5, Qwen3 and Qwen3.5: Apache-2.0
+  - LFM3 (Liquid AI): LFM Open License v1.0 (`lfm1.0`)

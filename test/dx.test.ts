@@ -283,7 +283,7 @@ describe('parity', () => {
     expect(html).toContain('Older browser versions');
     const md = renderMarkdown([run]);
     expect(md).toContain('**Browser vs reference** (accuracy)');
-    expect(md).toContain('| sentiment/m-wasm/chrome | sentiment/m-native/node | +0.000 | 100.0% | 0 |');
+    expect(md).toContain('| sentiment/m-wasm/chrome | sentiment/m-native/node | +0.000 | [+0.000, +0.000] | 100.0% | 0 |');
     expect(md).toContain('behind the channel');
   });
 });

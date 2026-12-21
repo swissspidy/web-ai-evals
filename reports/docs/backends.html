@@ -41,7 +41,7 @@ serves.</p>
 <table>
 <thead><tr><th>Kind</th><th>Helper</th><th>Runs in</th><th>Needs</th></tr></thead>
 <tbody>
-<tr><td><code>prompt-api</code></td><td><code>backend.promptApi()</code></td><td>Chrome (Gemini Nano, Gemma 4), Edge (Phi-4-mini)</td><td>A machine that meets the built-in model's requirements; the <code>gemma4</code> preset for Gemma 4</td></tr>
+<tr><td><code>prompt-api</code></td><td><code>backend.promptApi()</code></td><td>Chrome (Gemini Nano, Gemma 4), Edge (Aion Instruct)</td><td>A machine that meets the built-in model's requirements; the <code>gemma4</code> preset for Gemma 4</td></tr>
 <tr><td><code>summarizer</code></td><td><code>backend.summarizer()</code></td><td>Chrome</td><td>Same as Gemini Nano</td></tr>
 <tr><td><code>writer</code></td><td><code>backend.writer()</code></td><td>Chrome</td><td><code>writing-apis</code> preset</td></tr>
 <tr><td><code>rewriter</code></td><td><code>backend.rewriter()</code></td><td>Chrome</td><td><code>writing-apis</code> preset</td></tr>
@@ -95,9 +95,9 @@ Google Chrome, not Playwright's bundled Chromium, which has no built-in model;
 details.</p>
 <h3 id="prompt-api"><code>prompt-api</code> <a class="anchor" href="#prompt-api" aria-label="Link to this section">#</a></h3>
 <p>The Prompt API (<code>LanguageModel</code>): Gemini Nano in Chrome, Gemma 4 in Chrome
-with the <code>gemma4</code> preset, Phi-4-mini in Edge (Edge Dev or Canary with
-&quot;Prompt API for on-device language model&quot; enabled in <code>edge://flags</code>; not
-available on Linux).</p>
+with the <code>gemma4</code> preset, Aion Instruct in Edge (which replaced Phi-4-mini;
+Edge Dev or Canary with &quot;Prompt API for on-device language model&quot; enabled in
+<code>edge://flags</code>; not available on Linux).</p>
 <ul>
 <li>Each example gets a fresh context: the adapter clones a base session that
 holds the task's <code>system</code> prompt.</li>
@@ -113,7 +113,7 @@ with <code>options: { passSamplingParams: true }</code>.</li>
 </ul>
 <pre><code class="language-ts">backend.promptApi({ id: 'gemini-nano', browsers: ['chrome'] }),
 backend.promptApi({ id: 'gemma4', browsers: ['chrome-gemma4'] }), // browser with presets: ['gemma4']
-backend.promptApi({ id: 'phi-4-mini', browsers: ['edge'] }),</code></pre>
+backend.promptApi({ id: 'edge-builtin', browsers: ['edge'] }),</code></pre>
 <h3 id="summarizer-writer-rewriter"><code>summarizer</code>, <code>writer</code>, <code>rewriter</code> <a class="anchor" href="#summarizer-writer-rewriter" aria-label="Link to this section">#</a></h3>
 <p>The <a href="https://github.com/webmachinelearning/writing-assistance-apis">writing assistance APIs</a>.
 Each serves one task type: <code>summarize</code>, <code>write</code> or <code>rewrite</code>. Writer and
@@ -150,9 +150,11 @@ choice question over the labels, with <code>labelDescriptions</code> as option
 descriptions).</li>
 <li><code>backend.decisionModel({ backend })</code> picks the DevTrial backend:
 <code>'embedding-gemma-v1'</code> (the default) or <code>'language-model'</code> (the options
-scored by the Prompt API's model). In Chrome 158–159 the <code>language-model</code>
+scored by the Prompt API's model). In Chrome 158–160 the <code>language-model</code>
 backend only runs on Chrome's CPU backend: with the on-device model on the
-GPU it reports <code>unavailable</code>, so add the <code>force-cpu</code> preset.</li>
+GPU it reports <code>unavailable</code>, so add the <code>force-cpu</code> preset. In Edge Dev 161,
+<code>language-model</code> runs on the GPU (backed by <code>Aion-1.1-Instruct</code>), while
+<code>embedding-gemma-v1</code> is unavailable.</li>
 <li>The structured result is kept in <code>extra.decision</code>, so the
 <a href="scorers.html#decisions"><code>decisions</code> scorer</a> can measure calibration.</li>
 </ul>
@@ -199,6 +201,9 @@ chat models), <code>summarization</code>, <code>translation</code>, <code>text2t
 run of the same model and dtype is a reference for what the browser build
 should produce. <code>withNativeReference()</code> sets that up
 (<a href="configuration.html#native-backends-and-withnativereference">details</a>).</li>
+<li>Native runs cache downloaded models under <code>~/.cache/web-ai-evals/transformers</code>
+(override with <code>WAE_CACHE_DIR</code>) instead of inside <code>node_modules</code>, so package
+updates do not wipe the cache.</li>
 <li>ONNX Runtime's Wasm is served from the runner's own origin, not a CDN.</li>
 </ul>
 <pre><code class="language-ts">backend.transformers('onnx-community/gemma-3-1b-it-ONNX-GQA', { device: 'webgpu', dtype: 'q4f16' }),
@@ -206,14 +211,14 @@ should produce. <code>withNativeReference()</code> sets that up
 ...withNativeReference(backend.transformers('onnx-community/Qwen3-0.6B-ONNX', { device: 'wasm' }), { runtime: 'bun' }),</code></pre>
 <h2 id="cloud-models">Cloud models <a class="anchor" href="#cloud-models" aria-label="Link to this section">#</a></h2>
 <pre><code class="language-ts">backend.claude('claude-opus-5-5', { effort: 'low', prices: { 'claude-opus-5-5': { input: 4, output: 20 } } }),
-backend.gemini('gemini-3.8-flash', { effort: 'low' }),
+backend.gemini('gemini-helium', { effort: 'low' }),
 backend.openai('gpt-model-id'),                                         // OpenAI, key in OPENAI_API_KEY
 backend.openai('llama3', { baseUrl: 'http://localhost:11434/v1' }),     // any OpenAI-compatible server</code></pre>
 <p>Optional, for comparison: a cloud model on the same suites puts the built-in,
 in-page and cloud models in one report, showing how much quality the cloud
 adds on each task and what it costs in time and money. Nothing calls a cloud
 API unless a config lists one of these backends; each call is billed by the
-provider. The showcase config only adds them with <code>WAE_CLOUD=1</code>. They get the same prompts as the other chat
+provider. The showcase config only adds them with <code>WAE_CLOUD=1</code> (or <code>WAE_CLOUD=gemini</code> / <code>WAE_CLOUD=claude</code> for one provider). They get the same prompts as the other chat
 models, with the task's JSON schema as structured output, and run once per
 run as the browser id <code>cloud</code> (<code>--browsers cloud</code> selects them).</p>
 <div class="scroll">
@@ -257,20 +262,20 @@ in headless Chromium.</p>
 <table>
 <thead><tr><th>Backend</th><th>Adapter</th><th>Verified end to end</th></tr></thead>
 <tbody>
-<tr><td>Prompt API (Gemini Nano, Chrome)</td><td><code>prompt-api</code></td><td>✅ Chrome 158 Stable (latest, 2026-11-30) and 154, Linux, CPU backend; Chrome 155–156 and 159–160, macOS, Apple M4 Pro GPU</td></tr>
-<tr><td>Prompt API (Phi-4-mini, Edge)</td><td><code>prompt-api</code></td><td>✅ Edge Dev 160, macOS, Apple M4 Pro, on every suite (<a href="../m4-pro/run.json">results</a>). A first run failed with &quot;The device is unable to create a session&quot; while the model was still being set up; a later run in the same profile worked</td></tr>
-<tr><td>Prompt API (Gemma 4 2B, Chrome flag)</td><td><code>prompt-api</code> + <code>gemma4</code> preset</td><td>✅ Chrome 155–156 and 159–160, macOS, Apple M4 Pro GPU; crashes without a GPU (<a href="browser-automation.html#gemma-4-as-the-built-in-model">details</a>)</td></tr>
-<tr><td>Summarizer / Writer / Rewriter</td><td><code>summarizer</code>, <code>writer</code>, <code>rewriter</code></td><td>✅ Summarizer on Chrome 158 and 154 (the <code>plain-text</code> issue from 154 is fixed in 158); Writer and Rewriter need the <code>writing-apis</code> flag preset</td></tr>
-<tr><td>Translator</td><td><code>translator</code></td><td>✅ Chrome 154 (fails on first use until Chrome installs the translation runtime; the runner retries — <a href="browser-automation.html#known-api-issues-seen-during-runs-chrome-154-stable-linux-cpu-backend">details</a>); ⚠️ Chrome 158 on the CPU-only Linux VM: <code>create()</code> succeeds but every <code>translate()</code> fails with <code>UnknownError</code>, ✅ Chrome 159 on an Apple M4 Pro (chrF 0.812)</td></tr>
+<tr><td>Prompt API (Gemini Nano, Chrome)</td><td><code>prompt-api</code></td><td>✅ Chrome 158 Stable (2026-11-30) and 154, Linux, CPU backend; Chrome 155–156 and 159–160 (160.0.8195.45, <code>v3Nano 2025.06.30.1229</code>, default and <code>most-predictable</code>), macOS, Apple M4 Pro GPU (<a href="../m4-pro/run.json">results</a>)</td></tr>
+<tr><td>Prompt API (Aion Instruct, Edge)</td><td><code>prompt-api</code></td><td>✅ Edge Dev 160 (<code>Aion-1.1-Instruct</code> <code>2026.10.2.1</code>, formerly mislabeled <code>phi-4-mini</code>) and Edge Dev 161.0.4465.0 (<code>Aion-1.1-Instruct</code> <code>2026.12.19.1</code>, <code>EdgeLLMRuntime</code> <code>2026.12.14.1</code>), macOS, Apple M4 Pro GPU, on every suite (<a href="../m4-pro/run.json">results</a>). A first run can fail with &quot;The device is unable to create a session&quot; while the runtime or model finishes updating; retrying in the same profile succeeds</td></tr>
+<tr><td>Prompt API (Gemma 4 2B, Chrome flag)</td><td><code>prompt-api</code> + <code>gemma4</code> preset</td><td>✅ Chrome 155–156 and 159–160 (160.0.8195.45, <code>gemma4 2026.12.4.1031</code>, default and <code>most-predictable</code>), macOS, Apple M4 Pro GPU; crashes without a GPU (<a href="browser-automation.html#gemma-4-as-the-built-in-model">details</a>)</td></tr>
+<tr><td>Summarizer / Writer / Rewriter</td><td><code>summarizer</code>, <code>writer</code>, <code>rewriter</code></td><td>✅ Summarizer on Chrome 154 and 158 (Linux CPU; the <code>plain-text</code> issue from 154 is fixed in 158), Chrome 160.0.8195.45 (M4 Pro GPU, Nano and Gemma 4 with/without MTP) and Edge Dev 161.0.4465.0 (M4 Pro GPU, <code>Aion-1.1-Instruct</code>); Writer and Rewriter need the <code>writing-apis</code> flag preset (not in the showcase)</td></tr>
+<tr><td>Translator</td><td><code>translator</code></td><td>✅ Chrome 154 (fails on first use until Chrome installs the translation runtime; the runner retries — <a href="browser-automation.html#known-api-issues-seen-during-runs-chrome-154-stable-linux-cpu-backend">details</a>); ⚠️ Chrome 158 on the CPU-only Linux VM: <code>create()</code> succeeds but every <code>translate()</code> fails with <code>UnknownError</code>; ✅ Chrome 160.0.8195.45 (<code>TranslateKit 2025.11.24.0</code>, chrF 0.812, 3 ms) and Edge Dev 161.0.4465.0 (<code>EdgeTranslateKit 2026.11.24.1</code>, chrF 0.830, 11 ms) on Apple M4 Pro</td></tr>
 <tr><td>Classifier (WebAI Studio extension polyfill)</td><td><code>classifier</code></td><td>⚠️ needs the extension installed in the profile</td></tr>
-<tr><td>Decisions API (<code>DecisionModel</code>)</td><td><code>decision</code> + <code>decisions</code> preset</td><td>✅ Chrome 158 Stable, Linux, CPU backend: <code>embedding-gemma-v1</code> and <code>language-model</code> (Gemini Nano) backends (<a href="../linux-cpu/run.json">results</a>); Chrome 159–160, Apple M4 Pro: <code>embedding-gemma-v1</code> on the GPU, and <code>language-model</code> with the <code>force-cpu</code> preset (<a href="../m4-pro/run.json">results</a>; it reports unavailable on the GPU)</td></tr>
-<tr><td>Cloud models (Claude, Gemini, OpenAI-compatible)</td><td><code>cloud</code></td><td>⚠️ Tested against recorded streaming responses of each API; not yet run against the live APIs</td></tr>
-<tr><td>Multi-Token Prediction (Gemma 4)</td><td><code>mtp</code> preset</td><td>✅ Chrome 159–160, Apple M4 Pro: 1.7–1.9× faster decoding on triage and extraction (1.4× on summaries, 1.1× on translation) at the same quality (<a href="../m4-pro/mtp.md">diff</a>); needs Gemma 4, so a GPU</td></tr>
-<tr><td>WebLLM</td><td><code>webllm</code></td><td>✅ Chrome 159–160, macOS, Apple M4 Pro GPU: Gemma 4 E2B and Qwen3 1.7B on every suite (triage refreshed on Chrome 160). ⚠️ Earlier, on Chrome 156, Gemma 3 1B only loaded with <code>chatOpts: { sliding_window_size: -1 }</code> on WebLLM 0.2.85 and then returned empty answers for most summaries, a fault in WebLLM's Gemma 3 build (<a href="browser-automation.html#webllm-gemma-3-1b-on-0285">details</a>); SwiftShader loses the device</td></tr>
-<tr><td>Transformers.js WebGPU</td><td><code>transformers</code> + <code>device: webgpu</code></td><td>✅ Chrome 156 (Gemma 3 1B q4f16) and Chrome 160 (Qwen3 0.6B q4 on triage: 60/60 identical to the Node reference, 94.6 tokens/s), macOS, Apple M4 Pro GPU; needs a WebGPU adapter with <code>shader-f16</code> for f16 dtypes; no single model file can exceed 2 GB (Qwen3 1.7B q4 can't load), and creating the ONNX Runtime Web session for Qwen3 1.7B q4f16 failed with <code>std::bad_alloc</code> in runs on Chrome 159–160, M4 Pro, though the same weights run natively</td></tr>
-<tr><td>Transformers.js Wasm</td><td><code>transformers</code> + <code>device: wasm</code></td><td>✅ Chrome 154 (Qwen2.5-0.5B q4); Chrome 159–160, Apple M4 Pro (Qwen3 0.6B q4: identical answers to the Node reference on every example of every suite; triage refreshed on Chrome 160)</td></tr>
+<tr><td>Decisions API (<code>DecisionModel</code>)</td><td><code>decision</code> + <code>decisions</code> preset</td><td>✅ Chrome 158 Stable, Linux, CPU backend: <code>embedding-gemma-v1</code> and <code>language-model</code> (Gemini Nano) (<a href="../linux-cpu/run.json">results</a>); Chrome 160.0.8195.45, Apple M4 Pro: <code>embedding-gemma-v1</code> (<code>AIEmbeddings 2026.5.19.1005</code>) on the GPU and <code>language-model</code> (<code>v3Nano 2025.08.14.1358</code>) with <code>force-cpu</code> (unavailable on the GPU); Edge Dev 161.0.4465.0, Apple M4 Pro: <code>language-model</code> (<code>Aion-1.1-Instruct</code>) on the GPU (<a href="../m4-pro/run.json">results</a>)</td></tr>
+<tr><td>Cloud models (Claude, Gemini, OpenAI-compatible)</td><td><code>cloud</code></td><td>✅ Gemini verified live (<code>gemini-helium</code>, <code>effort: 'low'</code>, 900/900 across all five suites, <a href="../m4-pro/run.json">results</a>); ⚠️ Claude and OpenAI-compatible tested against recorded streaming responses only, not yet run against the live APIs</td></tr>
+<tr><td>Multi-Token Prediction (Gemma 4)</td><td><code>mtp</code> preset</td><td>✅ Chrome 160.0.8195.45 (<code>gemma4 2026.12.4.1031</code>), Apple M4 Pro: 1.97× faster decoding on extraction, 1.67× on triage, 1.42× on greedy summaries, 1.33× on the Summarizer and 1.21× on translation, with every paired score CI crossing zero (<a href="../m4-pro/mtp.md">diff</a>); needs Gemma 4, so a GPU</td></tr>
+<tr><td>WebLLM</td><td><code>webllm</code></td><td>✅ Chrome 160.0.8195.45, macOS, Apple M4 Pro GPU (WebLLM 0.2.89): <code>gemma-4-E2B-it-q4f16_1-MLC</code> and <code>Qwen3.5-2B-q4f16_1-MLC</code> on every suite (earlier also Qwen3 1.7B). Gemma 3 1B (<code>gemma3-1b-it-q4f16_1-MLC</code>), which returned 46/60 empty summaries on 0.2.85, is verified fixed on 0.2.89 with no <code>chatOpts</code> override (60/60 ok, ROUGE-L 0.292; <a href="browser-automation.html#webllm-gemma-3-1b-on-0285">details</a>); SwiftShader loses the device</td></tr>
+<tr><td>Transformers.js WebGPU</td><td><code>transformers</code> + <code>device: webgpu</code></td><td>✅ Chrome 160.0.8195.45, macOS, Apple M4 Pro GPU (Transformers.js 4.3.2): <code>LFM3-1.7B-ONNX</code> (<code>q4f16</code>, 1.09 GB external <code>.onnx_data</code>), <code>Qwen3.5-0.8B-Text-ONNX</code> (<code>q4</code>, 551 MB external <code>.onnx_data</code>, 100% identical to Node) and <code>Qwen3-0.6B-ONNX</code> (<code>q4</code>, 100% identical to Node) on all five suites (earlier also Gemma 3 1B <code>q4f16</code> on Chrome 156). Needs <code>shader-f16</code> for f16 dtypes; no single model file can exceed 2 GB (Qwen3 1.7B <code>q4</code> can't load), and the older monolithic 1.43 GB <code>Qwen3-1.7B-ONNX</code> <code>q4f16</code> hit <code>std::bad_alloc</code> in Chrome 159–160</td></tr>
+<tr><td>Transformers.js Wasm</td><td><code>transformers</code> + <code>device: wasm</code></td><td>✅ Chrome 154 (Qwen2.5-0.5B <code>q4</code>); Chrome 160.0.8195.45, Apple M4 Pro (<code>Qwen3-0.6B-ONNX</code> <code>q4</code>: 100% identical to Node and WebGPU on all five suites). ⚠️ <code>Qwen3.5-0.8B-Text-ONNX</code> (<code>q4</code>) fails to load on Wasm (<code>ERROR_CODE: 9</code>, missing <code>GatherBlockQuantized(1)</code> kernel in ONNX Runtime Web)</td></tr>
 <tr><td>Transformers.js native reference (Bun)</td><td><code>transformers</code> + <code>runtime: 'bun'</code></td><td>✅ Bun 1.4.4 (Qwen2.5-0.5B q4: identical answers to the Node reference on 30 of 30 examples)</td></tr>
-<tr><td>Transformers.js native reference (Node)</td><td><code>transformers</code> + <code>runtime: 'node'</code></td><td>✅ Node 24, ONNX Runtime for Node, CPU (Qwen2.5-0.5B q4: identical answers to Chromium 158 on Wasm on 30 of 30 examples, 7–11× faster)</td></tr>
+<tr><td>Transformers.js native reference (Node)</td><td><code>transformers</code> + <code>runtime: 'node'</code></td><td>✅ Node 24 (Linux, Qwen2.5-0.5B <code>q4</code>) and Node 26.13.1 (Apple M4 Pro, <code>LFM3-1.7B-ONNX</code> <code>q4f16</code>, <code>Qwen3.5-0.8B-Text-ONNX</code> <code>q4</code> and <code>Qwen3-0.6B-ONNX</code> <code>q4</code> on all five suites), ONNX Runtime for Node, CPU</td></tr>
 <tr><td>Mock (deterministic, for tests)</td><td><code>mock</code></td><td>✅ CI, in the page and natively</td></tr>
 </tbody>
 </table>

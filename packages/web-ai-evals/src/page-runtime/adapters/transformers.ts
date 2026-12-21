@@ -23,12 +23,16 @@ const loadTransformers = async () => {
 
 const CACHE_NAME = 'transformers-cache';
 
-async function isCached(model: string): Promise<boolean> {
+async function isCached(model: string, dtype: string | Record<string, string>): Promise<boolean> {
   try {
     if (!(await caches.has(CACHE_NAME))) return false;
     const cache = await caches.open(CACHE_NAME);
     const keys = await cache.keys();
-    return keys.some((req) => req.url.includes(`/${model}/`) && /\.onnx(_data)?$/.test(new URL(req.url).pathname));
+    const suffix = typeof dtype === 'string' && dtype !== 'fp32' ? `_${dtype}.onnx` : '.onnx';
+    return keys.some((req) => {
+      const p = new URL(req.url).pathname;
+      return req.url.includes(`/${model}/`) && (p.endsWith(suffix) || p.endsWith(`${suffix}_data`));
+    });
   } catch {
     return false;
   }
@@ -51,7 +55,7 @@ export const transformersAdapter: BackendAdapter = {
       }
     }
     if (devices.some((d) => d.startsWith('webnn')) && !('ml' in navigator)) return { availability: 'unavailable', reason: 'WebNN is not available' };
-    return { availability: (await isCached(spec.model)) ? 'available' : 'downloadable' };
+    return { availability: (await isCached(spec.model, effective.dtype)) ? 'available' : 'downloadable' };
   },
 
   async load(spec, _task, ctx) {

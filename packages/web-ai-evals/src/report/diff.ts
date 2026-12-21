@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
-import type { CellResult, RunFile } from '../core/index.js';
-import { cellTokensPerSecond } from './format.js';
+import { exampleScoreMeans, pairedDiffCI, type CellResult, type ConfidenceInterval, type RunFile } from '../core/index.js';
+import { cellLatencyDist, cellTokensPerSecond, cellTtftDist } from './format.js';
 
 export interface FieldChange {
   field: string;
@@ -13,6 +13,10 @@ export interface ScoreDelta {
   before: number;
   after: number;
   delta: number;
+  /** Paired 95% bootstrap CI of `delta` over shared examples (per-example metrics only). */
+  ci?: ConfidenceInterval;
+  /** True when `ci` excludes 0 (and at least 6 shared examples were compared). */
+  significant?: boolean;
   flagged: boolean;
 }
 
@@ -83,7 +87,7 @@ const ENV_FIELDS: Array<[string, (c: CellResult) => unknown]> = [
 ];
 
 /** Device state Chrome records next to the model (not the model itself): never a model change. */
-const DEVICE_STATE_KEYS = new Set(['performanceClass', 'vramMb', 'modelCrashCount']);
+const DEVICE_STATE_KEYS = new Set(['performanceClass', 'performanceClassGpuId', 'vramMb', 'modelCrashCount']);
 
 function modelComponents(components: unknown): unknown {
   if (!components || typeof components !== 'object') return components;
@@ -168,15 +172,28 @@ function diffCell(
     // (e.g. words per output) use a relative one.
     const bounded = x >= 0 && x <= 1 && y >= 0 && y <= 1;
     const flagged = bounded ? Math.abs(delta) >= scoreThreshold : Math.abs(delta) / Math.max(Math.abs(x), 1e-9) >= relativeThreshold;
-    scores.push({ metric, before: x, after: y, delta, flagged });
-    if (flagged) flags.push(`${metric} ${delta > 0 ? 'improved' : 'regressed'}: ${x.toFixed(3)} → ${y.toFixed(3)}`);
+    const isPerExample = metric in before.summary.scores && metric in after.summary.scores;
+    const paired = isPerExample ? pairedDiffCI(exampleScoreMeans(before.results, metric), exampleScoreMeans(after.results, metric)) : undefined;
+    scores.push({
+      metric,
+      before: x,
+      after: y,
+      delta,
+      ...(paired?.ci ? { ci: paired.ci } : {}),
+      ...(paired?.significant !== undefined ? { significant: paired.significant } : {}),
+      flagged,
+    });
+    if (flagged) {
+      const lowerBetter = /\.(mae|brier|ece|invalidLabelRate)$/.test(metric);
+      const verb = !bounded && !lowerBetter ? 'changed' : (lowerBetter ? delta < 0 : delta > 0) ? 'improved' : 'regressed';
+      flags.push(`${metric} ${verb}: ${x.toFixed(3)} → ${y.toFixed(3)}`);
+    }
   }
 
   const latency: LatencyDelta[] = [];
   const lat = (c: CellResult, m: LatencyDelta['metric']) => {
     if (m === 'tokensPerSecond.p50') return cellTokensPerSecond(c);
-    const [field] = m.split('.') as ['ttftMs' | 'totalMs'];
-    return c.summary[field]?.p50;
+    return m === 'ttftMs.p50' ? cellTtftDist(c)?.p50 : cellLatencyDist(c)?.p50;
   };
   for (const metric of ['ttftMs.p50', 'totalMs.p50', 'tokensPerSecond.p50'] as const) {
     const x = lat(before, metric);

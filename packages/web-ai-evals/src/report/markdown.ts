@@ -1,6 +1,23 @@
 import { computeParity, type RunFile } from '../core/index.js';
 import { comparedOutputs, type RunDiff } from './diff.js';
-import { cellStatus, cellTokensPerSecond, ms, modelLabel, num, pct, score, signed } from './format.js';
+import {
+  cellCostUsd,
+  cellLatencyDist,
+  cellRepeatStats,
+  cellScoreCI,
+  cellStatus,
+  cellTokensPerSecond,
+  cellTtftDist,
+  fmtCi,
+  fmtDeltaCi,
+  fmtUsd,
+  modelLabel,
+  ms,
+  num,
+  pct,
+  score,
+  signed,
+} from './format.js';
 
 /** Escape a value for a Markdown table cell. */
 const cell = (v: unknown) => String(v ?? '').replace(/\|/g, '\\|').replace(/\r?\n/g, ' ');
@@ -19,18 +36,34 @@ export function renderMarkdown(runs: RunFile[]): string {
   for (const id of [...new Set(cells.map((c) => c.dataset.id))]) {
     const dc = cells.filter((c) => c.dataset.id === id);
     const primary = dc[0].scorers[0];
-    lines.push(`## ${id}`, '', `| Backend | Model | Browser | Status | ${cell(primary)} | TTFT p50 | Latency p50 | Tokens/s p50 |`, '|---|---|---|---|---:|---:|---:|---:|');
+    const hasRepeats = dc.some((c) => (cellRepeatStats(c)?.repeats ?? 1) > 1);
+    const hasCost = dc.some((c) => cellCostUsd(c) !== undefined);
+    const repHead = hasRepeats ? ' Repeats |' : '';
+    const repSep = hasRepeats ? '---:|' : '';
+    const costHead = hasCost ? ' Cost |' : '';
+    const costSep = hasCost ? '---:|' : '';
+    lines.push(
+      `## ${id}`,
+      '',
+      `| Backend | Model | Browser | Status | ${cell(primary)} | 95% CI |${repHead} TTFT p50 | Latency p50 | Tokens/s p50 |${costHead}`,
+      `|---|---|---|---|---:|---:|${repSep}---:|---:|---:|${costSep}`,
+    );
     for (const c of dc) {
+      const rs = cellRepeatStats(c);
+      const repCol = hasRepeats
+        ? ` ${rs ? `${rs.repeats}×${rs.outputAgreement !== undefined ? ` (${pct(rs.outputAgreement)} same)` : ''}` : '1×'} |`
+        : '';
+      const costCol = hasCost ? ` ${fmtUsd(cellCostUsd(c)?.total)} |` : '';
       lines.push(
-        `| ${cell(c.backend.id)} | ${cell(modelLabel(c))} | ${cell(`${c.environment.browser.id} ${c.environment.browser.version}`)} | ${cell(cellStatus(c).label)} | ${score(c.summary.scores[primary])} | ${ms(c.summary.ttftMs?.p50)} | ${ms(c.summary.warm?.totalMs?.p50 ?? c.summary.totalMs?.p50)} | ${num(cellTokensPerSecond(c))} |`,
+        `| ${cell(c.backend.id)} | ${cell(modelLabel(c))} | ${cell(`${c.environment.browser.id} ${c.environment.browser.version}`)} | ${cell(cellStatus(c).label)} | ${score(c.summary.scores[primary])} | ${fmtCi(cellScoreCI(c, primary))} |${repCol} ${ms(cellTtftDist(c)?.p50)} | ${ms(cellLatencyDist(c)?.p50)} | ${num(cellTokensPerSecond(c))} |${costCol}`,
       );
     }
     lines.push('');
     const parity = parityAll.filter((p) => p.dataset === id);
     if (parity.length) {
-      lines.push(`**Browser vs reference** (${cell(parity[0].metric)})`, '', '| Run | Reference | Δ | Same output | Failed only here |', '|---|---|---:|---:|---:|');
+      lines.push(`**Browser vs reference** (${cell(parity[0].metric)})`, '', '| Run | Reference | Δ | 95% CI (Δ) | Same output | Failed only here |', '|---|---|---:|---:|---:|---:|');
       for (const p of parity) {
-        lines.push(`| ${cell(p.key)} | ${cell(p.reference)} | ${p.delta === undefined ? '—' : signed(p.delta)}${p.flagged ? ' ⚠️' : ''} | ${pct(p.agreement)} | ${p.failedOnlyHere} |`);
+        lines.push(`| ${cell(p.key)} | ${cell(p.reference)} | ${p.delta === undefined ? '—' : signed(p.delta)}${p.flagged ? ' ⚠️' : ''} | ${fmtDeltaCi(p.deltaCi)} | ${pct(p.agreement)} | ${p.failedOnlyHere} |`);
       }
       lines.push('');
     }
@@ -47,8 +80,18 @@ export function renderDiffMarkdown(diff: RunDiff): string {
     if (!c.flags.length && !changed.length && !c.changedOutputs.length) continue;
     const b = c.before.environment;
     const a = c.after.environment;
-    lines.push(`### ${c.key}`, '',
-      `- browser: ${b.browser.version} → ${a.browser.version}; model: ${b.backend.model ?? '?'} ${b.backend.modelVersion ?? ''} → ${a.backend.model ?? '?'} ${a.backend.modelVersion ?? ''}`, ...c.scores.map((s) => `- ${s.metric}: ${score(s.before)} → ${score(s.after)} (${signed(s.delta)})`), `- outputs changed: ${c.changedOutputs.length}/${comparedOutputs(c)}`, '');
+    const scoreLines = c.scores.map((s) => {
+      const ci = s.ci ? `, 95% CI ${fmtDeltaCi(s.ci)}${s.significant === true ? ', excludes 0' : ''}` : '';
+      return `- ${s.metric}: ${score(s.before)} → ${score(s.after)} (${signed(s.delta)}${ci})`;
+    });
+    lines.push(
+      `### ${c.key}`,
+      '',
+      `- browser: ${b.browser.version} → ${a.browser.version}; model: ${b.backend.model ?? '?'} ${b.backend.modelVersion ?? ''} → ${a.backend.model ?? '?'} ${a.backend.modelVersion ?? ''}`,
+      ...scoreLines,
+      `- outputs changed: ${c.changedOutputs.length}/${comparedOutputs(c)}`,
+      '',
+    );
   }
   if (diff.onlyBefore.length || diff.onlyAfter.length) {
     lines.push('### Unmatched cells', '', `- only before: ${diff.onlyBefore.join(', ') || 'none'}`, `- only after: ${diff.onlyAfter.join(', ') || 'none'}`, '');

@@ -73,6 +73,7 @@ export const mockAdapter: BackendAdapter = {
         for (const w of words) {
           await sleep(delay, rctx.signal);
           rctx.onChunk(w);
+          rctx.onToken?.();
         }
         return { output, outputTokens: words.length, tokenCountSource: 'reported' };
       },

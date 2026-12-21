@@ -76,8 +76,8 @@ export interface RunOptions {
   /** Output directory for run files. Default ./results relative to the config. */
   outDir?: string;
   /**
-   * Check each Chrome channel against its latest release (Chrome's public
-   * version history API) and record the result. Default true. `requireLatest`
+   * Check each Chrome and Edge channel against its latest release (via their
+   * public version APIs) and record the result. Default true. `requireLatest`
    * turns it on regardless; WAE_NO_VERSION_CHECK=1 turns both off.
    */
   checkLatest?: boolean;
@@ -146,6 +146,9 @@ export function resolveConfig(config: EvalConfig, baseDir: string): ResolvedConf
     }
     if ((b.kind === 'cloud') !== (b.runtime === 'cloud')) {
       throw new Error(`backend "${b.id}": the cloud kind runs in the "cloud" runtime, and only it does (use backend.claude(), backend.gemini() or backend.openai())`);
+    }
+    if (b.repeats !== undefined && (!Number.isInteger(b.repeats) || b.repeats < 1)) {
+      throw new Error(`backend "${b.id}": repeats must be an integer of at least 1, got ${b.repeats}`);
     }
   }
   for (const s of config.suites) {

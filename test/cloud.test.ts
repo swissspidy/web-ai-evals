@@ -137,6 +137,8 @@ describe('cloud backends', () => {
     expect(claude.results[0].extra).toMatchObject({ stopReason: 'end_turn', costUsd: (40 * 1 + 10 * 10) / 1e6 });
     // Gemini's thoughts are left out of the answer but billed as output.
     expect(gemini.results[0].timings.outputTokens).toBe(10);
+    // Buffered SSE frames are not reported as a decode tokens/s rate without a local tokenizer.
+    expect(gemini.results[0].timings.tokensPerSecond).toBeUndefined();
     expect(gemini.results[0].extra).toMatchObject({ servedBy: 'gemini-test-001', thinkingTokens: 8 });
     expect(openai.results[0].extra).toMatchObject({ servedBy: 'gpt-test', finishReason: 'stop' });
 

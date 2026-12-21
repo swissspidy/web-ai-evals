@@ -26,7 +26,7 @@ export type Device = 'webgpu' | 'wasm' | 'webnn' | 'cpu' | 'auto';
 
 /** Serializable description of a backend. Sent from the runner to the page. */
 export interface BackendSpec {
-  /** Unique label used in reports, e.g. "gemma3-1b-webllm". */
+  /** Unique label used in reports, e.g. "gemma4-e2b-webllm". */
   id: string;
   kind: BackendKind;
   /** Model id for backends that take one (WebLLM, Transformers.js). */
@@ -41,7 +41,7 @@ export interface BackendSpec {
   generation?: GenerationOptions;
   /**
    * Runner-side filter: only run this backend in these browser ids (e.g. the
-   * Prompt API as "phi-4-mini" only in Edge). Ignored by the page runtime and
+   * Prompt API as "edge-builtin" only in Edge). Ignored by the page runtime and
    * by native backends.
    */
   browsers?: string[];
@@ -58,6 +58,11 @@ export interface BackendSpec {
    * reports: usually a native reference of the same model and dtype.
    */
   reference?: string;
+  /**
+   * Override `run.repeats` for this backend (e.g. 3 for stochastic built-in
+   * models, 1 for slow deterministic CPU/Wasm references).
+   */
+  repeats?: number;
 }
 
 export interface GenerationOptions {
@@ -231,7 +236,7 @@ export interface Environment {
     headless: boolean;
     /** navigator.userAgentData full version list, when exposed. */
     fullVersionList?: { brand: string; version: string }[];
-    /** How the installed version compares with the channel's latest release (Chrome only). */
+    /** How the installed version compares with the channel's latest release (Chrome and Edge). */
     freshness?: BrowserFreshness;
   };
   os: { platform: string; release: string; arch: string; version?: string };
@@ -369,6 +374,25 @@ export interface DatasetRef {
   license?: string;
 }
 
+export interface ConfidenceInterval {
+  low: number;
+  high: number;
+  /** Confidence level, e.g. 0.95 for a 95% interval. */
+  level: number;
+  method: 'wilson' | 'bootstrap' | 'order-stat';
+  /** Number of independent units (e.g. distinct examples) the interval was computed over. */
+  n: number;
+}
+
+export interface RepeatStats {
+  /** Number of repeats recorded. */
+  repeats: number;
+  /** Sample standard deviation of each scorer's per-repeat dataset mean. */
+  scoreSd: Record<string, number>;
+  /** Share of examples whose repeats all succeeded with the same whitespace-normalized output. */
+  outputAgreement?: number;
+}
+
 export interface Distribution {
   n: number;
   mean: number;
@@ -377,6 +401,8 @@ export interface Distribution {
   p95: number;
   min: number;
   max: number;
+  /** Distribution-free 95% confidence interval for the median (when n >= 6). */
+  p50Ci?: ConfidenceInterval;
 }
 
 export interface CellSummary {
@@ -387,6 +413,13 @@ export interface CellSummary {
   unavailable: number;
   /** Mean of each per-example score over all attempted examples; errors and timeouts count as 0. */
   scores: Record<string, number>;
+  /**
+   * 95% confidence interval for each scorer's mean, clustered by example id
+   * (repeats are averaged per example first so they do not shrink the interval).
+   */
+  scoreCIs?: Record<string, ConfidenceInterval>;
+  /** Run-to-run variability when `repeats > 1`. */
+  repeatStats?: RepeatStats;
   /** Dataset-level metrics from scorer aggregates (e.g. macro F1). */
   aggregates: Record<string, number>;
   ttftMs?: Distribution;

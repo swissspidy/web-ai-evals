@@ -1,4 +1,4 @@
-import { mkdir } from 'node:fs/promises';
+import { mkdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { chromium, type BrowserContext } from 'playwright';
 import type { BrowserConfig } from './config.js';
@@ -10,6 +10,10 @@ import type { BrowserConfig } from './config.js';
  * - `--disable-features=...,OptimizationHints,Translate,...` disables the on-device
  *   model service and the Translator backend.
  * - `--disable-extensions` blocks extension polyfills (WebAI Studio's Classifier).
+ * - `--optimization-guide-performance-class=8` (added in Playwright 1.66,
+ *   microsoft/playwright#43992) forces `kGpuBlocked`, caches it with an empty
+ *   `performance_class_gpu_id` ("0:0:") in `Local State`, and silently pushes
+ *   Chrome onto the CPU on-device model (blocking GPU-only models like Gemma 4).
  * We drop those defaults and re-add the harmless part of Playwright's feature list.
  */
 export const IGNORED_DEFAULT_ARGS = [
@@ -19,6 +23,7 @@ export const IGNORED_DEFAULT_ARGS = [
   '--disable-extensions',
   '--disable-component-extensions-with-background-pages',
   '--disable-default-apps',
+  '--optimization-guide-performance-class=8',
 ];
 
 const KEEP_DISABLED_FEATURES = [
@@ -73,12 +78,13 @@ export function browserArgs(config: BrowserConfig): { args: string[]; flags: str
     enable.push(...(preset.enable ?? []));
     args.push(...(preset.args ?? []));
   }
-  const disable = [...KEEP_DISABLED_FEATURES, ...(config.disableFeatures ?? [])];
+  const disable = [...new Set([...KEEP_DISABLED_FEATURES, ...(config.disableFeatures ?? [])])];
+  const uniqueEnable = [...new Set(['CDPScreenshotNewSurface', ...enable])];
+  const uniqueArgs = [...new Set(args)];
   // Chrome uses the last occurrence of a switch, so these override Playwright's own lists.
-  args.push(`--disable-features=${disable.join(',')}`);
-  args.push(`--enable-features=${['CDPScreenshotNewSurface', ...enable].join(',')}`);
-  const flags = [...args];
-  return { args, flags };
+  uniqueArgs.push(`--disable-features=${disable.join(',')}`);
+  uniqueArgs.push(`--enable-features=${uniqueEnable.join(',')}`);
+  return { args: uniqueArgs, flags: [...uniqueArgs] };
 }
 
 export function proxyFor(config: BrowserConfig): { server: string; bypass: string } | undefined {
@@ -94,16 +100,45 @@ export interface LaunchedBrowser {
   version: string;
 }
 
+/**
+ * Detects a profile whose cached `performance_class` was pinned to 8 (`kGpuBlocked`)
+ * by an override switch such as Playwright 1.66's `--optimization-guide-performance-class=8`.
+ * Chromium writes an empty `DeviceInfo` (`"0:0:"`) alongside the current browser version
+ * and otherwise reuses that cached value until the browser updates.
+ */
+export async function hasOverriddenPerformanceClass(profileDir: string): Promise<boolean> {
+  const raw = await readFile(path.join(profileDir, 'Local State'), 'utf8').catch(() => undefined);
+  if (!raw) return false;
+  try {
+    const od = (JSON.parse(raw) as { optimization_guide?: { on_device?: { performance_class?: number; performance_class_gpu_id?: string } } })
+      .optimization_guide?.on_device;
+    return od?.performance_class === 8 && od.performance_class_gpu_id === '0:0:';
+  } catch {
+    return false;
+  }
+}
+
 export async function launchBrowser(config: BrowserConfig & { id: string }, profilesDir: string): Promise<LaunchedBrowser> {
   const profileDir = config.profileDir ?? path.join(profilesDir, config.id);
   await mkdir(profileDir, { recursive: true });
-  const { args, flags } = browserArgs(config);
+  const explicitPerfClass = config.args?.some((a) => a.startsWith('--optimization-guide-performance-class='));
+  // Ask Chrome/Edge to re-run its own hardware classification once if a prior
+  // Playwright launch cached the `kGpuBlocked` ("0:0:") override in this profile.
+  const refreshPerfClass = config.channel !== 'chromium' && !explicitPerfClass && (await hasOverriddenPerformanceClass(profileDir));
+  const { args, flags } = browserArgs(
+    refreshPerfClass
+      ? { ...config, enableFeatures: [...(config.enableFeatures ?? []), 'OnDeviceModelFetchPerformanceClassEveryStartup'] }
+      : config,
+  );
+  const ignoreDefaultArgs = config.args?.includes('--optimization-guide-performance-class=8')
+    ? IGNORED_DEFAULT_ARGS.filter((a) => a !== '--optimization-guide-performance-class=8')
+    : IGNORED_DEFAULT_ARGS;
   const context = await chromium.launchPersistentContext(profileDir, {
     channel: config.channel === 'chromium' ? undefined : config.channel,
     executablePath: config.executablePath ?? (config.channel === 'chromium' ? process.env.WAE_CHROMIUM_EXECUTABLE : undefined),
     headless: config.headless ?? false,
     args,
-    ignoreDefaultArgs: IGNORED_DEFAULT_ARGS,
+    ignoreDefaultArgs,
     proxy: proxyFor(config),
     viewport: { width: 1000, height: 700 },
   });
