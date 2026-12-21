@@ -1,56 +1,48 @@
-# Diff 2026-11-30T20-56-19-ee3bad → 2026-11-30T20-56-19-ee3bad
+# Diff 2026-12-20T21-29-40-f049a8 → 2026-12-20T21-29-40-f049a8
 
 **3 flagged change(s):**
 
-- extraction/gemma4-greedy (chrome-gemma4 → chrome-gemma4-mtp): totalMs.p50 changed ×0.66: 528.9 → 349.4
-- extraction/gemma4-greedy (chrome-gemma4 → chrome-gemma4-mtp): tokensPerSecond.p50 changed ×1.90: 95.0 → 179.9
-- triage/gemma4-greedy (chrome-gemma4 → chrome-gemma4-mtp): tokensPerSecond.p50 changed ×1.68: 95.0 → 159.1
-
-### sentiment/gemma4-greedy (chrome-gemma4 → chrome-gemma4-mtp)
-
-- browser: 159.0.8154.34 → 159.0.8154.34; model: gemma4 component 2026.11.3.1140 → gemma4 component 2026.11.3.1140
-- accuracy: 0.883 → 0.880 (-0.003)
-- accuracy.macroF1: 0.884 → 0.880 (-0.003)
-- accuracy.invalidLabelRate: 0.000 → 0.000 (+0.000)
-- outputs changed: 3/300
+- extraction/gemma4-greedy (chrome-gemma4 → chrome-gemma4-mtp): totalMs.p50 changed ×0.65: 523.5 → 338.3
+- extraction/gemma4-greedy (chrome-gemma4 → chrome-gemma4-mtp): tokensPerSecond.p50 changed ×1.97: 96.0 → 189.4
+- triage/gemma4-greedy (chrome-gemma4 → chrome-gemma4-mtp): tokensPerSecond.p50 changed ×1.67: 95.6 → 160.1
 
 ### summarization/gemma4-greedy (chrome-gemma4 → chrome-gemma4-mtp)
 
-- browser: 159.0.8154.34 → 159.0.8154.34; model: gemma4 component 2026.11.3.1140 → gemma4 component 2026.11.3.1140
-- rougeL: 0.324 → 0.331 (+0.007)
-- words: 49.383 → 48.750 (-0.633)
-- outputs changed: 51/60
+- browser: 160.0.8195.45 → 160.0.8195.45; model: gemma4 2026.12.4.1031 → gemma4 2026.12.4.1031
+- rougeL: 0.324 → 0.329 (+0.006, 95% CI [-0.002, +0.014])
+- words: 47.810 → 47.800 (-0.010, 95% CI [-0.930, +0.880])
+- outputs changed: 85/100
 
 ### summarization/gemma4-summarizer (chrome-gemma4 → chrome-gemma4-mtp)
 
-- browser: 159.0.8154.34 → 159.0.8154.34; model: gemma4 component 2026.11.3.1140 → gemma4 component 2026.11.3.1140
-- rougeL: 0.331 → 0.354 (+0.022)
-- words: 45.350 → 45.233 (-0.117)
-- outputs changed: 59/60
+- browser: 160.0.8195.45 → 160.0.8195.45; model: gemma4 2026.12.4.1031 → gemma4 2026.12.4.1031
+- rougeL: 0.348 → 0.354 (+0.006, 95% CI [-0.009, +0.021])
+- words: 45.810 → 47.420 (+1.610, 95% CI [-0.250, +3.490])
+- outputs changed: 100/100
 
 ### extraction/gemma4-greedy (chrome-gemma4 → chrome-gemma4-mtp)
 
-- browser: 159.0.8154.34 → 159.0.8154.34; model: gemma4 component 2026.11.3.1140 → gemma4 component 2026.11.3.1140
-- fields: 0.985 → 0.982 (-0.003)
-- jsonSchema: 1.000 → 1.000 (+0.000)
-- outputs changed: 2/150
+- browser: 160.0.8195.45 → 160.0.8195.45; model: gemma4 2026.12.4.1031 → gemma4 2026.12.4.1031
+- fields: 0.985 → 0.982 (-0.003, 95% CI [-0.010, +0.003])
+- jsonSchema: 1.000 → 1.000 (+0.000, 95% CI [+0.000, +0.000])
+- outputs changed: 4/150
 
 ### translation/gemma4-greedy (chrome-gemma4 → chrome-gemma4-mtp)
 
-- browser: 159.0.8154.34 → 159.0.8154.34; model: gemma4 component 2026.11.3.1140 → gemma4 component 2026.11.3.1140
-- chrF: 0.804 → 0.803 (-0.001)
-- contains: 0.255 → 0.265 (+0.010)
-- outputs changed: 58/200
+- browser: 160.0.8195.45 → 160.0.8195.45; model: gemma4 2026.12.4.1031 → gemma4 2026.12.4.1031
+- chrF: 0.806 → 0.812 (+0.006, 95% CI [-0.003, +0.015])
+- contains: 0.270 → 0.270 (+0.000, 95% CI [-0.025, +0.025])
+- outputs changed: 49/200
 
 ### triage/gemma4-greedy (chrome-gemma4 → chrome-gemma4-mtp)
 
-- browser: 160.0.8195.20 → 160.0.8195.20; model: gemma4 2026.11.3.1140 → gemma4 2026.11.3.1140
-- decisions: 0.689 → 0.683 (-0.006)
-- decisions.category.accuracy: 0.817 → 0.800 (-0.017)
-- decisions.urgent.accuracy: 0.883 → 0.867 (-0.017)
-- decisions.frustration.accuracy: 0.367 → 0.383 (+0.017)
-- decisions.frustration.mae: 0.717 → 0.683 (-0.033)
-- outputs changed: 6/60
+- browser: 160.0.8195.45 → 160.0.8195.45; model: gemma4 2026.12.4.1031 → gemma4 2026.12.4.1031
+- decisions: 0.731 → 0.729 (-0.002, 95% CI [-0.016, +0.013])
+- decisions.category.accuracy: 0.873 → 0.867 (-0.007)
+- decisions.urgent.accuracy: 0.907 → 0.907 (+0.000)
+- decisions.frustration.accuracy: 0.413 → 0.413 (+0.000)
+- decisions.frustration.mae: 0.647 → 0.653 (+0.007)
+- outputs changed: 13/150
 
 ### Unmatched cells
 
