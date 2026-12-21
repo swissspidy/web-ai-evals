@@ -217,9 +217,10 @@ warm), so a cold first example never skews them.
   the share of examples whose repeats all succeeded with the same
   whitespace-normalized output (`outputAgreement`). For built-in generative
   APIs (`prompt-api`, `summarizer`, `writer`, `rewriter`), the runner recreates
-  the session between repeats: in Chrome and Edge, `LanguageModel.clone()` and
+  the session between repeats: in Chrome 160, `LanguageModel.clone()` and
   repeated `Summarizer.summarize()` calls reuse a per-instance sampling seed,
-  so a fresh `create()` is needed to measure real run-to-run variance.
+  so a fresh `create()` is needed to measure real run-to-run variance (Edge
+  sessions are recreated the same way for consistency).
 
 Summaries count failed examples as 0, so a backend can't look better by
 failing the hard ones.

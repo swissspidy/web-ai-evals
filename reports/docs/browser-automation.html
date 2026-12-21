@@ -77,15 +77,20 @@ The page runtime has a <code>#wae-activate</code> button. The runner arms a load
 clicks the button with a trusted Playwright click, so downloads start without
 a human.</p>
 <h2 id="per-session-sampling-seeds">Per-session sampling seeds <a class="anchor" href="#per-session-sampling-seeds" aria-label="Link to this section">#</a></h2>
-<p>In Chrome 160 and Edge Dev 161, <code>LanguageModel.create()</code> (and Chrome's
-<code>Summarizer.create()</code>) binds a sampling seed to the created instance. Calling
-<code>base.clone()</code> repeatedly on the same <code>LanguageModel</code>, or calling
-<code>summarize()</code> repeatedly on the same <code>Summarizer</code>, produces byte-identical
-outputs even in the default <code>balanced</code> mode — while a fresh <code>create()</code> draws a
-new seed and produces different wording. When <code>repeats &gt; 1</code>, <code>runCell</code> unloads
-and recreates the session between repeats for <code>prompt-api</code>, <code>summarizer</code>,
-<code>writer</code> and <code>rewriter</code> (keeping the model warm in the browser) so repeat
-statistics measure real cross-session variance rather than a reused seed.</p>
+<p>In Chrome 160, <code>LanguageModel.create()</code> and <code>Summarizer.create()</code> bind a
+sampling seed to the created instance. Calling <code>base.clone()</code> repeatedly on the
+same <code>LanguageModel</code>, or calling <code>summarize()</code> repeatedly on the same
+<code>Summarizer</code>, produces byte-identical outputs even in the default <code>balanced</code>
+mode — while a fresh <code>create()</code> draws a new seed and produces different wording
+(0.0% identical summaries across 3 repeats for <code>gemini-nano</code>, <code>gemma4-builtin</code>,
+<code>chrome-summarizer</code> and <code>gemma4-summarizer</code>; <code>most-predictable</code> and
+<code>gemma4-summarizer</code> with MTP remain 100.0% identical). When <code>repeats &gt; 1</code>,
+<code>runCell</code> unloads and recreates the session between repeats for <code>prompt-api</code>,
+<code>summarizer</code>, <code>writer</code> and <code>rewriter</code> (keeping the model warm in the browser)
+so repeat statistics measure real cross-session variance rather than a reused
+seed. In Edge Dev 161, <code>Aion-1.1-Instruct</code> remained 99–100% identical across
+fresh sessions and separate browser launches (only <code>sum01</code>, immediately after
+warmup, differed between repeat 1 and repeats 2–3).</p>
 <h2 id="model-version">Model version <a class="anchor" href="#model-version" aria-label="Link to this section">#</a></h2>
 <p>JavaScript can't read the built-in model version. The runner reads it from
 the profile:</p>
@@ -99,7 +104,7 @@ on disk, that version is picked over newer leftover folders.</li>
 installed by the manifest broker, such as Gemma 4.</li>
 <li><code>EdgeLLMOnDeviceModel/&lt;asset hash&gt;/&lt;version&gt;/manifest.json</code> (plus
 <code>EdgeLLMRuntime/&lt;version&gt;/</code> and <code>EdgeOptimizationGuideModelsManifest/&lt;version&gt;/</code>):
-Microsoft Edge's built-in model, for example <code>Aion-1.1-Instruct</code> <code>2026.10.2.1</code>.</li>
+Microsoft Edge's built-in model, for example <code>Aion-1.1-Instruct</code> <code>2026.12.19.1</code>.</li>
 <li><code>Local State</code> → <code>optimization_guide.on_device</code>: the performance class, VRAM
 and the requested asset, for example
 <code>nano_v3_cpu_component 2025.8.21.1028</code>.</li>
@@ -181,7 +186,10 @@ zero).</li>
 <li>Gemini Nano reaches the first token sooner (136 ms vs 866 ms on sentiment).
 Gemma 4 streams faster once it starts (106 vs 55 tokens/s on summaries).</li>
 </ul>
-<p>The numbers are in the <a href="https://github.com/swissspidy/web-ai-evals/tree/2234bfb/reports/2026-09-29-cpu">first report</a>.</p>
+<p>The numbers are in the <a href="https://github.com/swissspidy/web-ai-evals/tree/2234bfb/reports/2026-09-29-cpu">first report</a>.
+By Chrome 160.0.8195.45 (<code>gemma4 2026.12.4.1031</code>), the sentiment TTFT lag was
+gone (114 ms median vs 159 ms for Gemini Nano); see the
+<a href="results.html#apple-m4-pro-showcase-2026-12-2021">2026-12-20–21 M4 Pro results</a>.</p>
 <h2 id="headless">Headless <a class="anchor" href="#headless" aria-label="Link to this section">#</a></h2>
 <p>Checked with Chrome 154 on Linux. Once the model is in the profile, the Prompt
 API and Summarizer work in Chrome's new headless mode (<code>headless: true</code>, no X

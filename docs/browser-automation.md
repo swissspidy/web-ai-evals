@@ -55,15 +55,20 @@ a human.
 
 ## Per-session sampling seeds
 
-In Chrome 160 and Edge Dev 161, `LanguageModel.create()` (and Chrome's
-`Summarizer.create()`) binds a sampling seed to the created instance. Calling
-`base.clone()` repeatedly on the same `LanguageModel`, or calling
-`summarize()` repeatedly on the same `Summarizer`, produces byte-identical
-outputs even in the default `balanced` mode — while a fresh `create()` draws a
-new seed and produces different wording. When `repeats > 1`, `runCell` unloads
-and recreates the session between repeats for `prompt-api`, `summarizer`,
-`writer` and `rewriter` (keeping the model warm in the browser) so repeat
-statistics measure real cross-session variance rather than a reused seed.
+In Chrome 160, `LanguageModel.create()` and `Summarizer.create()` bind a
+sampling seed to the created instance. Calling `base.clone()` repeatedly on the
+same `LanguageModel`, or calling `summarize()` repeatedly on the same
+`Summarizer`, produces byte-identical outputs even in the default `balanced`
+mode — while a fresh `create()` draws a new seed and produces different wording
+(0.0% identical summaries across 3 repeats for `gemini-nano`, `gemma4-builtin`,
+`chrome-summarizer` and `gemma4-summarizer`; `most-predictable` and
+`gemma4-summarizer` with MTP remain 100.0% identical). When `repeats > 1`,
+`runCell` unloads and recreates the session between repeats for `prompt-api`,
+`summarizer`, `writer` and `rewriter` (keeping the model warm in the browser)
+so repeat statistics measure real cross-session variance rather than a reused
+seed. In Edge Dev 161, `Aion-1.1-Instruct` remained 99–100% identical across
+fresh sessions and separate browser launches (only `sum01`, immediately after
+warmup, differed between repeat 1 and repeats 2–3).
 
 ## Model version
 
@@ -79,7 +84,7 @@ the profile:
   installed by the manifest broker, such as Gemma 4.
 - `EdgeLLMOnDeviceModel/<asset hash>/<version>/manifest.json` (plus
   `EdgeLLMRuntime/<version>/` and `EdgeOptimizationGuideModelsManifest/<version>/`):
-  Microsoft Edge's built-in model, for example `Aion-1.1-Instruct` `2026.10.2.1`.
+  Microsoft Edge's built-in model, for example `Aion-1.1-Instruct` `2026.12.19.1`.
 - `Local State` → `optimization_guide.on_device`: the performance class, VRAM
   and the requested asset, for example
   `nano_v3_cpu_component 2025.8.21.1028`.
@@ -169,6 +174,9 @@ Chrome 155 and 156, same model and component versions as above:
   Gemma 4 streams faster once it starts (106 vs 55 tokens/s on summaries).
 
 The numbers are in the [first report](https://github.com/swissspidy/web-ai-evals/tree/2234bfb/reports/2026-09-29-cpu).
+By Chrome 160.0.8195.45 (`gemma4 2026.12.4.1031`), the sentiment TTFT lag was
+gone (114 ms median vs 159 ms for Gemini Nano); see the
+[2026-12-20–21 M4 Pro results](results.md#apple-m4-pro-showcase-2026-12-2021).
 
 ## Headless
 

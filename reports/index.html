@@ -138,7 +138,7 @@ npx web-ai-evals diff results/run.json --browsers chrome:chrome-canary</code></p
     <li><a class="title" href="docs/configuration.html">Configuration</a>
       <small>The config file: browsers and flag presets, backends and the <code>backend.*</code> helpers, native references, generation options, suites, tasks and run options.</small></li>
     <li><a class="title" href="docs/backends.html">Backends</a>
-      <small>Every adapter (built-in AI APIs, WebLLM, Transformers.js in the page and natively, mock), what it needs, which tasks it serves, and what has been verified.</small></li>
+      <small>Every adapter (built-in AI APIs, WebLLM, Transformers.js in the page and natively, optional cloud APIs, mock), what it needs, which tasks it serves, and what has been verified.</small></li>
     <li><a class="title" href="docs/scorers.html">Scorers and metrics</a>
       <small>Accuracy, ROUGE-L, chrF, JSON, decisions and calibration, LLM judge, custom scorers; time to first token, latency, tokens/s and cold starts.</small></li>
     <li><a class="title" href="docs/cli.html">CLI</a>
@@ -154,7 +154,7 @@ npx web-ai-evals diff results/run.json --browsers chrome:chrome-canary</code></p
   <ul class="reports">
     <li>
       <a class="title" href="m4-pro/">Apple M4 Pro</a>
-      <small>Chrome 159–160 and Edge Dev 160 · Gemini Nano, Gemma 4 and Edge's Aion-1.1-Instruct on the GPU, Multi-Token Prediction, the Summarizer, Translator and Decisions APIs (the language-model backend on Chrome's CPU backend), Gemma 4 E2B and Qwen3 on WebLLM and Transformers.js with native references ·
+      <small>2026-12-20–21 · Chrome 160.0.8195.45, Edge Dev 161.0.4465.0 and Node 26.13.1 · 900 examples, 95% CIs, 3× repeats on built-in generative APIs (fresh session per repeat on non-greedy) · Gemini Nano, Gemma 4 (with and without Multi-Token Prediction) and Edge's Aion-1.1-Instruct, Chrome and Edge Summarizer, Translator and Decisions APIs, Gemma 4 E2B and Qwen3.5 2B on WebLLM, LFM3 1.7B, Qwen3.5 0.8B and Qwen3 0.6B on Transformers.js with native references, plus Gemini Helium as a cloud reference ·
         <a href="m4-pro/mtp.html">MTP diff</a> · <a href="m4-pro/summary.md">summary</a> · <a href="m4-pro/run.json">run file</a></small>
     </li>
     <li>
