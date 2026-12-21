@@ -16,8 +16,8 @@
 ### summarization/gemma4-summarizer (chrome-gemma4 → chrome-gemma4-mtp)
 
 - browser: 160.0.8195.45 → 160.0.8195.45; model: gemma4 2026.12.4.1031 → gemma4 2026.12.4.1031
-- rougeL: 0.348 → 0.354 (+0.006, 95% CI [-0.009, +0.021])
-- words: 45.810 → 47.420 (+1.610, 95% CI [-0.250, +3.490])
+- rougeL: 0.347 → 0.354 (+0.007, 95% CI [-0.003, +0.017])
+- words: 47.657 → 47.420 (-0.237, 95% CI [-1.467, +0.937])
 - outputs changed: 100/100
 
 ### extraction/gemma4-greedy (chrome-gemma4 → chrome-gemma4-mtp)
