@@ -76,6 +76,16 @@ transient user activation while the model is <code>downloadable</code> or <code>
 The page runtime has a <code>#wae-activate</code> button. The runner arms a load, then
 clicks the button with a trusted Playwright click, so downloads start without
 a human.</p>
+<h2 id="per-session-sampling-seeds">Per-session sampling seeds <a class="anchor" href="#per-session-sampling-seeds" aria-label="Link to this section">#</a></h2>
+<p>In Chrome 160 and Edge Dev 161, <code>LanguageModel.create()</code> (and Chrome's
+<code>Summarizer.create()</code>) binds a sampling seed to the created instance. Calling
+<code>base.clone()</code> repeatedly on the same <code>LanguageModel</code>, or calling
+<code>summarize()</code> repeatedly on the same <code>Summarizer</code>, produces byte-identical
+outputs even in the default <code>balanced</code> mode — while a fresh <code>create()</code> draws a
+new seed and produces different wording. When <code>repeats &gt; 1</code>, <code>runCell</code> unloads
+and recreates the session between repeats for <code>prompt-api</code>, <code>summarizer</code>,
+<code>writer</code> and <code>rewriter</code> (keeping the model warm in the browser) so repeat
+statistics measure real cross-session variance rather than a reused seed.</p>
 <h2 id="model-version">Model version <a class="anchor" href="#model-version" aria-label="Link to this section">#</a></h2>
 <p>JavaScript can't read the built-in model version. The runner reads it from
 the profile:</p>

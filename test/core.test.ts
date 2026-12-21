@@ -309,4 +309,51 @@ describe('executeRequest, stripReasoning, browserArgs, and Edge freshness', () =
       await srv.close();
     }
   });
+
+  it('recreates built-in generative sessions between repeats to draw a fresh seed', async () => {
+    const { resolveConfig, runCell } = await import('web-ai-evals');
+    const { exactMatch } = await import('web-ai-evals/scorers');
+    const countLoads = async (kind: 'prompt-api' | 'summarizer' | 'transformers') => {
+      let loads = 0;
+      let unloads = 0;
+      const spec = { id: kind, kind, repeats: 3, ...(kind === 'transformers' ? { model: 'm' } : {}) };
+      const suite = {
+        id: 's',
+        dataset: [{ id: 'e1', input: 'hi', expected: 'ok' }],
+        task: { type: (kind === 'summarizer' ? 'summarize' : 'generate') as 'summarize' | 'generate' },
+        scorers: [exactMatch()],
+      };
+      const config = resolveConfig({ browsers: ['chrome'], backends: [spec], suites: [suite] }, '.');
+      const loaded = { suite, ref: { id: 's', sha256: 'x', examples: 1 }, examples: suite.dataset, byId: new Map([['e1', suite.dataset[0]]]) };
+      const session = {
+        id: 'chrome',
+        alive: true,
+        availability: async () => ({ availability: 'available' as const }),
+        load: async () => {
+          loads++;
+          return { status: 'ok' as const, availabilityBefore: { availability: 'available' as const }, downloaded: false, loadMs: 1 };
+        },
+        run: async () => ({ status: 'ok' as const, output: `ok-${loads}`, timings: { totalMs: 5, ttftMs: 2 }, attempts: 1 }),
+        unload: async () => {
+          unloads++;
+        },
+        resetPage: async () => {},
+        environment: async () => ({
+          browser: { id: 'chrome', name: 'Google Chrome', version: '160', userAgent: '', headless: true },
+          os: { platform: 'darwin', release: '27', arch: 'arm64' },
+          hardware: { cores: 4 },
+          webgpu: true,
+          crossOriginIsolated: true,
+          backend: { kind },
+          flags: [],
+        }),
+        close: async () => {},
+      };
+      const cell = await runCell(session, config, loaded, spec, () => {});
+      return { loads, unloads, outputs: cell!.results.map((r) => r.output) };
+    };
+    expect(await countLoads('prompt-api')).toEqual({ loads: 3, unloads: 3, outputs: ['ok-1', 'ok-2', 'ok-3'] });
+    expect(await countLoads('summarizer')).toEqual({ loads: 3, unloads: 3, outputs: ['ok-1', 'ok-2', 'ok-3'] });
+    expect(await countLoads('transformers')).toEqual({ loads: 1, unloads: 1, outputs: ['ok-1', 'ok-1', 'ok-1'] });
+  });
 });

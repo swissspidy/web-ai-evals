@@ -230,7 +230,11 @@ on-device ties stay visible and cloud rows show the gain over local.</li>
 <li><strong>Repeat stability (<code>repeatStats</code>)</strong> records, when <code>repeats &gt; 1</code>, the sample
 standard deviation of each scorer's per-repeat dataset mean (<code>scoreSd</code>) and
 the share of examples whose repeats all succeeded with the same
-whitespace-normalized output (<code>outputAgreement</code>).</li>
+whitespace-normalized output (<code>outputAgreement</code>). For built-in generative
+APIs (<code>prompt-api</code>, <code>summarizer</code>, <code>writer</code>, <code>rewriter</code>), the runner recreates
+the session between repeats: in Chrome and Edge, <code>LanguageModel.clone()</code> and
+repeated <code>Summarizer.summarize()</code> calls reuse a per-instance sampling seed,
+so a fresh <code>create()</code> is needed to measure real run-to-run variance.</li>
 </ul>
 <p>Summaries count failed examples as 0, so a backend can't look better by
 failing the hard ones.</p>

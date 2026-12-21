@@ -116,6 +116,12 @@ export interface RunEvalsOptions {
 }
 
 const BROWSER_GONE = /Target page, context or browser has been closed|Browser has been closed|browser has disconnected/i;
+/**
+ * Built-in generative APIs whose sessions hold a per-instance sampling seed in Chrome and Edge
+ * (`LanguageModel.clone()` and repeated `Summarizer.summarize()` calls reproduce identical
+ * outputs within one `create()`). Reloading between repeats draws a fresh seed per pass.
+ */
+const FRESH_SESSION_PER_REPEAT = new Set(['prompt-api', 'summarizer', 'writer', 'rewriter']);
 
 /** A cell from an interrupted run is reusable unless the browser died under it. */
 function reusable(cell: CellResult): boolean {
@@ -469,6 +475,13 @@ export async function runCell(
     for (const e of examples.slice(0, opts.warmup)) await session.run(request(e), { timeoutMs: opts.timeoutMs });
     let first = opts.warmup === 0;
     for (let repeat = 1; repeat <= repeats; repeat++) {
+      if (repeat > 1 && FRESH_SESSION_PER_REPEAT.has(spec.kind)) {
+        await session.unload();
+        const again = await session.load(spec, task, { timeoutMs: opts.loadTimeoutMs });
+        if (again.status !== 'ok') {
+          throw new Error(`failed to recreate ${spec.id} session for repeat ${repeat}: ${again.error ?? again.status}`);
+        }
+      }
       for (const [i, e] of examples.entries()) {
         const res = await session.run(request(e), { timeoutMs: opts.timeoutMs, retries: opts.retries });
         results.push({

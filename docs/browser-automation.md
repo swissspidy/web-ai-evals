@@ -53,6 +53,18 @@ The page runtime has a `#wae-activate` button. The runner arms a load, then
 clicks the button with a trusted Playwright click, so downloads start without
 a human.
 
+## Per-session sampling seeds
+
+In Chrome 160 and Edge Dev 161, `LanguageModel.create()` (and Chrome's
+`Summarizer.create()`) binds a sampling seed to the created instance. Calling
+`base.clone()` repeatedly on the same `LanguageModel`, or calling
+`summarize()` repeatedly on the same `Summarizer`, produces byte-identical
+outputs even in the default `balanced` mode — while a fresh `create()` draws a
+new seed and produces different wording. When `repeats > 1`, `runCell` unloads
+and recreates the session between repeats for `prompt-api`, `summarizer`,
+`writer` and `rewriter` (keeping the model warm in the browser) so repeat
+statistics measure real cross-session variance rather than a reused seed.
+
 ## Model version
 
 JavaScript can't read the built-in model version. The runner reads it from
