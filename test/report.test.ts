@@ -613,5 +613,20 @@ describe('report charts', () => {
     const d = diffRuns(run('a', [top]), run('b', [{ ...low, key: top.key, backend: top.backend }]));
     expect(d.cells[0].scores[0].significant).toBe(true);
     expect(renderDiff(d)).toContain('excludes 0');
+
+    // Legacy saved cloud and Bun cells keep their original family classification instead of relabeling.
+    const cloud = mk('gemini-helium', [1, 1, 1, 1, 1, 1, 1, 1, 1, 1]);
+    cloud.key = 'sentiment/gemini-helium/cloud';
+    cloud.backend = { id: 'gemini-helium', kind: 'cloud' as never, runtime: 'cloud' as never, model: 'gemini-helium' };
+    cloud.environment.browser = { ...cloud.environment.browser, id: 'cloud', name: 'Cloud API', version: 'gemini' };
+    const bun = mk('qwen-bun', [1, 1, 1, 1, 1, 1, 1, 1, 0, 0]);
+    bun.key = 'sentiment/qwen-bun/bun';
+    bun.backend = { id: 'qwen-bun', kind: 'transformers', runtime: 'bun' as never, model: 'qwen' };
+    bun.environment.browser = { ...bun.environment.browser, id: 'bun', name: 'Bun', version: '1.4.5' };
+    const legacyHtml = renderReport([run('a', [cloud, bun])]);
+    expect(legacyHtml).toContain('cloud API');
+    expect(legacyHtml).toContain('native reference (Node)');
+    expect(legacyHtml).not.toContain('built-in AI (browser API)');
+    expect(legacyHtml).not.toContain('in-page model (WebLLM, Transformers.js)');
   });
 });

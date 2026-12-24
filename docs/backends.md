@@ -155,7 +155,7 @@ Runtime. The `device` picks where it runs:
 | `webgpu` (default in the browser) | The page | A WebGPU adapter; `shader-f16` for f16 dtypes (`q4f16`, `fp16`) |
 | `wasm` | The page | Nothing: runs on the CPU in any Chromium |
 | `webnn` | The page | WebNN (`navigator.ml`) |
-| `cpu` with `runtime: 'node'` | Node.js (in-process) | `@huggingface/transformers` installed in your project |
+| `cpu` with `runtime: 'node'` | A Node.js child process | `@huggingface/transformers` installed in your project |
 
 - In the browser, no single model file can exceed 2 GB (one `ArrayBuffer`);
   pick a smaller dtype, for example `q4f16`. Natively there is no such limit.
@@ -183,9 +183,9 @@ A deterministic backend for tests and dry runs, in the page or natively
 Classification picks the first label mentioned in the text; everything else
 echoes the input (or `options.output`). Options simulate failures:
 `unavailable`, `failLoads` (with `loadError`), `loadDelayMs`, `delayMs`, and
-per-example `failOn`, `hangOn`, `stopOn` (lists of example ids).
-[`examples/smoke.config.ts`](../examples/smoke.config.ts) runs it in headless
-Chromium.
+per-example `failOn`, `hangOn`, `stopOn`, `blockOn`, `exitOn` (lists of
+example ids). [`examples/smoke.config.ts`](../examples/smoke.config.ts) runs
+it in headless Chromium.
 
 ## Status
 

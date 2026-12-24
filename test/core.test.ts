@@ -113,6 +113,11 @@ describe('confidence intervals and repeats', () => {
     expect(perfect.low).toBeLessThan(0.98);
     expect(perfect.low).toBeGreaterThan(0.97);
     expect(wilsonInterval(0, 100)!.low).toBe(0);
+    // Non-table confidence levels compute their own critical value rather than falling back to 95%.
+    const ci95 = wilsonInterval(50, 100, 0.95)!;
+    const ci999 = wilsonInterval(50, 100, 0.999)!;
+    expect(ci999.level).toBe(0.999);
+    expect(ci999.high - ci999.low).toBeGreaterThan(ci95.high - ci95.low);
   });
 
   it('computes deterministic bootstrap CIs and exact order-statistic median CIs', () => {

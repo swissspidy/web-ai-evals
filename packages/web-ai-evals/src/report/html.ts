@@ -63,7 +63,7 @@ const CSS = `
   --grid: #e1e0d9; --axis: #c3c2b7; --border: rgba(11,11,11,0.10);
   --good: #0ca30c; --good-text: #006300; --warning: #fab219; --critical: #d03b3b;
   ${SERIES.map(([l], i) => `--s${i + 1}: ${l};`).join(' ')}
-  --on-s1: #ffffff; --on-s2: #0b0b0b; --on-s3: #0b0b0b;
+  --s0: var(--ink-2); --on-s0: #ffffff; --on-s1: #ffffff; --on-s2: #0b0b0b; --on-s3: #0b0b0b;
 }
 @media (prefers-color-scheme: dark) {
   :root {
@@ -71,7 +71,7 @@ const CSS = `
     --page: #0d0d0d; --surface: #1a1a19; --ink: #ffffff; --ink-2: #c3c2b7; --muted: #898781;
     --grid: #2c2c2a; --axis: #383835; --border: rgba(255,255,255,0.10); --good-text: #0ca30c;
     ${SERIES.map(([, d], i) => `--s${i + 1}: ${d};`).join(' ')}
-    --on-s1: #0b0b0b; --on-s2: #0b0b0b; --on-s3: #0b0b0b;
+    --on-s0: #0b0b0b; --on-s1: #0b0b0b; --on-s2: #0b0b0b; --on-s3: #0b0b0b;
   }
 }
 * { box-sizing: border-box; }
@@ -220,7 +220,7 @@ interface Series {
   family: Family;
 }
 
-type Family = 'built-in' | 'in-page' | 'native';
+type Family = 'built-in' | 'in-page' | 'native' | 'cloud';
 
 /**
  * A report has more backends than a chart can tell apart by color (more than eight hues fail
@@ -231,11 +231,15 @@ const FAMILIES: { id: Family; color: number; label: string }[] = [
   { id: 'built-in', color: 1, label: 'built-in AI (browser API)' },
   { id: 'in-page', color: 2, label: 'in-page model (WebLLM, Transformers.js)' },
   { id: 'native', color: 3, label: 'native reference (Node)' },
+  { id: 'cloud', color: 0, label: 'cloud API' },
 ];
 
 function familyOf(cell: CellResult): Family {
-  const { kind, runtime } = cell.backend;
-  if (runtime === 'node') return 'native';
+  // Preserve legacy runtime/kind labels when re-rendering older stored run files.
+  const kind = cell.backend.kind as string;
+  const runtime = cell.backend.runtime as string | undefined;
+  if (kind === 'cloud' || runtime === 'cloud') return 'cloud';
+  if (runtime === 'node' || runtime === 'bun') return 'native';
   return kind === 'webllm' || kind === 'transformers' || kind === 'mock' ? 'in-page' : 'built-in';
 }
 

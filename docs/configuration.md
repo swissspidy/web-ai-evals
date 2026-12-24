@@ -156,11 +156,14 @@ model's `mlc-chat-config.json`) and `thinking`.
 
 ### Native backends and `withNativeReference`
 
-**Native backends** (`runtime: 'node'`) run once in Node.js under the browser
-id `node`: Transformers.js on ONNX Runtime for Node, and the mock backend. They
-share the pipeline code and the timing code with the in-page runtime, so
-differences come from the runtime and not the harness. A backend's `reference`
-names the backend it is compared with in reports.
+**Native backends** (`runtime: 'node'`) run once in a Node.js child process
+under the browser id `node`: Transformers.js on ONNX Runtime for Node, and the
+mock backend. They share the pipeline code and the timing code with the
+in-page runtime, so differences come from the runtime and not the harness. A
+load or request that overruns its timeout kills the child process, which is
+then replaced and the backend reloaded, the way a hung page is replaced in a
+browser. A backend's `reference` names the backend it is compared with in
+reports.
 
 `withNativeReference(spec, native?)` pairs a browser backend with a native
 Node run of the same model and dtype, and points the browser backend at it as

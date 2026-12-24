@@ -58,11 +58,14 @@ describe('backend helpers', () => {
 });
 
 describe('config', () => {
-  it('defaults to Chrome Stable and validates references and native kinds', () => {
+  it('defaults to Chrome Stable and validates references, runtimes, native kinds, and apiKey', () => {
     const suites = [{ ...sentiment, limit: 1 }];
     expect(resolveConfig({ backends: [backend.promptApi()], suites }, '/').browsers).toEqual([{ id: 'chrome', channel: 'chrome' }]);
     expect(() => resolveConfig({ backends: [{ ...backend.mock(), reference: 'nope' }], suites }, '/')).toThrow(/unknown reference/);
     expect(() => resolveConfig({ backends: [{ ...backend.promptApi(), runtime: 'node' }], suites }, '/')).toThrow(/runtime "node"/);
+    expect(() => resolveConfig({ backends: [{ ...backend.mock(), runtime: 'bun' as never }], suites }, '/')).toThrow(/unsupported runtime "bun"/);
+    expect(() => resolveConfig({ backends: [{ ...backend.mock(), runtime: 'cloud' as never }], suites }, '/')).toThrow(/unsupported runtime "cloud"/);
+    expect(() => resolveConfig({ backends: [backend.mock({ options: { apiKey: 'secret' } })], suites }, '/')).toThrow(/API keys/);
   });
 
   it('accepts inline datasets', async () => {
@@ -227,27 +230,48 @@ describe('parity', () => {
 describe('native session', () => {
   const task = { type: 'classify' as const, labels: ['positive', 'negative'] };
 
-  it('aborts a load that times out, and lets the next load proceed', async () => {
+  it('kills a load that times out, so the next load starts at once', async () => {
     const session = new NativeSession();
     try {
-      const slow = await session.load({ id: 'slow', kind: 'mock', runtime: 'node', options: { loadDelayMs: 5000 } }, task, { timeoutMs: 100 });
+      const slow = await session.load({ id: 'slow', kind: 'mock', runtime: 'node', options: { loadDelayMs: 5000, loadIgnoresAbort: true } }, task, { timeoutMs: 200 });
       expect(slow.status).toBe('timeout');
+      const t0 = performance.now();
       const fast = await session.load({ id: 'fast', kind: 'mock', runtime: 'node' }, task, { timeoutMs: 10_000 });
       expect(fast.status).toBe('ok');
+      // A fresh worker: no waiting for the 5 s load that was killed.
+      expect(performance.now() - t0).toBeLessThan(3000);
     } finally {
       await session.close();
     }
   });
 
-  it('handles request timeouts and errors without poisoning later requests', async () => {
+  it('replaces a worker blocked by a request and keeps going', async () => {
     const session = new NativeSession();
     try {
-      const spec = { id: 'flaky', kind: 'mock' as const, runtime: 'node' as const, options: { delayMs: 1, hangOn: ['h'], failOn: ['f'] } };
+      const spec = { id: 'blocky', kind: 'mock' as const, runtime: 'node' as const, options: { delayMs: 1, blockOn: ['b'] } };
       expect((await session.load(spec, task)).status).toBe('ok');
       const request = (id: string, text: string) => ({ exampleId: id, task, input: { text, labels: task.labels } });
-      expect(await session.run(request('h', 'positive'), { timeoutMs: 50 })).toMatchObject({ status: 'timeout' });
-      expect(await session.run(request('f', 'positive'), { timeoutMs: 5000 })).toMatchObject({ status: 'error' });
-      expect(await session.run(request('ok', 'negative'), { timeoutMs: 5000 })).toMatchObject({ status: 'ok', output: 'negative' });
+      // The worker's own 100 ms timer can't fire while it is blocked; the session's grace period ends it.
+      const blocked = await session.run(request('b', 'positive'), { timeoutMs: 100 });
+      expect(blocked).toMatchObject({ status: 'timeout' });
+      expect(blocked.error).toMatch(/did not respond/);
+      const next = await session.run(request('c', 'negative'), { timeoutMs: 5000 });
+      expect(next).toMatchObject({ status: 'ok', output: 'negative' });
+    } finally {
+      await session.close();
+    }
+  }, 30_000);
+
+  it('recovers when the worker process dies mid-request', async () => {
+    const session = new NativeSession();
+    try {
+      const spec = { id: 'crashy', kind: 'mock' as const, runtime: 'node' as const, options: { delayMs: 1, exitOn: ['x'] } };
+      expect((await session.load(spec, task, { timeoutMs: 10_000 })).status).toBe('ok');
+      const request = (id: string, text: string) => ({ exampleId: id, task, input: { text, labels: task.labels } });
+      const crashed = await session.run(request('x', 'positive'), { timeoutMs: 5000 });
+      expect(crashed.status).toBe('error');
+      expect(crashed.error).toMatch(/worker exited/);
+      expect(await session.run(request('y', 'negative'), { timeoutMs: 5000 })).toMatchObject({ status: 'ok', output: 'negative' });
     } finally {
       await session.close();
     }

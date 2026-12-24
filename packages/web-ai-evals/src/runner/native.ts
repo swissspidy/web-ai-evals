@@ -5,18 +5,21 @@ import type {
   Environment,
   LoadReport,
   ModelInfo,
+  ProgressEvent,
   TaskDefinition,
   TaskRequest,
   TaskResponse,
 } from '../core/index.js';
+import { fork, type ChildProcess } from 'node:child_process';
 import { readdirSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { executeRequest } from '../backends/execute.js';
+import { fileURLToPath } from 'node:url';
 import { mockAdapter } from '../backends/mock.js';
 import { createTransformersBackend, effectiveTransformersOptions, TRANSFORMERS_TASKS } from '../backends/transformers.js';
-import { errorMessage, type BackendAdapter, type LoadedBackend } from '../backends/types.js';
+import { errorMessage, type BackendAdapter } from '../backends/types.js';
 import { hostInfo } from './host.js';
+import type { WorkerMessage, WorkerRequest } from './native-worker.js';
 import type { EvalSession, LoadOptions, RunRequestOptions } from './session.js';
 
 export function isNative(spec: BackendSpec): boolean {
@@ -79,17 +82,92 @@ export const NATIVE_ADAPTERS: Partial<Record<BackendKind, BackendAdapter>> = {
   mock: mockAdapter,
 };
 
+const WORKER = fileURLToPath(new URL('./native-worker.js', import.meta.url));
+/** Extra time a request gets beyond its own timeout before the worker is killed. */
+const GRACE_MS = 10_000;
+
+class WorkerGone extends Error {}
+class TimeoutError extends Error {}
+type DistributiveOmit<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never;
+
 /**
- * Runs native Node.js reference backends (Transformers.js on ONNX Runtime for Node
- * and the mock backend) in-process, implementing the same EvalSession interface as
- * BrowserSession.
+ * Runs native Node.js backends in a child process. Model construction and
+ * non-abortable inference can't always be cancelled from JS, so a load or
+ * request that overruns its timeout kills the child process and starts a fresh
+ * one, the way BrowserSession replaces a hung page.
  */
 export class NativeSession implements EvalSession {
   readonly id = 'node';
   readonly alive = true;
-  private loaded?: { spec: BackendSpec; task: TaskDefinition; backend: LoadedBackend; timeoutMs?: number };
+  private child?: ChildProcess;
+  private nextId = 1;
+  private pending = new Map<number, { child: ChildProcess; resolve(v: unknown): void; reject(e: Error): void; onProgress?: (e: ProgressEvent) => void }>();
+  private loaded?: { spec: BackendSpec; task: TaskDefinition; info: ModelInfo; timeoutMs?: number };
 
   constructor(private readonly log: (msg: string) => void = () => {}) {}
+
+  private start(): ChildProcess {
+    if (this.child) return this.child;
+    const child = fork(WORKER, [], { stdio: ['ignore', 'inherit', 'inherit', 'ipc'], serialization: 'json' });
+    this.child = child;
+    child.on('message', (m: WorkerMessage) => {
+      const p = this.pending.get(m.id);
+      if (!p) return;
+      if ('progress' in m) return p.onProgress?.(m.progress);
+      this.pending.delete(m.id);
+      if (m.ok) p.resolve(m.value);
+      else p.reject(new Error(m.error));
+    });
+    const fail = (reason: string) => {
+      if (this.child === child) this.child = undefined;
+      for (const [id, p] of this.pending) {
+        if (p.child !== child) continue;
+        this.pending.delete(id);
+        p.reject(new WorkerGone(reason));
+      }
+    };
+    child.on('exit', (code, signal) => fail(`node worker exited (${signal ?? `code ${code}`})`));
+    child.on('error', (err) => {
+      fail(`node worker failed: ${errorMessage(err)}`);
+      child.kill('SIGKILL');
+    });
+    return child;
+  }
+
+  private kill(): void {
+    const child = this.child;
+    this.child = undefined;
+    child?.kill('SIGKILL');
+  }
+
+  private send(msg: DistributiveOmit<WorkerRequest, 'id'>, timeoutMs: number, onProgress?: (e: ProgressEvent) => void): Promise<unknown> {
+    const child = this.child;
+    if (!child) return Promise.reject(new WorkerGone('worker not running'));
+    const id = this.nextId++;
+    return new Promise((resolve, reject) => {
+      const timer = setTimeout(() => {
+        this.pending.delete(id);
+        reject(new TimeoutError(`${msg.op} timed out after ${timeoutMs} ms`));
+      }, timeoutMs);
+      this.pending.set(id, {
+        child,
+        resolve: (v) => (clearTimeout(timer), resolve(v)),
+        reject: (e) => (clearTimeout(timer), reject(e)),
+        onProgress,
+      });
+      const failed = (err: unknown) => {
+        if (!this.pending.has(id)) return;
+        this.pending.delete(id);
+        clearTimeout(timer);
+        reject(new WorkerGone(`could not send to the node worker: ${errorMessage(err)}`));
+      };
+      try {
+        child.send({ ...msg, id } as WorkerRequest, (err) => err && failed(err));
+      } catch (err) {
+        failed(err);
+      }
+    });
+  }
 
   async availability(spec: BackendSpec, task: TaskDefinition): Promise<AvailabilityReport> {
     const adapter = NATIVE_ADAPTERS[spec.kind];
@@ -107,37 +185,23 @@ export class NativeSession implements EvalSession {
       return { status: 'unavailable', availabilityBefore, downloaded: false, error: availabilityBefore.reason };
     }
     const downloaded = availabilityBefore.availability !== 'available';
-    const adapter = NATIVE_ADAPTERS[spec.kind]!;
-    const controller = new AbortController();
-    const timeoutMs = options.timeoutMs ?? 60 * 60_000;
-    let timedOut = false;
-    const timer = setTimeout(() => {
-      timedOut = true;
-      controller.abort(new Error(`load timed out after ${timeoutMs} ms`));
-    }, timeoutMs);
     const t0 = performance.now();
     let downloadEnd: number | undefined;
     let lastLogged = -1;
     this.log(`[node] loading ${spec.id} (availability: ${availabilityBefore.availability})`);
     try {
-      const backend = await adapter.load(spec, task, {
-        signal: controller.signal,
-        onProgress: (e) => {
-          options.onProgress?.(e);
-          if (e.progress >= 1 && downloadEnd === undefined) downloadEnd = performance.now();
-          const pct = Math.floor(e.progress * 100);
-          if (pct >= lastLogged + 10) {
-            lastLogged = pct;
-            this.log(`[node] ${spec.id}: ${pct}%${e.totalBytes ? ` of ${(e.totalBytes / 1e6).toFixed(0)} MB` : ''}`);
-          }
-        },
-      });
-      if (timedOut) {
-        await backend.dispose().catch(() => {});
-        throw controller.signal.reason;
-      }
+      this.start();
+      const info = (await this.send({ op: 'load', spec, task }, options.timeoutMs ?? 60 * 60_000, (e) => {
+        options.onProgress?.(e);
+        if (e.progress >= 1 && downloadEnd === undefined) downloadEnd = performance.now();
+        const pct = Math.floor(e.progress * 100);
+        if (pct >= lastLogged + 10) {
+          lastLogged = pct;
+          this.log(`[node] ${spec.id}: ${pct}%${e.totalBytes ? ` of ${(e.totalBytes / 1e6).toFixed(0)} MB` : ''}`);
+        }
+      })) as ModelInfo;
       const loadMs = performance.now() - t0;
-      this.loaded = { spec, task, backend, timeoutMs: options.timeoutMs };
+      this.loaded = { spec, task, info, timeoutMs: options.timeoutMs };
       this.log(`[node] ${spec.id}: load ok in ${(loadMs / 1000).toFixed(1)} s`);
       return {
         status: 'ok',
@@ -145,12 +209,12 @@ export class NativeSession implements EvalSession {
         downloaded,
         loadMs,
         downloadMs: downloaded && downloadEnd !== undefined ? downloadEnd - t0 : undefined,
-        model: backend.info,
+        model: info,
       };
     } catch (err) {
+      const timedOut = err instanceof TimeoutError;
+      if (timedOut) this.kill();
       return { status: timedOut ? 'timeout' : 'error', availabilityBefore, downloaded, loadMs: performance.now() - t0, error: errorMessage(err) };
-    } finally {
-      clearTimeout(timer);
     }
   }
 
@@ -160,7 +224,21 @@ export class NativeSession implements EvalSession {
     const timeoutMs = options.timeoutMs ?? request.timeoutMs ?? 120_000;
     let last: TaskResponse | undefined;
     for (let attempt = 1; attempt <= retries + 1; attempt++) {
-      last = await executeRequest(this.loaded.backend, { ...request, timeoutMs });
+      const t0 = performance.now();
+      try {
+        last = (await this.send({ op: 'run', request: { ...request, timeoutMs } }, timeoutMs + GRACE_MS)) as TaskResponse;
+      } catch (err) {
+        const hung = err instanceof TimeoutError;
+        last = {
+          status: hung ? 'timeout' : 'error',
+          error: hung ? `node worker did not respond for ${timeoutMs + GRACE_MS} ms` : errorMessage(err),
+          timings: { totalMs: performance.now() - t0 },
+        };
+        this.log(`[node] ${request.exampleId}: ${last.error}; restarting the worker and reloading ${this.loaded?.spec.id}`);
+        this.kill();
+        await this.resetPage().catch((e) => this.log(`[node] reload failed: ${errorMessage(e)}`));
+        if (!this.loaded) return { ...last, attempts: attempt };
+      }
       if (last.status === 'ok' || last.status === 'unavailable') return { ...last, attempts: attempt };
       this.log(`[node] ${request.exampleId}: ${last.status} (${last.error ?? ''}), attempt ${attempt}/${retries + 1}`);
     }
@@ -170,12 +248,13 @@ export class NativeSession implements EvalSession {
   async unload(): Promise<void> {
     const had = this.loaded;
     this.loaded = undefined;
-    await had?.backend.dispose().catch(() => {});
+    if (had && this.child) await this.send({ op: 'unload' }, 30_000).catch(() => this.kill());
   }
 
   async resetPage(): Promise<void> {
     const current = this.loaded;
-    await this.unload();
+    this.kill();
+    this.loaded = undefined;
     if (current) {
       const report = await this.load(current.spec, current.task, { timeoutMs: current.timeoutMs });
       if (report.status !== 'ok') throw new Error(report.error ?? `reload ${report.status}`);
@@ -210,5 +289,6 @@ export class NativeSession implements EvalSession {
 
   async close(): Promise<void> {
     await this.unload();
+    this.kill();
   }
 }
