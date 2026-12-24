@@ -12,14 +12,10 @@ export const SCHEMA_VERSION = 1 as const;
 export type BackendKind =
   | 'prompt-api'
   | 'summarizer'
-  | 'writer'
-  | 'rewriter'
   | 'translator'
-  | 'classifier'
   | 'decision'
   | 'webllm'
   | 'transformers'
-  | 'cloud'
   | 'mock';
 
 export type Device = 'webgpu' | 'wasm' | 'webnn' | 'cpu' | 'auto';
@@ -47,12 +43,11 @@ export interface BackendSpec {
   browsers?: string[];
   /**
    * Where the backend runs. 'browser' (default) runs it in each configured
-   * browser. 'node' and 'bun' run it once, natively, in a Node.js or Bun child
-   * process, as a reference for the browser runs of the same model
-   * (Transformers.js on ONNX Runtime for Node, and the mock backend). Native
-   * cells use the runtime as their browser id ("node" or "bun").
+   * browser. 'node' runs it once, natively, in Node.js as a reference for the
+   * browser runs of the same model (Transformers.js on ONNX Runtime for Node,
+   * and the mock backend). Native cells use "node" as their browser id.
    */
-  runtime?: 'browser' | 'node' | 'bun' | 'cloud';
+  runtime?: 'browser' | 'node';
   /**
    * Id of the backend this one is compared with in the parity section of
    * reports: usually a native reference of the same model and dtype.
@@ -86,7 +81,7 @@ export interface AvailabilityReport {
 // Tasks and datasets
 // ---------------------------------------------------------------------------
 
-export type TaskType = 'generate' | 'summarize' | 'write' | 'rewrite' | 'translate' | 'classify' | 'extract' | 'decide';
+export type TaskType = 'generate' | 'summarize' | 'translate' | 'classify' | 'extract' | 'decide';
 
 /** One option of a decision question. */
 export interface DecisionOption {
@@ -200,14 +195,8 @@ export interface TaskResponse {
   output?: string;
   error?: string;
   timings: Timings;
-  memory?: MemorySample;
-  /** Backend-specific extras (e.g. WebLLM runtime stats, classifier confidences). */
+  /** Backend-specific extras (e.g. WebLLM runtime stats, Decisions API probabilities). */
   extra?: Record<string, unknown>;
-}
-
-export interface MemorySample {
-  jsHeapUsedBytes?: number;
-  jsHeapTotalBytes?: number;
 }
 
 // ---------------------------------------------------------------------------
@@ -236,8 +225,6 @@ export interface Environment {
     headless: boolean;
     /** navigator.userAgentData full version list, when exposed. */
     fullVersionList?: { brand: string; version: string }[];
-    /** How the installed version compares with the channel's latest release (Chrome and Edge). */
-    freshness?: BrowserFreshness;
   };
   os: { platform: string; release: string; arch: string; version?: string };
   hardware: {
@@ -266,22 +253,11 @@ export interface Environment {
   builtInApis?: Record<string, boolean>;
 }
 
-export interface BrowserFreshness {
-  /** 'latest', or behind the channel's latest release by a patch or a major version. */
-  status: 'latest' | 'behind-patch' | 'behind-major';
-  /** Newest version served to every user of the channel when checked. */
-  latest: string;
-  /** Newer version in a partial rollout, if any. */
-  rollingOut?: string;
-  checkedAt: string;
-}
-
 /** A browser as launched (or not) by a run. */
 export interface RunBrowser {
   id: string;
   channel: string;
   version?: string;
-  freshness?: BrowserFreshness;
   /** Why the browser did not run, if it didn't. */
   skipped?: string;
 }
@@ -324,14 +300,6 @@ export interface LoadReport {
   loadMs?: number;
   error?: string;
   model?: ModelInfo;
-  /** Repeated cold starts measured in fresh pages, if configured. */
-  coldStarts?: ColdStartSample[];
-}
-
-export interface ColdStartSample {
-  loadMs: number;
-  firstTtftMs?: number;
-  firstTotalMs?: number;
 }
 
 export interface ProgressEvent {
@@ -357,7 +325,6 @@ export interface ExampleResult {
   error?: string;
   attempts: number;
   timings: Timings;
-  memory?: MemorySample;
   /** Scorer name → value. Scores are normalized to 0..1 unless a scorer says otherwise. */
   scores: Record<string, number>;
   /** Optional per-scorer detail (e.g. judge rationale). */

@@ -1,17 +1,8 @@
 import type { BackendSpec, Device, GenerationOptions } from '../core/index.js';
-import type { CloudOptions, CloudProvider } from './cloud.js';
 
 /**
  * Typed shortcuts for backend specs, so a config reads like the list of models
- * it compares instead of a list of `kind` strings:
- *
- *   backends: [
- *     backend.promptApi(),
- *     backend.summarizer(),
- *     ...withNativeReference(backend.transformers('onnx-community/Qwen3-0.6B-ONNX', { device: 'wasm', dtype: 'q4' })),
- *   ]
- *
- * Each returns a plain BackendSpec; spell one out by hand when you need to.
+ * it compares instead of a list of `kind` strings.
  */
 
 /** Options every backend takes. */
@@ -46,8 +37,8 @@ export interface TransformersOptions extends CommonBackendOptions {
   pipelineOptions?: Record<string, unknown>;
   /** Let reasoning models think before answering (Qwen3 etc.). Default false. */
   thinking?: boolean;
-  /** Run natively in Node or Bun (ONNX Runtime for Node) instead of in the browsers. */
-  runtime?: 'browser' | 'node' | 'bun';
+  /** Run natively in Node (ONNX Runtime for Node) instead of in the browsers. */
+  runtime?: 'browser' | 'node';
 }
 
 export interface WebLLMOptions extends CommonBackendOptions {
@@ -57,16 +48,22 @@ export interface WebLLMOptions extends CommonBackendOptions {
   thinking?: boolean;
 }
 
+function commonFields(opts: CommonBackendOptions): Partial<BackendSpec> {
+  return {
+    ...(opts.generation ? { generation: opts.generation } : {}),
+    ...(opts.browsers ? { browsers: opts.browsers } : {}),
+    ...(opts.reference ? { reference: opts.reference } : {}),
+    ...(opts.repeats !== undefined ? { repeats: opts.repeats } : {}),
+  };
+}
+
 function builtIn(kind: BackendSpec['kind'], defaultId: string, opts: BuiltInOptions = {}): BackendSpec {
   const options = { ...opts.options, ...(opts.create ? { create: opts.create } : {}) };
   return {
     id: opts.id ?? defaultId,
     kind,
     ...(Object.keys(options).length ? { options } : {}),
-    ...(opts.generation ? { generation: opts.generation } : {}),
-    ...(opts.browsers ? { browsers: opts.browsers } : {}),
-    ...(opts.reference ? { reference: opts.reference } : {}),
-    ...(opts.repeats !== undefined ? { repeats: opts.repeats } : {}),
+    ...commonFields(opts),
   };
 }
 
@@ -80,10 +77,6 @@ export const backend = {
   promptApi: (opts?: BuiltInOptions) => builtIn('prompt-api', 'prompt-api', opts),
   /** Chrome's Summarizer API. Takes `create: { type, length, format }`. */
   summarizer: (opts?: BuiltInOptions) => builtIn('summarizer', 'summarizer', opts),
-  /** Chrome's Writer API (needs the `writing-apis` preset). */
-  writer: (opts?: BuiltInOptions) => builtIn('writer', 'writer', opts),
-  /** Chrome's Rewriter API (needs the `writing-apis` preset). */
-  rewriter: (opts?: BuiltInOptions) => builtIn('rewriter', 'rewriter', opts),
   /** Chrome's Translator API. */
   translator: (opts?: BuiltInOptions) => builtIn('translator', 'translator', opts),
   /**
@@ -96,8 +89,6 @@ export const backend = {
     const extra = { ...(opts.backend ? { backend: opts.backend } : {}), ...(opts.inputLanguages ? { inputLanguages: opts.inputLanguages } : {}) };
     return Object.keys(extra).length ? { ...spec, options: { ...spec.options, ...extra } } : spec;
   },
-  /** The Classifier API polyfill from the WebAI Studio extension. */
-  classifier: (opts?: BuiltInOptions) => builtIn('classifier', 'classifier', opts),
 
   /** WebLLM (MLC) on WebGPU, e.g. `webllm('gemma-4-E2B-it-q4f16_1-MLC')`. */
   webllm(model: string, opts: WebLLMOptions = {}): BackendSpec {
@@ -107,16 +98,13 @@ export const backend = {
       kind: 'webllm',
       model,
       ...(Object.keys(options).length ? { options } : {}),
-      ...(opts.generation ? { generation: opts.generation } : {}),
-      ...(opts.browsers ? { browsers: opts.browsers } : {}),
-      ...(opts.reference ? { reference: opts.reference } : {}),
-      ...(opts.repeats !== undefined ? { repeats: opts.repeats } : {}),
+      ...commonFields(opts),
     };
   },
 
   /** Transformers.js, e.g. `transformers('onnx-community/Qwen3-0.6B-ONNX', { device: 'wasm' })`. */
   transformers(model: string, opts: TransformersOptions = {}): BackendSpec {
-    const native = opts.runtime === 'node' || opts.runtime === 'bun';
+    const native = opts.runtime === 'node';
     const device = opts.device ?? (native ? 'cpu' : 'webgpu');
     const options = {
       ...(opts.thinking !== undefined ? { thinking: opts.thinking } : {}),
@@ -124,84 +112,43 @@ export const backend = {
       ...(opts.pipelineOptions ? { pipelineOptions: opts.pipelineOptions } : {}),
     };
     return {
-      id: opts.id ?? `${shortModel(model)}-${opts.runtime === 'bun' ? 'bun' : native ? 'native' : device}`,
+      id: opts.id ?? `${shortModel(model)}-${native ? 'native' : device}`,
       kind: 'transformers',
       model,
       device,
       dtype: opts.dtype ?? 'q4',
-      ...(native ? { runtime: opts.runtime } : {}),
+      ...(native ? { runtime: 'node' as const } : {}),
       ...(Object.keys(options).length ? { options } : {}),
-      ...(opts.generation ? { generation: opts.generation } : {}),
-      ...(opts.browsers ? { browsers: opts.browsers } : {}),
-      ...(opts.reference ? { reference: opts.reference } : {}),
-      ...(opts.repeats !== undefined ? { repeats: opts.repeats } : {}),
+      ...commonFields(opts),
     };
   },
 
-  /**
-   * Claude through the Anthropic API, e.g. `claude('claude-opus-5-5', { effort: 'low' })`.
-   * Needs `@anthropic-ai/sdk` and credentials (ANTHROPIC_API_KEY or `ant auth login`).
-   */
-  claude: (model: string, opts: CloudBackendOptions = {}) => cloud('anthropic', model, opts),
-
-  /** A Gemini model through the Gemini API, e.g. `gemini('gemini-helium')`. Key in GEMINI_API_KEY. */
-  gemini: (model: string, opts: CloudBackendOptions = {}) => cloud('gemini', model, opts),
-
-  /**
-   * Any OpenAI-compatible Chat Completions API: OpenAI by default (key in OPENAI_API_KEY),
-   * or another provider or a local server with `baseUrl` (and `apiKeyEnv`).
-   */
-  openai: (model: string, opts: CloudBackendOptions = {}) => cloud('openai', model, opts),
-
   /** Deterministic fake backend for tests and dry runs. */
-  mock: (opts: CommonBackendOptions & { options?: Record<string, unknown>; runtime?: 'browser' | 'node' | 'bun' } = {}): BackendSpec => ({
-    id: opts.id ?? (opts.runtime === 'node' ? 'mock-native' : opts.runtime === 'bun' ? 'mock-bun' : 'mock'),
+  mock: (opts: CommonBackendOptions & { options?: Record<string, unknown>; runtime?: 'browser' | 'node' } = {}): BackendSpec => ({
+    id: opts.id ?? (opts.runtime === 'node' ? 'mock-native' : 'mock'),
     kind: 'mock',
     ...(opts.options ? { options: opts.options } : {}),
-    ...(opts.generation ? { generation: opts.generation } : {}),
-    ...(opts.runtime === 'node' || opts.runtime === 'bun' ? { runtime: opts.runtime } : {}),
-    ...(opts.browsers ? { browsers: opts.browsers } : {}),
-    ...(opts.reference ? { reference: opts.reference } : {}),
-    ...(opts.repeats !== undefined ? { repeats: opts.repeats } : {}),
+    ...(opts.runtime === 'node' ? { runtime: 'node' as const } : {}),
+    ...commonFields(opts),
   }),
 };
 
-/** Cloud model options; see CloudOptions. Keys come from environment variables, never from here. */
-export type CloudBackendOptions = Omit<CommonBackendOptions, 'browsers'> & Omit<CloudOptions, 'provider'>;
-
-/** A cloud backend: runs once per run, as the browser id "cloud". */
-function cloud(provider: CloudProvider, model: string, opts: CloudBackendOptions): BackendSpec {
-  const { id, generation, reference, repeats, ...options } = opts;
-  return {
-    id: id ?? `${shortModel(model)}${provider === 'anthropic' || provider === 'gemini' ? '' : `-${provider}`}`,
-    kind: 'cloud',
-    model,
-    runtime: 'cloud',
-    options: { provider, ...options },
-    ...(generation ? { generation } : {}),
-    ...(reference ? { reference } : {}),
-    ...(repeats !== undefined ? { repeats } : {}),
-  };
-}
-
 /**
- * Pair a browser backend with a native run of the same model and dtype, and
+ * Pair a browser backend with a native Node run of the same model and dtype, and
  * point the browser backend at it as its reference. Reports then show how far
  * the browser build is from the native one ("Browser vs reference").
  *
  * Works for Transformers.js (native: ONNX Runtime for Node on the CPU) and the
- * mock backend. The reference runs in Node by default; pass `runtime: 'bun'`
- * to run it in Bun. Returns `[browserSpec, nativeSpec]`; spread it into `backends`.
+ * mock backend. Returns `[browserSpec, nativeSpec]`; spread it into `backends`.
  */
 export function withNativeReference(
   spec: BackendSpec,
-  native: { id?: string; device?: Device; runtime?: 'node' | 'bun'; repeats?: number } = {},
+  native: { id?: string; device?: Device; repeats?: number } = {},
 ): [BackendSpec, BackendSpec] {
   if (spec.kind !== 'transformers' && spec.kind !== 'mock') {
     throw new Error(`withNativeReference: ${spec.kind} has no native runtime (supported: transformers, mock)`);
   }
-  const runtime = native.runtime ?? 'node';
-  const id = native.id ?? `${spec.id.replace(/-(webgpu|wasm|webnn)$/, '')}-${runtime === 'bun' ? 'bun' : 'native'}`;
+  const id = native.id ?? `${spec.id.replace(/-(webgpu|wasm|webnn)$/, '')}-native`;
   const { browsers: _browsers, reference: _reference, repeats: _repeats, ...rest } = spec;
   // A device override in pipelineOptions (e.g. 'wasm') is for the browser; the native twin uses its own device.
   const { device: _device, ...pipelineOptions } = (spec.options?.pipelineOptions ?? {}) as Record<string, unknown>;
@@ -210,7 +157,7 @@ export function withNativeReference(
     ...rest,
     ...(options ? { options } : {}),
     id,
-    runtime,
+    runtime: 'node',
     ...(spec.kind === 'transformers' ? { device: native.device ?? 'cpu' } : {}),
     ...(native.repeats !== undefined ? { repeats: native.repeats } : {}),
   };

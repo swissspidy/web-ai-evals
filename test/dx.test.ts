@@ -1,18 +1,15 @@
 import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdtemp, readFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   backend,
-  compareVersions,
   computeParity,
-  freshness,
   initProject,
-  NativeSession,
-  latestChromeVersions,
+  loadConfig,
   loadSuite,
-  mergeRuns,
+  NativeSession,
   resolveConfig,
   runEvals,
   STARTER_CONFIG,
@@ -61,11 +58,14 @@ describe('backend helpers', () => {
 });
 
 describe('config', () => {
-  it('defaults to Chrome Stable and validates references and native kinds', () => {
+  it('defaults to Chrome Stable and validates references, runtimes, native kinds, and apiKey', () => {
     const suites = [{ ...sentiment, limit: 1 }];
     expect(resolveConfig({ backends: [backend.promptApi()], suites }, '/').browsers).toEqual([{ id: 'chrome', channel: 'chrome' }]);
     expect(() => resolveConfig({ backends: [{ ...backend.mock(), reference: 'nope' }], suites }, '/')).toThrow(/unknown reference/);
     expect(() => resolveConfig({ backends: [{ ...backend.promptApi(), runtime: 'node' }], suites }, '/')).toThrow(/runtime "node"/);
+    expect(() => resolveConfig({ backends: [{ ...backend.mock(), runtime: 'bun' as never }], suites }, '/')).toThrow(/unsupported runtime "bun"/);
+    expect(() => resolveConfig({ backends: [{ ...backend.mock(), runtime: 'cloud' as never }], suites }, '/')).toThrow(/unsupported runtime "cloud"/);
+    expect(() => resolveConfig({ backends: [backend.mock({ options: { apiKey: 'secret' } })], suites }, '/')).toThrow(/API keys/);
   });
 
   it('accepts inline datasets', async () => {
@@ -120,78 +120,19 @@ describe('config', () => {
     expect(effectiveTransformersOptions({ id: 'x', kind: 'transformers', model: 'org/m', device: 'auto' }, { device: 'webgpu' }).device).toBe('auto');
   });
 
-  it('init writes a starter config once', async () => {
-    const dir = await mkdtemp(path.join(os.tmpdir(), 'wae-init-'));
-    const file = await initProject(dir);
-    expect(await readFile(file, 'utf8')).toBe(STARTER_CONFIG);
-    await expect(initProject(dir)).rejects.toThrow(/already exists/);
-  });
-
-  it('asks what to evaluate and writes a config that loads', async () => {
-    const { promptInitChoices, renderInitConfig, DEFAULT_INIT_CHOICES } = await import('web-ai-evals');
-    const answers = (list: string[]) => ({ ask: async () => list.shift() ?? '' });
-    // Enter everywhere: the default starter.
-    expect(await promptInitChoices(answers([]))).toEqual(DEFAULT_INIT_CHOICES);
-    expect(renderInitConfig(DEFAULT_INIT_CHOICES)).toBe(STARTER_CONFIG);
-    // Prompt API + Decisions API, Transformers.js with a native reference, sentiment + triage, Stable and Canary, no GPU.
-    const choices = await promptInitChoices(answers(['1,4', '2', '1 5', '1,3', 'n']));
-    expect(choices).toEqual({ builtIn: ['prompt-api', 'decisions'], openWeight: 'transformers-wasm', channels: ['chrome', 'chrome-canary'], forceCpu: true, suites: ['sentiment', 'triage'] });
-    const text = renderInitConfig(choices);
-    expect(text).toContain("{ id: 'chrome-canary', channel: 'chrome-canary', presets: ['force-cpu', 'decisions'] }");
-    expect(text).toContain('backend.decisionModel()');
-    expect(text).toContain("...withNativeReference(backend.transformers('onnx-community/Qwen3-0.6B-ONNX'");
-    expect(text).toContain('{ ...triage, limit: 20 }');
-    // Choosing the Translator API suggests the translation suite.
-    expect((await promptInitChoices(answers(['3', '', '', '', '']))).suites).toEqual(['sentiment', 'summarization', 'translation']);
-    // Choosing WebLLM does not tell users to install @mlc-ai/web-llm (it is bundled in the page runtime).
-    const webllmText = renderInitConfig({ ...DEFAULT_INIT_CHOICES, openWeight: 'webllm' });
-    expect(webllmText).toContain("backend.webllm('Qwen3-1.7B-q4f16_1-MLC')");
-    expect(webllmText).not.toContain('@mlc-ai/web-llm');
-    // The written config resolves.
-    // Inside the repository (results/ is gitignored), so the config's `web-ai-evals` import resolves.
-    const { mkdir } = await import('node:fs/promises');
+  it('init writes a starter config once and it loads cleanly', async () => {
     await mkdir(path.resolve('results'), { recursive: true });
     const dir = await mkdtemp(path.resolve('results', 'init-'));
-    const file = await initProject(dir, 'evals.config.mts', choices);
-    const { loadConfig } = await import('web-ai-evals');
-    const config = await loadConfig(file);
-    expect(config.backends.map((b) => b.id)).toEqual(['prompt-api', 'decisions', 'Qwen3-0.6B-wasm', 'Qwen3-0.6B-native']);
-    expect(config.browsers.map((b) => b.id)).toEqual(['chrome', 'chrome-canary']);
-  });
-});
-
-describe('browser freshness', () => {
-  const releases = (list: Array<[string, number]>) =>
-    (async () => new Response(JSON.stringify({ releases: list.map(([version, fraction]) => ({ version, fraction })) }))) as unknown as typeof fetch;
-
-  it('compares versions numerically', () => {
-    expect(compareVersions('158.0.8127.88', '158.0.8127.9')).toBeGreaterThan(0);
-    expect(compareVersions('99.0', '100.0')).toBeLessThan(0);
-    expect(compareVersions('1.2.3', '1.2.3')).toBe(0);
-  });
-
-  it('takes the newest fully rolled out release as the latest', async () => {
-    const latest = await latestChromeVersions('chrome', {
-      platform: 'mac_arm64',
-      fetch: releases([
-        ['159.0.8154.34', 0],
-        ['159.0.8154.33', 0.005],
-        ['158.0.8127.89', 1],
-      ]),
-    });
-    expect(latest).toEqual({ latest: '158.0.8127.89', rollingOut: '159.0.8154.33' });
-    expect(freshness('158.0.8127.89', latest!).status).toBe('latest');
-    expect(freshness('158.0.8127.36', latest!).status).toBe('behind-patch');
-    expect(freshness('154.0.7000.1', latest!).status).toBe('behind-major');
-  });
-
-  it('does not check Edge or Chromium, and survives lookup failures', async () => {
-    expect(await latestChromeVersions('msedge')).toBeUndefined();
-    expect(await latestChromeVersions('chromium')).toBeUndefined();
-    const failing = (async () => {
-      throw new Error('offline');
-    }) as unknown as typeof fetch;
-    expect(await latestChromeVersions('chrome', { platform: 'linux', fetch: failing })).toBeUndefined();
+    try {
+      const file = await initProject(dir, 'evals.config.mts');
+      expect(await readFile(file, 'utf8')).toBe(STARTER_CONFIG);
+      await expect(initProject(dir, 'evals.config.mts')).rejects.toThrow(/already exists/);
+      const config = await loadConfig(file);
+      expect(config.backends.map((b) => b.id)).toEqual(['prompt-api', 'summarizer']);
+      expect(config.browsers.map((b) => b.id)).toEqual(['chrome']);
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
   });
 });
 
@@ -275,20 +216,16 @@ describe('parity', () => {
       tool: { name: 'web-ai-evals', version: '0' },
       host: { platform: 'linux', release: '6', arch: 'x64', cores: 4, memoryBytes: 1 },
       cells: [wasm, native],
-      browsers: [{ id: 'chrome', channel: 'chrome', version: '154.0.1.1', freshness: { status: 'behind-major' as const, latest: '158.0.8127.88', checkedAt: '2026-11-30T00:00:00Z' } }],
+      browsers: [{ id: 'chrome', channel: 'chrome', version: '154.0.1.1' }],
     };
     const html = renderReport([run]);
     expect(html).toContain('Browser vs reference');
     expect(html).toContain('vs reference');
-    expect(html).toContain('Older browser versions');
     const md = renderMarkdown([run]);
     expect(md).toContain('**Browser vs reference** (accuracy)');
     expect(md).toContain('| sentiment/m-wasm/chrome | sentiment/m-native/node | +0.000 | [+0.000, +0.000] | 100.0% | 0 |');
-    expect(md).toContain('behind the channel');
   });
 });
-
-const hasBun = spawnSync(process.env.WAE_BUN || 'bun', ['--version']).status === 0;
 
 describe('native session', () => {
   const task = { type: 'classify' as const, labels: ['positive', 'negative'] };
@@ -338,24 +275,6 @@ describe('native session', () => {
     } finally {
       await session.close();
     }
-  });
-
-  it.skipIf(!hasBun)('runs native backends in Bun', async () => {
-    const dir = await mkdtemp(path.join(os.tmpdir(), 'wae-bun-'));
-    const { run } = await runEvals(
-      {
-        browsers: [],
-        backends: [backend.mock({ runtime: 'bun' }), backend.mock({ runtime: 'node' })],
-        suites: [{ ...sentiment, limit: 3 }],
-        run: { outDir: dir, port: 0 },
-      },
-      { log: () => {} },
-    );
-    expect(run.cells.map((c) => c.key)).toEqual(['sentiment/mock-native/node', 'sentiment/mock-bun/bun']);
-    const bun = run.cells[1];
-    expect(bun.environment.browser).toMatchObject({ id: 'bun', name: 'Bun' });
-    expect(bun.environment.browser.version).toMatch(/^\d+\./);
-    expect(bun.summary.ok).toBe(3);
   });
 });
 
@@ -538,28 +457,6 @@ describe('amending a run', () => {
     await runEvals(cfg, { log: (m) => logs.push(m), resume: { run: structuredClone(first.run), file: first.file } });
     expect(logs).toContain('chromium: nothing to run');
     expect(logs.some((m) => m.startsWith('launching'))).toBe(false);
-  });
-
-  it('merges runs: later cells replace earlier ones, new ones are added', async () => {
-    const dir = await mkdtemp(path.join(os.tmpdir(), 'wae-merge-'));
-    const one = (await runEvals(config(true, dir), { log: () => {} })).run;
-    const two = (await runEvals({ ...config(false, dir), backends: [backend.mock({ id: 'b', runtime: 'node' as const }), backend.mock({ id: 'c', runtime: 'node' as const })] }, { log: () => {} })).run;
-    const warnings: string[] = [];
-    const merged = mergeRuns(
-      [{ ...one, notes: ['kept previous result for sentiment/b/node (retry produced no ok examples: unavailable)'] }, { ...two, notes: ['n'] }],
-      { warn: (m) => warnings.push(m) },
-    );
-    expect(merged.runId).toBe(one.runId);
-    expect(merged.cells.map((c) => [c.key, c.load.status])).toEqual([
-      ['sentiment/a/node', 'ok'],
-      ['sentiment/b/node', 'ok'],
-      ['sentiment/c/node', 'ok'],
-    ]);
-    expect(merged.notes).toEqual(['n']);
-    expect(warnings).toEqual([]);
-    expect(one.cells[1].load.status).toBe('unavailable');
-    mergeRuns([one, { ...two, host: { ...two.host, cpuModel: 'other' } }], { warn: (m) => warnings.push(m) });
-    expect(warnings[0]).toMatch(/not comparable/);
   });
 });
 

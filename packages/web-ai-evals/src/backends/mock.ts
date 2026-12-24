@@ -34,7 +34,7 @@ export const mockAdapter: BackendAdapter = {
           throw new Error(`mock failure for ${request.exampleId}`);
         }
         if (spec.options?.exitOn && (spec.options.exitOn as string[]).includes(request.exampleId)) {
-          // Like a native crash: the worker process dies mid-request (native runtimes only).
+          // Like a native crash: the worker process dies mid-request (native runtime only).
           (globalThis as { process?: { exit(code: number): never } }).process?.exit(1);
         }
         if (spec.options?.blockOn && (spec.options.blockOn as string[]).includes(request.exampleId)) {

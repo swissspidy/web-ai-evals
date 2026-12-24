@@ -11,5 +11,5 @@
     "types": ["node"],
     "lib": ["ES2023", "DOM"]
   },
-  "include": ["*.config.ts", "examples/*.ts", "suites/*.ts", "test/*.ts"]
+  "include": ["*.config.ts", "examples/*.ts", "test/*.ts"]
 }

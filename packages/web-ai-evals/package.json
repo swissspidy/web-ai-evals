@@ -13,8 +13,7 @@
     "webgpu",
     "webllm",
     "transformers.js",
-    "playwright",
-    "promptfoo"
+    "playwright"
   ],
   "license": "Apache-2.0",
   "author": "Pascal Birchler",
@@ -53,10 +52,6 @@
       "types": "./dist/report/index.d.ts",
       "default": "./dist/report/index.js"
     },
-    "./promptfoo": {
-      "types": "./dist/promptfoo/provider.d.ts",
-      "default": "./dist/promptfoo/provider.js"
-    },
     "./package.json": "./package.json"
   },
   "files": [
@@ -78,19 +73,14 @@
     "playwright": "^1.66.1"
   },
   "peerDependencies": {
-    "@anthropic-ai/sdk": "^1.9.0",
     "@huggingface/transformers": "^4.3.2"
   },
   "peerDependenciesMeta": {
     "@huggingface/transformers": {
       "optional": true
-    },
-    "@anthropic-ai/sdk": {
-      "optional": true
     }
   },
   "devDependencies": {
-    "@anthropic-ai/sdk": "1.23.0",
     "@huggingface/transformers": "^4.3.2",
     "@mlc-ai/web-llm": "^0.2.89",
     "@types/node": "^26.6.12",

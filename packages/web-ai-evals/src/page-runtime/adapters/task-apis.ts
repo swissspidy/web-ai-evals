@@ -1,24 +1,11 @@
-import { BACKEND_TASKS, type AvailabilityReport, type BackendKind, type BackendSpec, type TaskDefinition, type TaskType } from '../../core/index.js';
+import { BACKEND_TASKS, type AvailabilityReport, type BackendSpec, type TaskDefinition } from '../../core/index.js';
 import { errorMessage, g, pipeStream, type BackendAdapter, type LoadedBackend } from './types.js';
 
 /**
- * Writing assistance APIs (Summarizer, Writer, Rewriter).
+ * Summarizer API.
  * https://github.com/webmachinelearning/writing-assistance-apis
  */
-interface WritingApi {
-  kind: BackendKind;
-  global: string;
-  task: TaskType;
-  stream: string;
-}
-
-const WRITING_APIS: WritingApi[] = [
-  { kind: 'summarizer', global: 'Summarizer', task: 'summarize', stream: 'summarizeStreaming' },
-  { kind: 'writer', global: 'Writer', task: 'write', stream: 'writeStreaming' },
-  { kind: 'rewriter', global: 'Rewriter', task: 'rewrite', stream: 'rewriteStreaming' },
-];
-
-function writingOptions(spec: BackendSpec, task: TaskDefinition): Record<string, unknown> {
+function summarizerOptions(spec: BackendSpec, task: TaskDefinition): Record<string, unknown> {
   const outputLanguage = (spec.options?.outputLanguage as string | undefined) ?? 'en';
   return {
     expectedInputLanguages: (spec.options?.inputLanguages as string[] | undefined) ?? ['en'],
@@ -28,71 +15,64 @@ function writingOptions(spec: BackendSpec, task: TaskDefinition): Record<string,
   };
 }
 
-function makeWritingAdapter(api: WritingApi): BackendAdapter {
-  return {
-    kind: api.kind,
-    tasks: BACKEND_TASKS[api.kind],
-    async availability(spec, task): Promise<AvailabilityReport> {
-      const ctor = g[api.global];
-      if (typeof ctor === 'undefined') return { availability: 'unavailable', reason: `${api.global} global is not defined` };
-      try {
-        return { availability: await ctor.availability(writingOptions(spec, task)) };
-      } catch (err) {
-        return { availability: 'unavailable', reason: errorMessage(err) };
-      }
-    },
-    async load(spec, task, ctx): Promise<LoadedBackend> {
-      const instance = await g[api.global].create({
-        ...writingOptions(spec, task),
-        signal: ctx.signal,
-        monitor(m: EventTarget) {
-          m.addEventListener('downloadprogress', (e) => ctx.onProgress({ progress: (e as ProgressEvent).loaded }));
-        },
-      });
-      // measureInputUsage includes the API's built-in prompt template (e.g. ~464 tokens for
-      // Chrome's Summarizer, ~117 for Edge's). Edge's Summarizer omits its template wrapper
-      // for '' (38 vs 118 for 'a'), so fall back to `measure('a') - 1` when a single-character
-      // probe jumps by more than 2 tokens over ''.
-      let overhead: Promise<number> | undefined;
-      const framingOverhead = () =>
-        (overhead ??= (async () => {
-          try {
-            const empty = await (instance.measureInputUsage('') as Promise<number>);
-            const base = Number.isFinite(empty) && empty > 0 ? empty : 0;
-            const one = await (instance.measureInputUsage('a') as Promise<number>).catch(() => NaN);
-            return Number.isFinite(one) && one > base + 2 ? one - 1 : base;
-          } catch {
-            return 0;
-          }
-        })());
-      return {
-        info: { details: { inputQuota: instance.inputQuota, ...writingOptions(spec, task) } },
-        async run(request, rctx) {
-          const opts: Record<string, unknown> = { signal: rctx.signal };
-          if (request.input.context) opts.context = request.input.context;
-          const output = await pipeStream(instance[api.stream](request.input.text, opts), rctx);
-          return { output };
-        },
-        async countTokens(text) {
-          try {
-            const empty = await framingOverhead();
-            const total = await instance.measureInputUsage(text);
-            return Number.isFinite(total) ? Math.max(0, total - empty) : undefined;
-          } catch {
-            return undefined;
-          }
-        },
-        async dispose() {
-          instance.destroy();
-        },
-      };
-    },
-  };
-}
-
-export const summarizerAdapter = makeWritingAdapter(WRITING_APIS[0]);
-export const writerAdapter = makeWritingAdapter(WRITING_APIS[1]);
-export const rewriterAdapter = makeWritingAdapter(WRITING_APIS[2]);
+export const summarizerAdapter: BackendAdapter = {
+  kind: 'summarizer',
+  tasks: BACKEND_TASKS.summarizer,
+  async availability(spec, task): Promise<AvailabilityReport> {
+    if (typeof g.Summarizer === 'undefined') return { availability: 'unavailable', reason: 'Summarizer global is not defined' };
+    try {
+      return { availability: await g.Summarizer.availability(summarizerOptions(spec, task)) };
+    } catch (err) {
+      return { availability: 'unavailable', reason: errorMessage(err) };
+    }
+  },
+  async load(spec, task, ctx): Promise<LoadedBackend> {
+    const instance = await g.Summarizer.create({
+      ...summarizerOptions(spec, task),
+      signal: ctx.signal,
+      monitor(m: EventTarget) {
+        m.addEventListener('downloadprogress', (e) => ctx.onProgress({ progress: (e as ProgressEvent).loaded }));
+      },
+    });
+    // measureInputUsage includes the API's built-in prompt template (e.g. ~464 tokens for
+    // Chrome's Summarizer, ~117 for Edge's). Edge's Summarizer omits its template wrapper
+    // for '' (38 vs 118 for 'a'), so fall back to `measure('a') - 1` when a single-character
+    // probe jumps by more than 2 tokens over ''.
+    let overhead: Promise<number> | undefined;
+    const framingOverhead = () =>
+      (overhead ??= (async () => {
+        try {
+          const empty = await (instance.measureInputUsage('') as Promise<number>);
+          const base = Number.isFinite(empty) && empty > 0 ? empty : 0;
+          const one = await (instance.measureInputUsage('a') as Promise<number>).catch(() => NaN);
+          return Number.isFinite(one) && one > base + 2 ? one - 1 : base;
+        } catch {
+          return 0;
+        }
+      })());
+    return {
+      info: { details: { inputQuota: instance.inputQuota, ...summarizerOptions(spec, task) } },
+      async run(request, rctx) {
+        const opts: Record<string, unknown> = { signal: rctx.signal };
+        if (request.input.context) opts.context = request.input.context;
+        const output = await pipeStream(instance.summarizeStreaming(request.input.text, opts), rctx);
+        return { output };
+      },
+      async countTokens(text) {
+        try {
+          const empty = await framingOverhead();
+          const total = await instance.measureInputUsage(text);
+          return Number.isFinite(total) ? Math.max(0, total - empty) : undefined;
+        } catch {
+          return undefined;
+        }
+      },
+      async dispose() {
+        instance.destroy();
+      },
+    };
+  },
+};
 
 /**
  * Translator API. One translator per language pair, created lazily and cached.
@@ -146,57 +126,3 @@ export const translatorAdapter: BackendAdapter = {
     };
   },
 };
-
-/**
- * Classifier API, as implemented by the WebAI Studio extension polyfill
- * (https://github.com/michaelwasserman/classifier-api shape). Chrome has no
- * native implementation as of Chrome 154.
- */
-export const classifierAdapter: BackendAdapter = {
-  kind: 'classifier',
-  tasks: BACKEND_TASKS.classifier,
-  async availability(spec, task) {
-    if (typeof g.Classifier === 'undefined') {
-      return { availability: 'unavailable', reason: 'Classifier global is not defined (install the WebAI Studio extension in the profile)' };
-    }
-    try {
-      return { availability: await g.Classifier.availability(classifierOptions(spec, task)) };
-    } catch (err) {
-      return { availability: 'unavailable', reason: errorMessage(err) };
-    }
-  },
-  async load(spec, task, ctx) {
-    const classifier = await g.Classifier.create({
-      ...classifierOptions(spec, task),
-      signal: ctx.signal,
-      monitor(m: EventTarget) {
-        m.addEventListener('downloadprogress', (e) => ctx.onProgress({ progress: (e as ProgressEvent).loaded }));
-      },
-    });
-    return {
-      info: { details: { contextWindow: classifier.contextWindow } },
-      async run(request, rctx) {
-        const result = await classifier.classify(request.input.text, { signal: rctx.signal });
-        const answer = result?.label;
-        return { output: answer?.label ?? '', extra: { confidence: answer?.confidence, probabilities: answer?.probabilities } };
-      },
-      async dispose() {
-        classifier.destroy?.();
-      },
-    };
-  },
-};
-
-function classifierOptions(spec: BackendSpec, task: TaskDefinition) {
-  return {
-    questions: [
-      {
-        id: 'label',
-        type: 'categorical',
-        prompt: (spec.options?.question as string | undefined) ?? 'Which label best describes the text?',
-        options: (task.labels ?? []).map((label) => ({ label })),
-      },
-    ],
-    ...(spec.options?.create as Record<string, unknown> | undefined),
-  };
-}

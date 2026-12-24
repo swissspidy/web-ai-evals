@@ -144,23 +144,6 @@ describe('rendering', () => {
   });
 });
 
-describe('latestRun', () => {
-  it('finds the newest run with the same config name', async () => {
-    const { mkdtemp, writeFile } = await import('node:fs/promises');
-    const os = await import('node:os');
-    const path = await import('node:path');
-    const { latestRun } = await import('web-ai-evals');
-    const dir = await mkdtemp(path.join(os.tmpdir(), 'wae-hist-'));
-    const mk = (id: string, name: string) => ({ ...run(id, [cell('chrome', '154', 'v1', 1, 100)]), name });
-    await writeFile(path.join(dir, '2026-09-01.json'), JSON.stringify(mk('old', 'n')));
-    await writeFile(path.join(dir, '2026-09-02.json'), JSON.stringify(mk('mid', 'n')));
-    await writeFile(path.join(dir, '2026-09-03.json'), JSON.stringify(mk('other', 'x')));
-    await writeFile(path.join(dir, '2026-09-04.json'), JSON.stringify(mk('new', 'n')));
-    expect((await latestRun(dir, 'n', path.join(dir, '2026-09-04.json')))?.run.runId).toBe('mid');
-    expect((await latestRun(dir, 'x'))?.run.runId).toBe('other');
-  });
-});
-
 describe('diff thresholds', () => {
   it('uses a relative threshold for unbounded metrics like word counts', () => {
     const withWords = (words: number) => {
@@ -631,16 +614,19 @@ describe('report charts', () => {
     expect(d.cells[0].scores[0].significant).toBe(true);
     expect(renderDiff(d)).toContain('excludes 0');
 
-    // With a cloud cell present, compare against best local and show the Cost column.
+    // Legacy saved cloud and Bun cells keep their original family classification instead of relabeling.
     const cloud = mk('gemini-helium', [1, 1, 1, 1, 1, 1, 1, 1, 1, 1]);
     cloud.key = 'sentiment/gemini-helium/cloud';
-    cloud.backend = { id: 'gemini-helium', kind: 'cloud', runtime: 'cloud', model: 'gemini-helium' };
+    cloud.backend = { id: 'gemini-helium', kind: 'cloud' as never, runtime: 'cloud' as never, model: 'gemini-helium' };
     cloud.environment.browser = { ...cloud.environment.browser, id: 'cloud', name: 'Cloud API', version: 'gemini' };
-    cloud.results = cloud.results.map((r) => ({ ...r, extra: { costUsd: 0.003 } }));
-    const withCloud = renderReport([run('a', [top, close, cloud])]);
-    expect(withCloud).toContain('vs best local');
-    expect(withCloud).toContain('<strong>best local</strong>');
-    expect(withCloud).toContain('$0.03');
-    expect(renderMarkdown([run('a', [top, cloud])])).toContain('| Cost |');
+    const bun = mk('qwen-bun', [1, 1, 1, 1, 1, 1, 1, 1, 0, 0]);
+    bun.key = 'sentiment/qwen-bun/bun';
+    bun.backend = { id: 'qwen-bun', kind: 'transformers', runtime: 'bun' as never, model: 'qwen' };
+    bun.environment.browser = { ...bun.environment.browser, id: 'bun', name: 'Bun', version: '1.4.5' };
+    const legacyHtml = renderReport([run('a', [cloud, bun])]);
+    expect(legacyHtml).toContain('cloud API');
+    expect(legacyHtml).toContain('native reference (Node)');
+    expect(legacyHtml).not.toContain('built-in AI (browser API)');
+    expect(legacyHtml).not.toContain('in-page model (WebLLM, Transformers.js)');
   });
 });

@@ -1,7 +1,6 @@
 import type {
   AvailabilityReport,
   BackendSpec,
-  BrowserFreshness,
   Environment,
   LoadReport,
   ModelInfo,
@@ -61,7 +60,7 @@ export interface EvalSession {
   close(): Promise<void>;
 }
 
-type PageLoadReport = Omit<LoadReport, 'availabilityBefore' | 'downloaded' | 'coldStarts'>;
+type PageLoadReport = Omit<LoadReport, 'availabilityBefore' | 'downloaded'>;
 
 /** Errors Chrome's Translator returns while its runtime or language pack is still installing. */
 const INSTALLING_ERROR = /Unable to create translator for the given source and target language|translation service count exceeded/i;
@@ -71,7 +70,7 @@ const MAX_INSTALL_RETRIES = 20;
 const BACKEND_DEAD = /device (was )?lost|disposed|Instance reference no longer exists|session.*destroyed|crashed/i;
 
 /** Built-in AI APIs backed by the browser's foundational on-device language model. */
-const BUILT_IN_KINDS = new Set(['prompt-api', 'summarizer', 'writer', 'rewriter']);
+const BUILT_IN_KINDS = new Set(['prompt-api', 'summarizer']);
 /** Built-in AI APIs that download model components into the profile directory on disk. */
 const PROFILE_MODEL_KINDS = new Set([...BUILT_IN_KINDS, 'translator', 'decision']);
 /** In-page runtimes whose Wasm linear memory cannot shrink and may stay exhausted after a failed load. */
@@ -88,8 +87,6 @@ export class BrowserSession implements EvalSession {
   get id(): string {
     return this.options.browser.id;
   }
-  /** Set by the runner after a version check; recorded in every cell's environment. */
-  freshness?: BrowserFreshness;
   private progressHandler?: (e: ProgressEvent) => void;
   private current?: { spec: BackendSpec; task: TaskDefinition };
   private pageEnv?: PageEnvironment;
@@ -163,11 +160,6 @@ export class BrowserSession implements EvalSession {
 
   availability(spec: BackendSpec, task: TaskDefinition): Promise<AvailabilityReport> {
     return this.page.evaluate(([s, t]) => window.__wae.availability(s, t), [spec, task] as const);
-  }
-
-  /** Whether each backend kind supports each task type, per the page's adapters. */
-  supports(pairs: Array<[BackendSpec['kind'], TaskDefinition['type']]>): Promise<boolean[]> {
-    return this.page.evaluate((p) => window.__wae.supports(p), pairs);
   }
 
   /** Load a backend. Provides user activation via a trusted click, as built-in AI requires. */
@@ -339,7 +331,6 @@ export class BrowserSession implements EvalSession {
         userAgent: env.userAgent,
         headless: cfg.headless ?? false,
         fullVersionList: env.fullVersionList,
-        ...(this.freshness ? { freshness: this.freshness } : {}),
       },
       os: { platform: host.platform, release: host.release, arch: host.arch, version: env.platformVersion },
       hardware: { cpuModel: host.cpuModel, cores: env.cores, memoryBytes: host.memoryBytes, deviceMemoryGb: env.deviceMemoryGb },
@@ -385,7 +376,6 @@ declare global {
     __wae: {
       environment(): Promise<PageEnvironment>;
       availability(spec: BackendSpec, task: TaskDefinition): Promise<AvailabilityReport>;
-      supports(pairs: Array<[BackendSpec['kind'], TaskDefinition['type']]>): boolean[];
       armLoad(spec: BackendSpec, task: TaskDefinition): void;
       awaitLoad(): Promise<PageLoadReport>;
       run(request: TaskRequest): Promise<TaskResponse>;

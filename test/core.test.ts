@@ -10,7 +10,6 @@ import {
   extractJson,
   hasOverriddenPerformanceClass,
   IGNORED_DEFAULT_ARGS,
-  latestEdgeVersions,
   matchLabel,
   medianConfidenceInterval,
   pairedDiffCI,
@@ -114,6 +113,11 @@ describe('confidence intervals and repeats', () => {
     expect(perfect.low).toBeLessThan(0.98);
     expect(perfect.low).toBeGreaterThan(0.97);
     expect(wilsonInterval(0, 100)!.low).toBe(0);
+    // Non-table confidence levels compute their own critical value rather than falling back to 95%.
+    const ci95 = wilsonInterval(50, 100, 0.95)!;
+    const ci999 = wilsonInterval(50, 100, 0.999)!;
+    expect(ci999.level).toBe(0.999);
+    expect(ci999.high - ci999.low).toBeGreaterThan(ci95.high - ci95.low);
   });
 
   it('computes deterministic bootstrap CIs and exact order-statistic median CIs', () => {
@@ -178,7 +182,7 @@ describe('confidence intervals and repeats', () => {
   });
 });
 
-describe('executeRequest, stripReasoning, browserArgs, and Edge freshness', () => {
+describe('executeRequest, stripReasoning, and browserArgs', () => {
   it('strips Qwen <think> and Gemma 4 <|channel>thought blocks', () => {
     expect(stripReasoning('<think>\nlet me think\n</think>\n\npositive')).toBe('positive');
     expect(stripReasoning('<|channel>thought\nreasoning here<channel|>Final summary.')).toBe('Final summary.');
@@ -264,24 +268,6 @@ describe('executeRequest, stripReasoning, browserArgs, and Edge freshness', () =
       ),
     ).toBeUndefined();
     expect(builtInCpuFallbackWarning({ activeAsset: 'nano_v3_cpu_component' }, { ...gpuEnv, isFallbackAdapter: true })).toBeUndefined();
-  });
-
-  it('reads latest Microsoft Edge release per channel and platform', async () => {
-    const fakeFetch = (async () =>
-      new Response(
-        JSON.stringify([
-          {
-            Product: 'Dev',
-            Releases: [
-              { Platform: 'MacOS', ProductVersion: '160.0.4416.0' },
-              { Platform: 'MacOS', ProductVersion: '161.0.4465.0' },
-              { Platform: 'Windows', ProductVersion: '162.0.0.1' },
-            ],
-          },
-        ]),
-      )) as unknown as typeof fetch;
-    expect(await latestEdgeVersions('msedge-dev', { platform: 'MacOS', fetch: fakeFetch })).toEqual({ latest: '161.0.4465.0' });
-    expect(await latestEdgeVersions('chrome', { platform: 'MacOS', fetch: fakeFetch })).toBeUndefined();
   });
 
   it('hardens startRuntimeServer methods, headers, and sibling-prefix path boundary', async () => {

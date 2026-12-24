@@ -1,9 +1,8 @@
 # Scorers and metrics
 
 Every example's output is scored in Node by the suite's scorers, next to the
-timings the page measured. Scoring never runs in the page, so API keys (for
-an LLM judge) never reach the browser. To apply new scorers to an existing
-run without launching a browser, run `web-ai-evals rescore`.
+timings the page measured. To apply new scorers to an existing run without
+launching a browser, run `web-ai-evals rescore`.
 
 ## Scorers
 
@@ -22,8 +21,6 @@ run without launching a browser, run `web-ai-evals rescore`.
 | `jsonFieldMatch` | `fields` | Share of expected fields that match |
 | `classification` | `accuracy` | Accuracy, macro-F1 and invalid-label rate |
 | `decisions` | `decisions` | `decide` tasks: share of questions answered right; per-question accuracy, MAE on score questions, and calibration of the Decisions API's probabilities (Brier score, expected calibration error, mean confidence) |
-| `embeddingSimilarity` | `similarity` | Similarity via a Transformers.js embedder in Node |
-| `llmJudge` | `judge` | LLM-as-judge (Anthropic or an OpenAI-compatible API); the key is read from the environment |
 | `custom(name, fn)` | `name` | Your own scoring function |
 
 The first scorer of a suite is its primary quality metric: reports lead
@@ -96,33 +93,6 @@ Calibration only applies to the Decisions API; generative models give no
 probabilities. `aggregateDecisions(items, questions)` is exported for custom
 scorers.
 
-### Embedding similarity
-
-**`embeddingSimilarity({ embed? })`**: the highest cosine similarity between
-the output and any reference, clamped to 0 to 1. The default embedder is
-Transformers.js feature extraction in Node with `Xenova/all-MiniLM-L6-v2`
-(`@huggingface/transformers` must be installed; it is an optional peer).
-`transformersEmbedder(model)` picks another model, or pass any
-`(texts) => Promise<number[][]>`.
-
-### llmJudge
-
-**`llmJudge(options?)`** asks an LLM to grade each output on a 1 to 5 scale,
-normalized to 0 to 1 (1 → 0, 5 → 1). The judge sees the task type, the
-input, the references (as a guide, not as the only acceptable answer) and the
-response. Calls are sequential per example; rescore a stored run to grade it
-again without re-running the browser.
-
-| Option | Default | What it does |
-|---|---|---|
-| `provider` | `'anthropic'` | `'anthropic'` or `'openai'` (any OpenAI-compatible chat completions endpoint) |
-| `model` | `'claude-sonnet-5-5'` (Anthropic), `'gpt-4.1-mini'` (OpenAI) | Judge model |
-| `apiKeyEnv` | `ANTHROPIC_API_KEY` or `OPENAI_API_KEY` | Environment variable holding the key. Keys are never read from configs |
-| `baseUrl` | the provider's | API base URL, e.g. for a local OpenAI-compatible server |
-| `rubric` | a 1 to 5 correctness rubric | Grading rubric |
-| `maxTokens` | 4096 (Anthropic), 200 (otherwise) | Output token limit. On Claude models that think before answering, thinking counts toward it |
-| `effort` | `'low'` with the default model | Anthropic only: `output_config.effort`. Unset for other models, since older ones reject the parameter |
-
 ### Custom scorers
 
 `custom(name, fn, aggregate?)` wraps a function. `fn` receives
@@ -165,13 +135,11 @@ Recorded for each example:
   with a few multi-token outliers) are suppressed from cell summaries and
   reports
 - status (`ok`, `error`, `timeout` or `unavailable`) and attempts
-- JS heap
 
 Recorded for each cell (suite × backend × browser):
 
 - availability before loading and whether a download happened
-- **cold start** (load time); `run.coldStarts` adds repeated cold starts, each
-  in a fresh page
+- **load time** (`loadMs` / `downloadMs`)
 - the first example is tagged `cold`, later ones `warm`
 - the **environment**:
   - browser name, channel and version (full version list), headless or not
@@ -180,10 +148,6 @@ Recorded for each cell (suite × backend × browser):
   - backend, model id, dtype and device
   - built-in model version read from the profile (e.g. `v3Nano 2025.08.14.1358`)
   - flags
-
-Recorded for each run: every browser's version and how it compares with the
-latest release of its channel (`browsers[].freshness`: `latest`,
-`behind-patch` or `behind-major`). Reports show a banner for older versions.
 
 ### Summaries
 
@@ -206,20 +170,18 @@ warm), so a cold first example never skews them.
   (pseudoreplication). Binary 0/1 scores use the **Wilson score interval**
   (accurate near 0 and 1); continuous or fractional scores use a deterministic
   2,000-resample **percentile bootstrap**.
-- **Paired comparisons (`vs best` / `vs best local`, parity, and `diff`)** compute a
+- **Paired comparisons (`vs best`, parity, and `diff`)** compute a
   deterministic 2,000-resample **paired bootstrap** 95% CI over per-example
   differences on shared examples, and mark a difference as excluding 0 when
-  n ≥ 6 and the interval does not cross 0. When a table mixes local and cloud
-  backends, HTML reports compare against the best local (non-cloud) cell so
-  on-device ties stay visible and cloud rows show the gain over local.
+  n ≥ 6 and the interval does not cross 0.
 - **Repeat stability (`repeatStats`)** records, when `repeats > 1`, the sample
   standard deviation of each scorer's per-repeat dataset mean (`scoreSd`) and
   the share of examples whose repeats all succeeded with the same
   whitespace-normalized output (`outputAgreement`). For built-in generative
-  APIs (`prompt-api`, `summarizer`, `writer`, `rewriter`), the runner recreates
-  the session between repeats: in Chrome 160, `LanguageModel.clone()` and
-  repeated `Summarizer.summarize()` calls reuse a per-instance sampling seed,
-  so a fresh `create()` is needed to measure real run-to-run variance (Edge
+  APIs (`prompt-api`, `summarizer`), the runner recreates the session between
+  repeats: in Chrome 160, `LanguageModel.clone()` and repeated
+  `Summarizer.summarize()` calls reuse a per-instance sampling seed, so a
+  fresh `create()` is needed to measure real run-to-run variance (Edge
   sessions are recreated the same way for consistency).
 
 Summaries count failed examples as 0, so a backend can't look better by
@@ -235,9 +197,9 @@ flagged. `computeParity(cells)` computes the same from code.
 
 ### Diffs
 
-`web-ai-evals diff` and `nightly` flag changes to the built-in model version,
-scores that move by at least 0.05 (`--score-threshold`), and latency or
-throughput that changes by ×1.5 or more (`--latency-ratio`); see the
+`web-ai-evals diff` flags changes to the built-in model version, scores that
+move by at least 0.05 (`--score-threshold`), and latency or throughput that
+changes by ×1.5 or more (`--latency-ratio`); see the
 [CLI reference](cli.md#diff).
 
 The full schema is in [ADR 0001](adr/0001-architecture.md) and

@@ -65,8 +65,6 @@ export interface RunOptions {
   retries?: number;
   /** Times each example is run (warm). Default 1. */
   repeats?: number;
-  /** Extra cold starts to measure per cell, each in a fresh page. Default 0. */
-  coldStarts?: number;
   /** Examples to run and discard before measuring (e.g. shader warm-up). Default 0. */
   warmup?: number;
   /** Fixed port for the page runtime. A fixed origin keeps model caches valid. Default 47831. */
@@ -75,17 +73,6 @@ export interface RunOptions {
   profilesDir?: string;
   /** Output directory for run files. Default ./results relative to the config. */
   outDir?: string;
-  /**
-   * Check each Chrome and Edge channel against its latest release (via their
-   * public version APIs) and record the result. Default true. `requireLatest`
-   * turns it on regardless; WAE_NO_VERSION_CHECK=1 turns both off.
-   */
-  checkLatest?: boolean;
-  /**
-   * Skip a browser that is a major version behind its channel's latest
-   * release, so stale numbers never get published. Default false.
-   */
-  requireLatest?: boolean;
 }
 
 export interface EvalConfig {
@@ -137,15 +124,15 @@ export function resolveConfig(config: EvalConfig, baseDir: string): ResolvedConf
   for (const b of config.backends) {
     if (b.reference !== undefined && !backendIds.has(b.reference)) throw new Error(`backend "${b.id}" references unknown reference backend "${b.reference}"`);
     if (b.reference === b.id) throw new Error(`backend "${b.id}" cannot be its own reference`);
-    if ((b.runtime === 'node' || b.runtime === 'bun') && b.kind !== 'transformers' && b.kind !== 'mock') {
-      throw new Error(`backend "${b.id}": runtime "${b.runtime}" supports the transformers and mock kinds, not "${b.kind}"`);
+    if (b.runtime !== undefined && b.runtime !== 'browser' && b.runtime !== 'node') {
+      throw new Error(`backend "${b.id}": unsupported runtime "${String(b.runtime)}" (supported: browser, node)`);
+    }
+    if (b.runtime === 'node' && b.kind !== 'transformers' && b.kind !== 'mock') {
+      throw new Error(`backend "${b.id}": runtime "node" supports the transformers and mock kinds, not "${b.kind}"`);
     }
     // Checked before anything runs: a spec is saved in the run file, unavailable cells included.
     if (b.options && 'apiKey' in b.options) {
-      throw new Error(`backend "${b.id}": put the API key in an environment variable (options.apiKeyEnv names it), not in options: options are saved in the run file`);
-    }
-    if ((b.kind === 'cloud') !== (b.runtime === 'cloud')) {
-      throw new Error(`backend "${b.id}": the cloud kind runs in the "cloud" runtime, and only it does (use backend.claude(), backend.gemini() or backend.openai())`);
+      throw new Error(`backend "${b.id}": do not put API keys in options: options are saved in the run file`);
     }
     if (b.repeats !== undefined && (!Number.isInteger(b.repeats) || b.repeats < 1)) {
       throw new Error(`backend "${b.id}": repeats must be an integer of at least 1, got ${b.repeats}`);
@@ -166,10 +153,7 @@ export function resolveConfig(config: EvalConfig, baseDir: string): ResolvedConf
       loadTimeoutMs: r.loadTimeoutMs ?? 60 * 60_000,
       retries: r.retries ?? 1,
       repeats: r.repeats ?? 1,
-      coldStarts: r.coldStarts ?? 0,
       warmup: r.warmup ?? 0,
-      checkLatest: r.checkLatest ?? true,
-      requireLatest: r.requireLatest ?? false,
       port: r.port ?? DEFAULT_PORT,
       profilesDir: r.profilesDir ? path.resolve(baseDir, r.profilesDir) : defaultProfilesDir(),
       outDir: path.resolve(baseDir, r.outDir ?? 'results'),

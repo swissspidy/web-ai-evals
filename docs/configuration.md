@@ -21,7 +21,7 @@ export default defineConfig({
     ...withNativeReference(backend.transformers('onnx-community/Qwen3-0.6B-ONNX', { device: 'webgpu', dtype: 'q4' })),
   ],
   suites: allSuites,
-  run: { timeoutMs: 120_000, retries: 1, repeats: 1, coldStarts: 0 },
+  run: { timeoutMs: 120_000, retries: 1, repeats: 1 },
 });
 ```
 
@@ -39,7 +39,7 @@ CommonJS, name the file `.mts` (`web-ai-evals init` does this for you).
 
 | Field | Type | Default | What it does |
 |---|---|---|---|
-| `name` | `string` | | Name of the run; `nightly` compares runs with the same name |
+| `name` | `string` | | Name of the run, used as the report title |
 | `browsers` | `Array<BrowserConfig \| channel>` | `['chrome']` | Browsers to run the backends in |
 | `backends` | `BackendSpec[]` | | The models and APIs to compare; see [Backends](#backends) |
 | `suites` | `SuiteConfig[]` | | Datasets, tasks and scorers; see [Suites](#suites) |
@@ -89,7 +89,6 @@ Presets turn on Chrome flags:
 |---|---|
 | `force-cpu` | Runs Gemini Nano on the CPU backend |
 | `gemma4` | Runs every built-in API on Gemma 4 instead of Gemini Nano (`chrome://flags/#gemma4-for-built-in-ai`); give it its own browser id so it gets its own profile |
-| `writing-apis` | Enables Writer, Rewriter and Proofreader |
 | `sampling-mode` | Enables `samplingMode` on the Prompt API |
 | `decisions` | Enables the Decisions API (`DecisionModel`, `chrome://flags/#decisions-api`). Only the API: the full flag also forces Gemma 4 onto the CPU for every built-in API |
 | `mtp` | Multi-Token Prediction for built-in AI (`chrome://flags/#built-in-ai-mtp`), with the Gemma 4 and sampling-mode features it needs. The Summarizer uses it by default; the Prompt API only with `generation.samplingMode: 'most-predictable'`. Compare the same backends in a Gemma 4 browser without it to see what MTP changes |
@@ -112,16 +111,10 @@ tasks it serves is in the [backend reference](backends.md).
 |---|---|---|
 | `backend.promptApi(opts?)` | `prompt-api` | Chrome's Prompt API (Gemini Nano, or Gemma 4 with the `gemma4` preset) or Edge's (Aion Instruct) |
 | `backend.summarizer(opts?)` | `summarizer` | Takes `create: { type, length, format }` |
-| `backend.writer(opts?)` | `writer` | Needs the `writing-apis` preset |
-| `backend.rewriter(opts?)` | `rewriter` | Needs the `writing-apis` preset |
 | `backend.translator(opts?)` | `translator` | |
 | `backend.decisionModel(opts?)` | `decision` | The Decisions API; needs the `decisions` preset in Chrome 158. See [Decision tasks](#decision-tasks) |
-| `backend.classifier(opts?)` | `classifier` | The Classifier API polyfill from the WebAI Studio extension |
 | `backend.webllm(model, opts?)` | `webllm` | WebLLM (MLC) on WebGPU, e.g. `webllm('gemma-4-E2B-it-q4f16_1-MLC')` |
 | `backend.transformers(model, opts?)` | `transformers` | Transformers.js, e.g. `transformers('onnx-community/Qwen3-0.6B-ONNX', { device: 'wasm' })` |
-| `backend.claude(model, opts?)` | `cloud` | Claude through the Anthropic API, e.g. `claude('claude-opus-5-5', { effort: 'low' })`. See [Cloud models](backends.md#cloud-models) |
-| `backend.gemini(model, opts?)` | `cloud` | A Gemini model through the Gemini API |
-| `backend.openai(model, opts?)` | `cloud` | An OpenAI-compatible Chat Completions API (`baseUrl` for other providers and local servers) |
 | `backend.mock(opts?)` | `mock` | Deterministic fake backend for tests and dry runs |
 
 ### Options every helper takes
@@ -134,8 +127,8 @@ tasks it serves is in the [backend reference](backends.md).
 | `reference` | Compare against this backend id in the *Browser vs reference* section of reports |
 | `repeats` | Override `run.repeats` for this backend (e.g. `3` for stochastic built-in models, `1` for slow deterministic references) |
 
-The built-in API helpers (`promptApi`, `summarizer`, `writer`, `rewriter`,
-`translator`, `decisionModel`, `classifier`) also take:
+The built-in API helpers (`promptApi`, `summarizer`, `translator`,
+`decisionModel`) also take:
 
 - `create`: passed to `LanguageModel.create()`, `Summarizer.create()` and so
   on, for example `backend.summarizer({ create: { type: 'tldr', length: 'short', format: 'plain-text' } })`;
@@ -159,23 +152,23 @@ model's `mlc-chat-config.json`) and `thinking`.
 | `pipeline` | `'text-generation'` | `'text-generation'`, `'summarization'`, `'translation'`, `'text2text-generation'` or `'zero-shot-classification'` |
 | `pipelineOptions` | | Extra options for `pipeline()` |
 | `thinking` | `false` | Let reasoning models think before answering |
-| `runtime` | `'browser'` | `'node'` or `'bun'` runs it natively instead of in the browsers |
+| `runtime` | `'browser'` | `'node'` runs it natively in Node instead of in the browsers |
 
 ### Native backends and `withNativeReference`
 
-**Native backends** (`runtime: 'node'` or `runtime: 'bun'`) run once per
-runtime, in a Node.js or Bun child process, under the browser id `node` or
-`bun`: Transformers.js on ONNX Runtime for Node, and the mock backend. They
-share the pipeline code and the timing code with the in-page runtime, so
-differences come from the runtime and not the harness. A load or request that
-overruns its timeout kills the child process, which is then replaced and the
-backend reloaded, the way a hung page is replaced in a browser. Bun is found
-on the `PATH`, or set `WAE_BUN` to its path. A backend's `reference` names
-the backend it is compared with in reports.
+**Native backends** (`runtime: 'node'`) run once in a Node.js child process
+under the browser id `node`: Transformers.js on ONNX Runtime for Node, and the
+mock backend. They share the pipeline code and the timing code with the
+in-page runtime, so differences come from the runtime and not the harness. A
+load or request that overruns its timeout kills the child process, which is
+then replaced and the backend reloaded, the way a hung page is replaced in a
+browser. A backend's `reference` names the backend it is compared with in
+reports.
 
 `withNativeReference(spec, native?)` pairs a browser backend with a native
-run of the same model and dtype, and points the browser backend at it as its
-reference. It returns `[browserSpec, nativeSpec]`; spread it into `backends`:
+Node run of the same model and dtype, and points the browser backend at it as
+its reference. It returns `[browserSpec, nativeSpec]`; spread it into
+`backends`:
 
 ```ts
 backends: [
@@ -184,12 +177,11 @@ backends: [
 ],
 ```
 
-It works for the `transformers` and `mock` kinds. The reference runs in Node
-by default; `withNativeReference(spec, { runtime: 'bun' })` makes it a Bun
-run. `native.id` and `native.device` (default `'cpu'`) override the
-reference's id (default: the browser id with `-native` or `-bun` in place of
-the device suffix) and device. Native Transformers.js needs the
-`@huggingface/transformers` package installed in your project.
+It works for the `transformers` and `mock` kinds. `native.id` and
+`native.device` (default `'cpu'`) override the reference's id (default: the
+browser id with `-native` in place of the device suffix) and device. Native
+Transformers.js needs the `@huggingface/transformers` package installed in your
+project.
 
 ### Generation options
 
@@ -284,9 +276,8 @@ tag hard examples with `"meta": {"difficulty": "hard"}`).
   schema and the text as input, and scores the options in one pass.
 
 So one dataset can drive every kind of backend. Task types: `generate`,
-`summarize`, `write`, `rewrite`, `translate`, `classify`, `extract` and
-`decide`. Which backend serves which task type is in the
-[backend reference](backends.md#task-support).
+`summarize`, `translate`, `classify`, `extract` and `decide`. Which backend
+serves which task type is in the [backend reference](backends.md#task-support).
 
 | Task field | What it does |
 |---|---|
@@ -338,12 +329,12 @@ serves `classify` tasks, as one choice question over the labels. The bundled
 
 **Scorers** come from `web-ai-evals/scorers`: `exactMatch`, `contains`,
 `regex`, `rougeL`, `chrF`, `wordCount`, `jsonValid`, `jsonSchema`,
-`jsonFieldMatch`, `classification`, `decisions`, `embeddingSimilarity`,
-`llmJudge` and `custom(name, fn)`. Each is described, with its options and
-the metrics it adds, in [Scorers and metrics](scorers.md).
+`jsonFieldMatch`, `classification`, `decisions` and `custom(name, fn)`. Each
+is described, with its options and the metrics it adds, in
+[Scorers and metrics](scorers.md).
 
-Scoring runs in Node, so API keys never reach the page. To apply new scorers to
-an existing run without launching a browser, run `web-ai-evals rescore`.
+Scoring runs in Node. To apply new scorers to an existing run without
+launching a browser, run `web-ai-evals rescore`.
 
 ## Run options
 
@@ -353,27 +344,17 @@ an existing run without launching a browser, run `web-ai-evals rescore`.
 | `loadTimeoutMs` | 60 min | Model load timeout, including the download |
 | `retries` | `1` | Retries for examples that errored or timed out |
 | `repeats` | `1` | Times each example is run (warm) |
-| `coldStarts` | `0` | Extra cold starts to measure per cell, each in a fresh page |
 | `warmup` | `0` | Examples to run and discard before measuring (e.g. shader warm-up) |
 | `port` | `47831` | Fixed port for the page runtime. A fixed origin keeps in-page model caches valid |
 | `profilesDir` | `~/.cache/web-ai-evals/profiles` | Where the browser profiles live |
 | `outDir` | `./results` | Where run files go, relative to the config |
-| `checkLatest` | `true` | Check each Chrome and Edge channel against its latest release (via their public version APIs) and record the result |
-| `requireLatest` | `false` | Skip a browser that is a major version behind its channel's latest release, so stale numbers never get published (same as `--require-latest`) |
-
-`requireLatest` turns the version check on regardless of `checkLatest`;
-`WAE_NO_VERSION_CHECK=1` turns both off.
 
 ## Environment variables
 
 | Variable | What it does |
 |---|---|
-| `WAE_BUN` | Path to the Bun binary for `runtime: 'bun'` backends (default: `bun` on the `PATH`) |
 | `WAE_CHROMIUM_EXECUTABLE` | Chromium binary for the `chromium` channel |
 | `WAE_CACHE_DIR` | Cache directory for native Transformers.js models (default: `~/.cache/web-ai-evals/transformers`) |
-| `WAE_NO_VERSION_CHECK=1` | Skip the latest-release check |
 | `HTTPS_PROXY` | Passed to the browser as its proxy unless `proxy: false` |
-| `ANTHROPIC_API_KEY`, `OPENAI_API_KEY` | Keys for [`llmJudge`](scorers.md#llmjudge) and the [cloud backends](backends.md#cloud-models) (the variable name is configurable) |
-| `GEMINI_API_KEY` (or `GOOGLE_API_KEY`) | Key for `backend.gemini()` |
-| `GITHUB_STEP_SUMMARY`, `GITHUB_OUTPUT` | In GitHub Actions, `run`, `diff` and `nightly` append a Markdown summary to the job summary, and `nightly` writes `run-file=<path>` to the step outputs |
+| `GITHUB_STEP_SUMMARY` | In GitHub Actions, `run` and `diff` append a Markdown summary to the job summary |
 | `DEBUG` | Print stack traces for CLI errors; `DEBUG=pw:browser` shows Chrome's stderr |

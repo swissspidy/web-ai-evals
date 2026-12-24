@@ -3,32 +3,26 @@
 **Evals for the AI that ships inside the browser.**
 
 Chrome and Edge ship language models behind web APIs: the Prompt API (Gemini
-Nano, Gemma 4, Aion Instruct), Summarizer, Writer, Rewriter, Translator and the
-Decisions API (`DecisionModel`). You
+Nano, Gemma 4, Aion Instruct), Summarizer, Translator and the Decisions API
+(`DecisionModel`). You
 can't download those models and test them somewhere else. The browser is the
 only place they run, and they change with every browser release.
 
 web-ai-evals runs your dataset through them in real Chrome and Edge, scores
 the answers, and tells you when a browser update changes them:
 
-- **Quality of built-in AI.** Accuracy, ROUGE-L, chrF, JSON validity, LLM
-  judge or your own scorer, on your data, per browser channel, with 95%
-  confidence intervals and paired comparisons.
+- **Quality of built-in AI.** Accuracy, ROUGE-L, chrF, JSON validity or your
+  own scorer, on your data, per browser channel, with 95% confidence intervals
+  and paired comparisons.
 - **Drift.** Each run records the browser, model and component versions.
-  `diff` and `nightly` flag when a new browser release changes the model or its
-  scores. Runs check that each Chrome and Edge channel is the latest release,
-  so the numbers are current.
+  `diff` flags when a new browser release changes the model or its scores.
 - **Browser vs native.** Open-weight models (Transformers.js, WebLLM) can be
   scored anywhere. What only the browser shows is whether *the browser build*
   keeps that quality. Pair a browser backend with the same model run natively
   in Node, and the report shows the gap.
-- **Compared with the cloud (optional).** Add Claude, Gemini or an
-  OpenAI-compatible model to a config and it runs on the same suites, so the
-  report shows how far the on-device models are from a cloud model and what
-  the cloud costs.
-- **Speed in context.** Time to first token, latency, tokens/s and cold
-  starts are measured next to quality, so you can pick the model that is good
-  enough *and* fast enough on the devices you care about.
+- **Speed in context.** Time to first token, latency and tokens/s are measured
+  next to quality, so you can pick the model that is good enough *and* fast
+  enough on the devices you care about.
 
 ```
 suite (JSONL) × backends × browsers  ──►  results/<runId>.json  ──►  HTML report / diff
@@ -47,11 +41,8 @@ npm install --save-dev web-ai-evals
 npx web-ai-evals init
 ```
 
-In a terminal, `init` asks which built-in APIs (Prompt, Summarizer,
-Translator, Decisions), which open-weight model, which example suites and
-Chrome channels to evaluate, and whether the machine has a GPU; `--yes` takes
-the defaults. With the defaults it writes an `evals.config.ts` that runs
-Gemini Nano and Chrome's Summarizer on two of the bundled example suites:
+`init` writes a starter `evals.config.ts` that runs Gemini Nano and Chrome's
+Summarizer on two of the bundled example suites:
 
 ```ts
 import { backend, defineConfig } from 'web-ai-evals';
@@ -76,8 +67,7 @@ npx web-ai-evals doctor
 
 `doctor` launches each browser and lists every backend as available,
 downloadable or unavailable, with the reason (no GPU, not enough disk,
-missing flag). It also says whether the browser is the latest release of
-its channel. On a machine without a GPU, add `presets: ['force-cpu']` to the
+missing flag). On a machine without a GPU, add `presets: ['force-cpu']` to the
 browser to run Gemini Nano on the CPU.
 
 **3. Run**
@@ -136,20 +126,16 @@ browsers: ['chrome', 'chrome-beta', 'chrome-canary'],
 ```
 
 ```sh
-npx web-ai-evals run --require-latest           # skip and exit 3 if a channel is a major version behind
+npx web-ai-evals run
 # exit 4: a browser failed to launch, so its cells are missing (the rest of the run is kept)
 npx web-ai-evals diff results/old.json results/new.json --fail-on-flags
 npx web-ai-evals diff results/run.json --browsers chrome:chrome-canary
 ```
 
-`web-ai-evals nightly` does all three on a schedule; see
-[docs/self-hosted-runner.md](docs/self-hosted-runner.md).
-
 ### Fresh numbers on a Mac
 
 `scripts/run-mac-benchmarks.sh` runs the whole showcase (built-in models in
-Chrome and Edge Dev, Gemma 4, Qwen3.5, LFM3 and Qwen3 in the page, plus
-optional cloud baselines with `WAE_CLOUD=1` or `WAE_CLOUD=gemini`) on an Apple
+Chrome and Edge Dev, Gemma 4, Qwen3.5, LFM3 and Qwen3 in the page) on an Apple
 silicon Mac:
 it checks the browsers, walks you through the one Edge flag, runs `doctor`
 and the suites, builds `reports/<chip>/` (amending it on later runs, or
@@ -189,25 +175,19 @@ verified end to end in Chrome 154 to 160, on a CPU-only Linux VM and on an
 Apple M4 Pro, along with Edge Dev 161's built-in model (`Aion-1.1-Instruct`
 `2026.12.19.1`, which replaced Phi-4-mini), Summarizer, Translator
 (`EdgeTranslateKit`) and Decisions API (`language-model` on the GPU), WebLLM,
-Transformers.js (WebGPU, Wasm, and natively in Node and Bun), the Gemini cloud
-backend (`gemini-helium`) and the mock backend. The Classifier polyfill and
-the Claude and OpenAI-compatible cloud backends are not verified against the
-real services yet. The [backend reference](docs/backends.md#status)
-has the full table, with the browser and machine behind each result and the
-known issues.
+Transformers.js (WebGPU, Wasm, and natively in Node) and the mock backend. The
+[backend reference](docs/backends.md#status) has the full table, with the
+browser and machine behind each result and the known issues.
 
 ## Documentation
 
-| Page | On GitHub | On the website |
-|---|---|---|
-| Configuration: config shape, browsers and presets, `backend.*` helpers, native references, generation options, suites, tasks, run options | [docs/configuration.md](docs/configuration.md) | [HTML](https://swissspidy.github.io/web-ai-evals/docs/configuration.html) |
-| Backends: every adapter, what it needs, which tasks it serves, verification status | [docs/backends.md](docs/backends.md) | [HTML](https://swissspidy.github.io/web-ai-evals/docs/backends.html) |
-| Scorers and metrics: every scorer, aggregate metrics, timings, summaries, parity | [docs/scorers.md](docs/scorers.md) | [HTML](https://swissspidy.github.io/web-ai-evals/docs/scorers.html) |
-| CLI: every command and flag, exit codes | [docs/cli.md](docs/cli.md) | [HTML](https://swissspidy.github.io/web-ai-evals/docs/cli.html) |
-| Automating built-in AI with Playwright: profiles, switches, model versions, known API issues | [docs/browser-automation.md](docs/browser-automation.md) | [HTML](https://swissspidy.github.io/web-ai-evals/docs/browser-automation.html) |
-| Self-hosted GPU runner for nightly drift checks | [docs/self-hosted-runner.md](docs/self-hosted-runner.md) | [HTML](https://swissspidy.github.io/web-ai-evals/docs/self-hosted-runner.html) |
-| Results log: every run, what it measured and found | [docs/results.md](docs/results.md) | [HTML](https://swissspidy.github.io/web-ai-evals/docs/results.html) |
-| Harbor integration assessment | [docs/harbor.md](docs/harbor.md) | [HTML](https://swissspidy.github.io/web-ai-evals/docs/harbor.html) |
+- [docs/configuration.md](docs/configuration.md) — config shape, browsers and presets, `backend.*` helpers, native references, generation options, suites, tasks, run options
+- [docs/backends.md](docs/backends.md) — every adapter, what it needs, which tasks it serves, verification status
+- [docs/scorers.md](docs/scorers.md) — every scorer, aggregate metrics, timings, summaries, parity
+- [docs/cli.md](docs/cli.md) — every command and flag, exit codes
+- [docs/browser-automation.md](docs/browser-automation.md) — automating built-in AI with Playwright: profiles, switches, model versions, known API issues
+- [docs/results.md](docs/results.md) — results log: every run, what it measured and found
+- [docs/harbor.md](docs/harbor.md) — Harbor integration assessment
 
 The architecture and the run file schema are in
 [ADR 0001](docs/adr/0001-architecture.md).
@@ -289,10 +269,6 @@ no longer matches the config, in place ([CLI](docs/cli.md#amending-a-run)).
 
 ## Integrations
 
-- **Promptfoo:** `web-ai-evals/promptfoo` is a custom provider
-  ([example and docs](examples/promptfoo)). Each promptfoo prompt goes through a backend in a real browser and
-  comes back with `latencyMs`, token usage and `metadata.ttftMs` /
-  `tokensPerSecond`.
 - **Harbor:** assessed in [docs/harbor.md](docs/harbor.md). A browser
   *environment* is possible but a poor fit. The better route is a model bridge,
   which is documented as a follow-up.
@@ -304,13 +280,9 @@ no longer matches the config, in place ([CLI](docs/cli.md#amending-a-run)).
 ## CI
 
 - `.github/workflows/ci.yml` runs on GitHub-hosted runners. It covers
-  typecheck (the package, and the configs, suites, examples and tests at the
-  root), publint, unit tests, and an end-to-end run with the mock backend in
-  headless Chromium plus the Promptfoo provider.
-- `.github/workflows/nightly.yml` runs on a **self-hosted GPU machine** (a Mac
-  mini is ideal). It runs a small suite on Chrome Stable, Beta and Canary and
-  fails when the built-in model or its quality changes. Setup is in
-  [docs/self-hosted-runner.md](docs/self-hosted-runner.md).
+  typecheck (the package, and the configs, examples and tests at the root),
+  publint, unit tests, and an end-to-end run with the mock backend in headless
+  Chromium.
 - `.github/workflows/release.yml` keeps a "Version packages" pull request open
   while changesets are pending and stages the release on npm when it is
   merged. A maintainer then approves it on npmjs.com.
@@ -325,7 +297,6 @@ Everything ships as one npm package, [`web-ai-evals`](packages/web-ai-evals):
 | `web-ai-evals/scorers` | Scorers |
 | `web-ai-evals/suites` | The example suites, with their data |
 | `web-ai-evals/report` | HTML report, run diffs, Markdown summaries |
-| `web-ai-evals/promptfoo` | Promptfoo provider |
 
 The source is split the same way under
 [`packages/web-ai-evals/src/`](packages/web-ai-evals/src), plus `runner/` (the

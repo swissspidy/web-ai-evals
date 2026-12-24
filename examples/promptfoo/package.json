@@ -1,9 +1,0 @@
-{
-  "name": "promptfoo-example",
-  "private": true,
-  "type": "module",
-  "devDependencies": {
-    "promptfoo": "^0.128.0",
-    "web-ai-evals": "workspace:*"
-  }
-}
