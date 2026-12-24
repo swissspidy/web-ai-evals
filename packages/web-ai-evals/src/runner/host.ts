@@ -22,6 +22,8 @@ interface InstalledModel {
   baseModelVersion?: string;
 }
 
+type AssetLedger = Record<string, { asset_id?: string; requested_version?: string }>;
+
 const safeSegment = (s: string | undefined): s is string => !!s && s !== '.' && s !== '..' && !/[/\\]/.test(s);
 
 async function readManifest(dir: string): Promise<{ baseModel?: string; baseModelVersion?: string; name?: string }> {
@@ -36,6 +38,57 @@ async function readManifest(dir: string): Promise<{ baseModel?: string; baseMode
   }
 }
 
+async function readOptimizationGuide(profileDir: string): Promise<{ onDevice?: Record<string, unknown>; ledger: AssetLedger }> {
+  const localState = await readFile(path.join(profileDir, 'Local State'), 'utf8').catch(() => undefined);
+  if (!localState) return { ledger: {} };
+  try {
+    const og = (JSON.parse(localState) as { optimization_guide?: Record<string, any> }).optimization_guide;
+    return { onDevice: og?.on_device, ledger: og?.model_execution?.manifest_asset_ledger ?? {} };
+  } catch {
+    return { ledger: {} };
+  }
+}
+
+async function readAssetDir(dir: string, requestedVersion?: string, assetId?: string): Promise<InstalledModel | undefined> {
+  const version = (safeSegment(requestedVersion) ? requestedVersion : undefined) ?? (await latestVersionDir(dir));
+  if (!version) return undefined;
+  let found = version;
+  let m = await readManifest(path.join(dir, version));
+  if (!m.baseModel) m = await readManifest(dir);
+  if (!m.baseModel) {
+    const latest = await latestVersionDir(dir);
+    if (latest && latest !== version) {
+      m = await readManifest(path.join(dir, latest));
+      if (m.baseModel) found = latest;
+    }
+  }
+  if (m.baseModel) return { component: found, asset: assetId, baseModel: m.baseModel, baseModelVersion: m.baseModelVersion };
+  if (assetId && !assetId.startsWith('nano')) {
+    const withFiles = (await hasFiles(path.join(dir, version))) ? version : await latestVersionWithFiles(dir);
+    if (withFiles) return { component: withFiles, asset: assetId, baseModel: assetId.replace(/_component$/, '') };
+  }
+  return undefined;
+}
+
+function recordActiveModel(out: Record<string, string>, active: InstalledModel | undefined, installed: InstalledModel[]): void {
+  if (active) {
+    out.onDeviceModel = active.component;
+    if (active.asset) out.activeAsset = active.asset;
+    if (active.baseModel) out.baseModel = active.baseModel;
+    if (active.baseModelVersion) out.baseModelVersion = active.baseModelVersion;
+  }
+  if (installed.length > 1 || (installed.length === 1 && installed[0] !== active)) {
+    out.installedModels = installed.map((m) => `${m.baseModel ?? '?'}@${m.component}`).join(', ');
+  }
+}
+
+async function modelsManifestVersion(profileDir: string): Promise<string | undefined> {
+  return (
+    (await latestVersionDir(path.join(profileDir, 'OptimizationGuideModelsManifest'))) ??
+    (await latestVersionDir(path.join(profileDir, 'EdgeOptimizationGuideModelsManifest')))
+  );
+}
+
 /**
  * Built-in model versions are not exposed to JavaScript, so we read them from
  * the profile:
@@ -44,9 +97,6 @@ async function readManifest(dir: string): Promise<{ baseModel?: string; baseMode
  *   by the manifest broker (e.g. Gemma 4 via chrome://flags/#gemma4-for-built-in-ai),
  * - `EdgeLLMOnDeviceModel/<asset hash>/<version>/` (plus `EdgeLLMRuntime/<version>/`)
  *   for Microsoft Edge's built-in model (e.g. Aion Instruct).
- * Each carries a `manifest.json` naming the base model. Local State's asset
- * ledger maps the hash directories to asset ids. When a profile holds several
- * models, `preferGemma4` (the Gemma 4 flag is on) picks the active one.
  * Returns undefined when nothing is installed.
  */
 export async function builtInModelVersions(
@@ -54,30 +104,18 @@ export async function builtInModelVersions(
   options: { preferGemma4?: boolean } = {},
 ): Promise<Record<string, string> | undefined> {
   const out: Record<string, string> = {};
-  const manifestVersion =
-    (await latestVersionDir(path.join(profileDir, 'OptimizationGuideModelsManifest'))) ??
-    (await latestVersionDir(path.join(profileDir, 'EdgeOptimizationGuideModelsManifest')));
+  const manifestVersion = await modelsManifestVersion(profileDir);
   if (manifestVersion) out.modelsManifest = manifestVersion;
   const edgeRuntime = await latestVersionDir(path.join(profileDir, 'EdgeLLMRuntime'));
   if (edgeRuntime) out.llmRuntime = edgeRuntime;
 
-  let ledger: Record<string, { asset_id?: string; requested_version?: string }> = {};
-  const localState = await readFile(path.join(profileDir, 'Local State'), 'utf8').catch(() => undefined);
-  if (localState) {
-    try {
-      const og = (JSON.parse(localState) as { optimization_guide?: Record<string, any> }).optimization_guide;
-      const od = og?.on_device;
-      if (od?.performance_class !== undefined) out.performanceClass = String(od.performance_class);
-      if (typeof od?.performance_class_gpu_id === 'string') out.performanceClassGpuId = od.performance_class_gpu_id;
-      if (od?.vram_mb !== undefined) out.vramMb = String(od.vram_mb);
-      if (od?.model_crash_count !== undefined) out.modelCrashCount = String(od.model_crash_count);
-      ledger = og?.model_execution?.manifest_asset_ledger ?? {};
-      for (const entry of Object.values(ledger)) {
-        if (entry.asset_id) out[`asset:${entry.asset_id}`] = entry.requested_version ?? '';
-      }
-    } catch {
-      /* ignore */
-    }
+  const { onDevice: od, ledger } = await readOptimizationGuide(profileDir);
+  if (od?.performance_class !== undefined) out.performanceClass = String(od.performance_class);
+  if (typeof od?.performance_class_gpu_id === 'string') out.performanceClassGpuId = od.performance_class_gpu_id;
+  if (od?.vram_mb !== undefined) out.vramMb = String(od.vram_mb);
+  if (od?.model_crash_count !== undefined) out.modelCrashCount = String(od.model_crash_count);
+  for (const entry of Object.values(ledger)) {
+    if (entry.asset_id) out[`asset:${entry.asset_id}`] = entry.requested_version ?? '';
   }
 
   const installed: InstalledModel[] = [];
@@ -93,29 +131,6 @@ export async function builtInModelVersions(
     const m = await readManifest(path.join(legacyRoot, legacy));
     installed.push({ component: legacy, baseModel: m.baseModel, baseModelVersion: m.baseModelVersion });
   }
-
-  const readAssetDir = async (dir: string, requestedVersion?: string, assetId?: string): Promise<InstalledModel | undefined> => {
-    const version = (safeSegment(requestedVersion) ? requestedVersion : undefined) ?? (await latestVersionDir(dir));
-    if (!version) return undefined;
-    // The manifest sits in a version folder, or (in some browser versions) directly in the asset folder.
-    // Record the version of the folder the manifest came from.
-    let found = version;
-    let m = await readManifest(path.join(dir, version));
-    if (!m.baseModel) m = await readManifest(dir);
-    if (!m.baseModel) {
-      const latest = await latestVersionDir(dir);
-      if (latest && latest !== version) {
-        m = await readManifest(path.join(dir, latest));
-        if (m.baseModel) found = latest;
-      }
-    }
-    if (m.baseModel) return { component: found, asset: assetId, baseModel: m.baseModel, baseModelVersion: m.baseModelVersion };
-    if (assetId && !assetId.startsWith('nano')) {
-      const withFiles = (await hasFiles(path.join(dir, version))) ? version : await latestVersionWithFiles(dir);
-      if (withFiles) return { component: withFiles, asset: assetId, baseModel: assetId.replace(/_component$/, '') };
-    }
-    return undefined;
-  };
 
   const seenEdgeHashes = new Set<string>();
   for (const [hash, entry] of Object.entries(ledger)) {
@@ -136,35 +151,23 @@ export async function builtInModelVersions(
     const found = await readAssetDir(path.join(profileDir, 'EdgeLLMOnDeviceModel', e.name));
     if (found) installed.push(found);
   }
-  // The legacy directory holds Nano; tag it with its asset id when the ledger has one.
   const nanoAsset = Object.values(ledger).find((e) => e.asset_id?.startsWith('nano') && e.requested_version === legacy);
   if (legacy && installed[0] && !installed[0].asset && nanoAsset?.asset_id) installed[0].asset = nanoAsset.asset_id;
 
   const isGemma4 = (m: InstalledModel) => /gemma4/i.test(`${m.baseModel ?? ''} ${m.asset ?? ''}`);
-  // The Gemma 4 files may not be found on disk (the layout changes between Chrome versions),
-  // but the ledger says which Gemma 4 asset the browser requested. Use it as the active model
-  // when the Gemma 4 flag is on, without listing it as installed.
   let requestedGemma4: InstalledModel | undefined;
   if (options.preferGemma4 && !installed.some(isGemma4)) {
-    const requested = Object.values(ledger).find((e) => /^gemma4_component$/i.test(e.asset_id ?? '') && e.requested_version)
-      ?? Object.values(ledger).find((e) => /gemma4/i.test(e.asset_id ?? '') && e.requested_version);
+    const requested =
+      Object.values(ledger).find((e) => /^gemma4_component$/i.test(e.asset_id ?? '') && e.requested_version) ??
+      Object.values(ledger).find((e) => /gemma4/i.test(e.asset_id ?? '') && e.requested_version);
     if (requested?.asset_id && requested.requested_version) {
       requestedGemma4 = { component: requested.requested_version, asset: requested.asset_id, baseModel: requested.asset_id.replace(/_component$/, '') };
     }
   }
-  // Only language models can be the active model: not auxiliary assets such as the proofreader
-  // or summarizer expert models, which are listed in installedModels only.
   const isAuxiliary = (m: InstalledModel) => /expert|proofreader|speech|laya|translat|embedding/i.test(`${m.baseModel ?? ''} ${m.asset ?? ''}`);
   const candidates = installed.filter((m) => !isAuxiliary(m));
   const active = requestedGemma4 ?? candidates.find((m) => (options.preferGemma4 ? isGemma4(m) : !isGemma4(m))) ?? candidates[0];
-  if (active) {
-    out.onDeviceModel = active.component;
-    if (active.asset) out.activeAsset = active.asset;
-    if (active.baseModel) out.baseModel = active.baseModel;
-    if (active.baseModelVersion) out.baseModelVersion = active.baseModelVersion;
-  }
-  // List what's on disk whenever it says more than the active model does.
-  if (installed.length > 1 || (installed.length === 1 && installed[0] !== active)) out.installedModels = installed.map((m) => `${m.baseModel ?? '?'}@${m.component}`).join(', ');
+  recordActiveModel(out, active, installed);
   return Object.keys(out).length ? out : undefined;
 }
 
@@ -196,11 +199,7 @@ export function builtInCpuFallbackWarning(
 }
 
 /**
- * Model versions for Chrome's and Edge's Translator API:
- * - Chrome: `TranslateKit/lib/<version>/` and `TranslateKit/models/<pair>/<version>/`
- *   (or the older `TranslateKit/<version>/` and `TranslateKit<Pair>/<version>/`).
- * - Edge: `EdgeTranslateKitLanguagePack/<pack>/<version>/` (multilingual NMT packs,
- *   e.g. `en-af` covers Germanic languages including German).
+ * Model versions for Chrome's and Edge's Translator API.
  * Returns undefined when nothing is installed.
  */
 export async function translatorModelVersions(profileDir: string): Promise<Record<string, string> | undefined> {
@@ -218,11 +217,7 @@ export async function translatorModelVersions(profileDir: string): Promise<Recor
     if (version) out[`pack:${name}`] = version;
   }
   const entries = await readdir(profileDir, { withFileTypes: true }).catch(() => []);
-  const packs = entries
-    .filter((e) => e.isDirectory() && /^TranslateKit.+/.test(e.name))
-    .map((e) => e.name)
-    .sort();
-  for (const name of packs) {
+  for (const name of entries.filter((e) => e.isDirectory() && /^TranslateKit.+/.test(e.name)).map((e) => e.name).sort()) {
     const version = await latestVersionDir(path.join(profileDir, name));
     if (version) out[`pack:${name}`] = version;
   }
@@ -244,12 +239,8 @@ export async function translatorModelVersions(profileDir: string): Promise<Recor
 
 /**
  * Model versions for the Decisions API (`DecisionModel`).
- * - `backend: 'language-model'` runs on the browser's foundational on-device
- *   language model, so it tracks the same model and component versions as the
- *   Prompt API.
- * - Other backends (e.g. `'embedding-gemma-v1'`, the default) do not use
- *   Gemini Nano or Gemma 4; they track `OptimizationGuideModelsManifest` and
- *   any embedding/decision assets recorded in the profile's manifest ledger.
+ * `language-model` delegates to the foundational on-device model; other backends
+ * (e.g. `embedding-gemma-v1`) track embedding/decision assets separately.
  */
 export async function decisionModelVersions(
   profileDir: string,
@@ -259,21 +250,10 @@ export async function decisionModelVersions(
     return builtInModelVersions(profileDir, { preferGemma4: options.preferGemma4 });
   }
   const out: Record<string, string> = {};
-  const manifestVersion =
-    (await latestVersionDir(path.join(profileDir, 'OptimizationGuideModelsManifest'))) ??
-    (await latestVersionDir(path.join(profileDir, 'EdgeOptimizationGuideModelsManifest')));
+  const manifestVersion = await modelsManifestVersion(profileDir);
   if (manifestVersion) out.modelsManifest = manifestVersion;
 
-  let ledger: Record<string, { asset_id?: string; requested_version?: string }> = {};
-  const localState = await readFile(path.join(profileDir, 'Local State'), 'utf8').catch(() => undefined);
-  if (localState) {
-    try {
-      const og = (JSON.parse(localState) as { optimization_guide?: Record<string, any> }).optimization_guide;
-      ledger = og?.model_execution?.manifest_asset_ledger ?? {};
-    } catch {
-      /* ignore */
-    }
-  }
+  const { ledger } = await readOptimizationGuide(profileDir);
   const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '');
   const backendNeedle = options.backend ? norm(options.backend) : undefined;
   const matchesBackend = (id: string) => !!backendNeedle && norm(id).includes(backendNeedle);
@@ -283,39 +263,16 @@ export async function decisionModelVersions(
   for (const [hash, entry] of Object.entries(ledger)) {
     if (!safeSegment(hash) || !entry.asset_id || !matchesDecision(entry.asset_id)) continue;
     out[`asset:${entry.asset_id}`] = entry.requested_version ?? '';
-    const dir = path.join(profileDir, 'OptGuideManifestModel', hash);
-    const version = (safeSegment(entry.requested_version) ? entry.requested_version : undefined) ?? (await latestVersionDir(dir));
-    if (!version) continue;
-    let found = version;
-    let m = await readManifest(path.join(dir, version));
-    if (!m.baseModel) m = await readManifest(dir);
-    if (!m.baseModel) {
-      const latest = await latestVersionDir(dir);
-      if (latest && latest !== version) {
-        m = await readManifest(path.join(dir, latest));
-        if (m.baseModel) found = latest;
-      }
-    }
-    // Only count assets whose files are actually present on disk.
-    if (m.baseModel) {
-      installed.push({ component: found, asset: entry.asset_id, ...m });
-    } else {
-      const withFiles = (await hasFiles(path.join(dir, version))) ? version : await latestVersionWithFiles(dir);
-      if (withFiles) installed.push({ component: withFiles, asset: entry.asset_id, baseModel: entry.asset_id.replace(/_component$/, '') });
-    }
+    const found = await readAssetDir(path.join(profileDir, 'OptGuideManifestModel', hash), entry.requested_version, entry.asset_id);
+    if (found) installed.push(found);
   }
   const byBackend = backendNeedle
     ? installed.filter((m) => (m.asset ? matchesBackend(m.asset) : false) || (m.baseModel ? matchesBackend(m.baseModel) : false))
     : installed;
   const active = byBackend.length === 1 ? byBackend[0] : undefined;
-  if (active) {
-    out.onDeviceModel = active.component;
-    if (active.asset) out.activeAsset = active.asset;
-    if (active.baseModel) out.baseModel = active.baseModel;
-    if (active.baseModelVersion) out.baseModelVersion = active.baseModelVersion;
-  }
-  // Chrome stores the on-device EmbeddingGemma component under `AIEmbeddings/<version>/`
-  // rather than in the Optimization Guide manifest ledger.
+  recordActiveModel(out, active, installed);
+
+  // Chrome stores the on-device EmbeddingGemma component under `AIEmbeddings/<version>/`.
   const aiEmbeddings = await latestVersionWithFiles(path.join(profileDir, 'AIEmbeddings'));
   if (aiEmbeddings) {
     out.aiEmbeddings = aiEmbeddings;
@@ -325,9 +282,6 @@ export async function decisionModelVersions(
       out.baseModel = m.baseModel ?? m.name?.replace(/^Chrome Component\s*-\s*On Device\s*/i, '').trim() ?? 'AIEmbeddings';
       if (m.baseModelVersion) out.baseModelVersion = m.baseModelVersion;
     }
-  }
-  if (installed.length > 1 || (installed.length === 1 && installed[0] !== active)) {
-    out.installedModels = installed.map((m) => `${m.baseModel ?? '?'}@${m.component}`).join(', ');
   }
   return Object.keys(out).length ? out : undefined;
 }

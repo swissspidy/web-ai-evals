@@ -13,7 +13,6 @@ import {
 import { aggregateDecisions, calibrationBins, decisionConfidences, type CalibrationBin } from '../scorers/decision.js';
 import { comparedOutputs, type RunDiff } from './diff.js';
 import {
-  cellCostUsd,
   cellLatencyDist,
   cellRepeatStats,
   cellScoreCI,
@@ -24,7 +23,6 @@ import {
   esc,
   fmtCi,
   fmtDeltaCi,
-  fmtUsd,
   modelLabel,
   ms,
   num,
@@ -65,23 +63,16 @@ const CSS = `
   --grid: #e1e0d9; --axis: #c3c2b7; --border: rgba(11,11,11,0.10);
   --good: #0ca30c; --good-text: #006300; --warning: #fab219; --critical: #d03b3b;
   ${SERIES.map(([l], i) => `--s${i + 1}: ${l};`).join(' ')}
-  --s0: var(--ink-2); --on-s0: #ffffff; --on-s1: #ffffff; --on-s2: #0b0b0b; --on-s3: #0b0b0b;
+  --on-s1: #ffffff; --on-s2: #0b0b0b; --on-s3: #0b0b0b;
 }
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
+  :root {
     color-scheme: dark;
     --page: #0d0d0d; --surface: #1a1a19; --ink: #ffffff; --ink-2: #c3c2b7; --muted: #898781;
     --grid: #2c2c2a; --axis: #383835; --border: rgba(255,255,255,0.10); --good-text: #0ca30c;
     ${SERIES.map(([, d], i) => `--s${i + 1}: ${d};`).join(' ')}
-    --on-s0: #0b0b0b; --on-s1: #0b0b0b; --on-s2: #0b0b0b; --on-s3: #0b0b0b;
+    --on-s1: #0b0b0b; --on-s2: #0b0b0b; --on-s3: #0b0b0b;
   }
-}
-:root[data-theme="dark"] {
-  color-scheme: dark;
-  --page: #0d0d0d; --surface: #1a1a19; --ink: #ffffff; --ink-2: #c3c2b7; --muted: #898781;
-  --grid: #2c2c2a; --axis: #383835; --border: rgba(255,255,255,0.10); --good-text: #0ca30c;
-  ${SERIES.map(([, d], i) => `--s${i + 1}: ${d};`).join(' ')}
-  --on-s0: #0b0b0b; --on-s1: #0b0b0b; --on-s2: #0b0b0b; --on-s3: #0b0b0b;
 }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--page); color: var(--ink); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
@@ -131,11 +122,9 @@ details.out[open] .less { display: inline; }
 .legend .dash { display: inline-block; width: 18px; border-top: 1.5px dashed var(--muted); margin-right: 6px; vertical-align: middle; }
 .legend .ring { background: var(--surface); border: 2px solid var(--muted); width: 10px; height: 10px; }
 .chart .num { font-size: 10px; font-weight: 600; text-anchor: middle; pointer-events: none; }
-.legend .key.diamond { border-radius: 1px; transform: rotate(45deg) scale(.85); }
 ol.ranked { columns: 2 300px; column-gap: 24px; font-size: 13px; color: var(--ink-2); margin: 8px 0 0; padding: 0; list-style: none; }
 ol.ranked li { break-inside: avoid; display: flex; gap: 8px; align-items: baseline; padding: 1px 0; }
 ol.ranked .n { display: inline-flex; justify-content: center; align-items: center; flex: none; width: 18px; height: 18px; border-radius: 50%; font-size: 10px; font-weight: 600; align-self: center; }
-ol.ranked .n.diamond { border-radius: 2px; }
 ol.ranked .v { margin-left: auto; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .legend { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 13px; color: var(--ink-2); margin: 4px 0 8px; padding: 0; list-style: none; }
 #tip { position: fixed; pointer-events: none; background: var(--surface); color: var(--ink); border: 1px solid var(--border); border-radius: 6px; padding: 6px 8px; font-size: 12px; box-shadow: 0 2px 8px rgba(0,0,0,.12); display: none; max-width: 320px; z-index: 10; }
@@ -226,29 +215,27 @@ function mergeCells(runs: RunFile[], runIndex?: Map<CellResult, number>): CellRe
 
 interface Series {
   label: string;
-  /** CSS slot: --s1..3 for the families on the device, --s0 (neutral) for cloud. */
+  /** CSS slot: --s1..3 for the backend families. */
   color: number;
   family: Family;
 }
 
-type Family = 'built-in' | 'in-page' | 'native' | 'cloud';
+type Family = 'built-in' | 'in-page' | 'native';
 
 /**
  * A report has more backends than a chart can tell apart by color (more than eight hues fail
  * colorblind checks), so color shows the family, the same in every chart and table, and the
- * name comes from the label, number or legend next to it. Cloud models are a neutral diamond.
+ * name comes from the label, number or legend next to it.
  */
 const FAMILIES: { id: Family; color: number; label: string }[] = [
   { id: 'built-in', color: 1, label: 'built-in AI (browser API)' },
   { id: 'in-page', color: 2, label: 'in-page model (WebLLM, Transformers.js)' },
-  { id: 'native', color: 3, label: 'native reference (Node, Bun)' },
-  { id: 'cloud', color: 0, label: 'cloud API' },
+  { id: 'native', color: 3, label: 'native reference (Node)' },
 ];
 
 function familyOf(cell: CellResult): Family {
   const { kind, runtime } = cell.backend;
-  if (kind === 'cloud' || runtime === 'cloud') return 'cloud';
-  if (runtime === 'node' || runtime === 'bun') return 'native';
+  if (runtime === 'node') return 'native';
   return kind === 'webllm' || kind === 'transformers' || kind === 'mock' ? 'in-page' : 'built-in';
 }
 
@@ -265,7 +252,7 @@ function assignColors(cells: CellResult[], multiBrowser: boolean): Map<string, S
 function familyLegend(series: Series[]): string {
   const present = FAMILIES.filter((f) => series.some((s) => s.family === f.id));
   return `<ul class="legend">${present
-    .map((f) => `<li><span class="key${f.id === 'cloud' ? ' diamond' : ''}" style="background:var(--s${f.color})"></span>${esc(f.label)}</li>`)
+    .map((f) => `<li><span class="key" style="background:var(--s${f.color})"></span>${esc(f.label)}</li>`)
     .join('')}</ul>`;
 }
 
@@ -349,12 +336,8 @@ function scatter(cells: CellResult[], colors: Map<string, Series>, primary: stri
       `tokens/s p50 ${num(cellTokensPerSecond(p.c))}`,
       `${p.c.summary.ok}/${p.c.summary.total} ok`,
     ];
-    const mark =
-      s.family === 'cloud'
-        ? `<rect class="pt" x="${x - 8}" y="${y - 8}" width="16" height="16" rx="2" transform="rotate(45 ${x} ${y})" fill="var(--s${s.color})"/>`
-        : `<circle class="pt" cx="${x}" cy="${y}" r="9" fill="var(--s${s.color})"/>`;
     items.unshift(
-      `${mark}<text class="num" x="${x}" y="${y + 3.5}" style="fill:var(--on-s${s.color})">${n}</text>` +
+      `<circle class="pt" cx="${x}" cy="${y}" r="9" fill="var(--s${s.color})"/><text class="num" x="${x}" y="${y + 3.5}" style="fill:var(--on-s${s.color})">${n}</text>` +
         `<circle class="hit" cx="${x}" cy="${y}" r="14" tabindex="0" data-tip="${esc(JSON.stringify(tip))}"/>`,
     );
   });
@@ -362,7 +345,7 @@ function scatter(cells: CellResult[], colors: Map<string, Series>, primary: stri
   const list = `<ol class="ranked">${pts
     .map((p, i) => {
       const s = colors.get(p.c.key)!;
-      return `<li><span class="n${s.family === 'cloud' ? ' diamond' : ''}" style="background:var(--s${s.color});color:var(--on-s${s.color})">${i + 1}</span>${esc(s.label)}<span class="v">${score(p.y)} · ${esc(ms(p.x))}</span></li>`;
+      return `<li><span class="n" style="background:var(--s${s.color});color:var(--on-s${s.color})">${i + 1}</span>${esc(s.label)}<span class="v">${score(p.y)} · ${esc(ms(p.x))}</span></li>`;
     })
     .join('')}</ol>`;
   const hasCi = pts.some((p) => p.ci && p.ci.high > p.ci.low);
@@ -374,31 +357,24 @@ function scatter(cells: CellResult[], colors: Map<string, Series>, primary: stri
   return familyLegend(pts.map((p) => colors.get(p.c.key)!)) + svg + list + zoomed;
 }
 
-/**
- * Paired difference of each cell against the highest-scoring cell on the same dataset contents.
- * When both local and cloud cells are present, compares against the best local (non-cloud) cell
- * so on-device ties stay visible and cloud rows show how much quality they add over local.
- */
-function compareToBest(cells: CellResult[], primary: string): { best?: CellResult; localOnly: boolean; diffs: Map<string, PairedDiff> } {
+/** Paired difference of each cell against the highest-scoring cell on the same dataset contents. */
+function compareToBest(cells: CellResult[], primary: string): { best?: CellResult; diffs: Map<string, PairedDiff> } {
   const diffs = new Map<string, PairedDiff>();
   const ok = cells.filter((c) => c.load.status === 'ok' && c.summary.ok > 0 && c.summary.scores[primary] !== undefined);
-  if (ok.length < 2) return { localOnly: false, diffs };
-  const local = ok.filter((c) => familyOf(c) !== 'cloud');
-  const localOnly = local.length > 0 && local.length < ok.length;
-  const pool = localOnly ? local : ok;
-  const best = [...pool].sort((a, b) => b.summary.scores[primary] - a.summary.scores[primary] || (latencyOf(a) ?? Infinity) - (latencyOf(b) ?? Infinity))[0];
+  if (ok.length < 2) return { diffs };
+  const best = [...ok].sort((a, b) => b.summary.scores[primary] - a.summary.scores[primary] || (latencyOf(a) ?? Infinity) - (latencyOf(b) ?? Infinity))[0];
   const bestMeans = exampleScoreMeans(best.results, primary);
-  if (bestMeans.size < 6) return { localOnly, diffs };
+  if (bestMeans.size < 6) return { diffs };
   for (const c of ok) {
     if (c === best || c.dataset.sha256 !== best.dataset.sha256) continue;
     const d = pairedDiffCI(bestMeans, exampleScoreMeans(c.results, primary));
     if (d && d.n >= 6) diffs.set(c.key, d);
   }
-  return diffs.size ? { best, localOnly, diffs } : { localOnly, diffs };
+  return diffs.size ? { best, diffs } : { diffs };
 }
 
-function vsBestCell(c: CellResult, best: CellResult | undefined, localOnly: boolean, d: PairedDiff | undefined): string {
-  if (c === best) return `<strong>${localOnly ? 'best local' : 'best'}</strong>`;
+function vsBestCell(c: CellResult, best: CellResult | undefined, d: PairedDiff | undefined): string {
+  if (c === best) return '<strong>best</strong>';
   if (!d) return '—';
   const tag = d.significant ? '' : ' · tie';
   const ci = d.ci ? `<span class="ci" title="paired 95% bootstrap CI vs ${esc(best?.backend.id ?? 'best')} (n=${d.n})">${esc(fmtDeltaCi(d.ci))}${tag}</span>` : '';
@@ -409,23 +385,17 @@ function summaryTable(cells: CellResult[], colors: Map<string, Series>, parity: 
   const byKey = new Map(parity.map((p) => [p.key, p]));
   const scorers = [...new Set(cells.flatMap((c) => c.scorers))];
   const primary = cells[0]?.scorers[0];
-  const { best, localOnly, diffs: vsBest } = primary ? compareToBest(cells, primary) : { best: undefined, localOnly: false, diffs: new Map<string, PairedDiff>() };
+  const { best, diffs: vsBest } = primary ? compareToBest(cells, primary) : { best: undefined, diffs: new Map<string, PairedDiff>() };
   const hasRepeats = cells.some((c) => (cellRepeatStats(c)?.repeats ?? 1) > 1);
-  const hasCost = cells.some((c) => cellCostUsd(c) !== undefined);
   const aggregates = [...new Set(cells.flatMap((c) => Object.keys(c.summary.aggregates)))].filter((k) => !k.includes('.f1:'));
   const head = [
     '<th>Backend</th><th>Model</th><th>Browser</th><th>Status</th>',
     ...scorers.map((s) => `<th class="n">${esc(s)}</th>`),
-    ...(best
-      ? [
-          `<th class="n" title="paired difference on ${esc(primary)} vs the top-scoring ${localOnly ? 'local (non-cloud) ' : ''}cell, with 95% bootstrap CI">${localOnly ? 'vs best local' : 'vs best'}</th>`,
-        ]
-      : []),
+    ...(best ? [`<th class="n" title="paired difference on ${esc(primary)} vs the top-scoring cell, with 95% bootstrap CI">vs best</th>`] : []),
     ...(hasRepeats ? ['<th class="n" title="passes per example, SD of per-repeat primary score, and share of identical outputs">Repeats</th>'] : []),
     ...aggregates.map((a) => `<th class="n">${esc(a)}</th>`),
     ...(parity.length ? ['<th class="n" title="primary metric minus the native reference run of the same model">vs reference</th>'] : []),
     '<th class="n">TTFT p50</th><th class="n">Latency p50</th><th class="n">Latency p95</th><th class="n">Tokens/s p50</th><th class="n">Load</th>',
-    ...(hasCost ? ['<th class="n" title="total estimated API cost in USD from configured token prices">Cost</th>'] : []),
   ].join('');
   const rows = cells.map((c) => {
     const s = colors.get(c.key)!;
@@ -449,7 +419,7 @@ function summaryTable(cells: CellResult[], colors: Map<string, Series>, parity: 
       ? `<td class="n">${rs ? `${rs.repeats}×<span class="ci">${[rs.scoreSd[primary] !== undefined ? `SD ${score(rs.scoreSd[primary])}` : '', rs.outputAgreement !== undefined ? `${pct(rs.outputAgreement)} same` : ''].filter(Boolean).join(' · ')}</span>` : '1×'}</td>`
       : '';
     return `<tr>
-<td><span class="key${s.family === 'cloud' ? ' diamond' : ''}" style="background:var(--s${s.color})"></span>${esc(c.backend.id)}</td>
+<td><span class="key" style="background:var(--s${s.color})"></span>${esc(c.backend.id)}</td>
 <td>${esc(modelLabel(c))}${c.environment.backend.modelVersion ? `<span class="why">version ${esc(c.environment.backend.modelVersion)}</span>` : ''}</td>
 <td>${esc(c.environment.browser.id)} ${esc(c.environment.browser.version)}</td>
 <td><span class="status ${st.kind}">${esc(st.label)}</span>${why}</td>
@@ -462,7 +432,7 @@ ${scorers
     return `<td class="n">${val}${ciHtml}</td>`;
   })
   .join('')}
-${best ? `<td class="n">${vsBestCell(c, best, localOnly, vsBest.get(c.key))}</td>` : ''}
+${best ? `<td class="n">${vsBestCell(c, best, vsBest.get(c.key))}</td>` : ''}
 ${repHtml}
 ${aggregates.map((k) => `<td class="n">${score(c.summary.aggregates[k])}</td>`).join('')}
 ${parity.length ? `<td class="n">${parityCell(byKey.get(c.key))}</td>` : ''}
@@ -471,7 +441,6 @@ ${parity.length ? `<td class="n">${parityCell(byKey.get(c.key))}</td>` : ''}
 <td class="n">${ms(lat?.p95)}</td>
 <td class="n" title="${esc(tpsTitle)}">${num(tps)}${tps !== undefined && tpsBasis === 'chunks' ? '<span class="ci">chunks/s</span>' : ''}</td>
 <td class="n">${load}</td>
-${hasCost ? (() => { const cost = cellCostUsd(c); return `<td class="n"${cost ? ` title="${esc(`${fmtUsd(cost.perResult)}/result (n=${cost.n})`)}"` : ''}>${esc(fmtUsd(cost?.total))}</td>`; })() : ''}
 </tr>`;
   });
   return `<div class="scroll" tabindex="0" role="region" aria-label="${esc(datasetId ? `${datasetId} summary` : 'Summary')}"><table><thead><tr>${head}</tr></thead><tbody>${rows.join('')}</tbody></table></div>`;
@@ -681,7 +650,7 @@ function environmentTable(cells: CellResult[]): string {
     const comps = e.backend.details?.builtInComponents as Record<string, string> | undefined;
     return `<tr>
 <td>${esc(c.key)}</td>
-<td>${esc(e.browser.name)} ${esc(e.browser.version)}<span class="why">${esc(e.browser.channel ?? '')}${e.browser.headless ? ', headless' : ', headful'}${e.browser.freshness ? (e.browser.freshness.status === 'latest' ? ', latest release' : `, latest was ${esc(e.browser.freshness.latest)}`) : ''}</span></td>
+<td>${esc(e.browser.name)} ${esc(e.browser.version)}<span class="why">${esc(e.browser.channel ?? '')}${e.browser.headless ? ', headless' : ', headful'}</span></td>
 <td>${esc(e.os.platform)} ${esc(e.os.release)} ${esc(e.os.arch)}</td>
 <td>${esc(e.hardware.cpuModel ?? '')}<span class="why">${e.hardware.cores} cores${e.hardware.memoryBytes ? `, ${(e.hardware.memoryBytes / 2 ** 30).toFixed(0)} GiB` : ''}</span></td>
 <td>${esc(gpu)}</td>
@@ -704,12 +673,6 @@ export function renderReport(runs: RunFile[], options: ReportOptions = {}): stri
   let body = `<h1>${esc(title)}</h1>
 <p class="meta">${runs.map((r) => `run <code>${esc(r.runId)}</code> · ${esc(r.startedAt.slice(0, 16).replace('T', ' '))} UTC · ${esc(r.host.platform)} ${esc(r.host.cpuModel ?? '')}`).join('<br>')}</p>`;
   if (options.description) body += `<p>${esc(options.description)}</p>`;
-  const stale = runs.flatMap((r) => (r.browsers ?? []).filter((b) => b.freshness && b.freshness.status !== 'latest'));
-  if (stale.length) {
-    body += `<div class="card"><h3 class="flag">Older browser versions</h3><ul>${stale
-      .map((b) => `<li>${esc(b.id)} ${esc(b.version ?? '')}: the latest release of this channel was ${esc(b.freshness!.latest)} on ${esc(b.freshness!.checkedAt.slice(0, 10))}${b.skipped ? ' (skipped)' : ''}.</li>`)
-      .join('')}</ul><p class="meta">Built-in models change with browser releases. Re-run on the latest version for current numbers.</p></div>`;
-  }
   const notes = runs.flatMap((r) => r.notes ?? []);
   if (notes.length) body += `<ul>${notes.map((n) => `<li>${esc(n)}</li>`).join('')}</ul>`;
 
@@ -721,7 +684,7 @@ export function renderReport(runs: RunFile[], options: ReportOptions = {}): stri
 <p class="meta">task <code>${esc(dc[0].task.type)}</code> · ${d.examples} examples · primary metric <code>${esc(primary)}</code>${d.license ? ` · data license ${esc(d.license)}` : ''} · sha256 ${esc(d.sha256.slice(0, 12))}</p>
 <div class="card">${scatter(dc, colors, primary)}</div>
 <div class="card">${summaryTable(dc, colors, parity.filter((p) => p.dataset === id), id)}
-<p class="meta">Scores are means over all attempted examples; errors and timeouts count as 0. Ranges under scores are 95% confidence intervals clustered by example (Wilson for binary 0/1 scores, 2,000-resample bootstrap otherwise; repeats are averaged per example first). <em>vs best</em> (or <em>vs best local</em> when a cloud API is included) is the paired difference against the top-scoring (non-cloud) cell with a 95% paired bootstrap CI (<em>tie</em> when the interval includes 0). TTFT, latency and tokens/s are over warm examples (hover for 95% median CIs and token-count basis).</p></div>
+<p class="meta">Scores are means over all attempted examples; errors and timeouts count as 0. Ranges under scores are 95% confidence intervals clustered by example (Wilson for binary 0/1 scores, 2,000-resample bootstrap otherwise; repeats are averaged per example first). <em>vs best</em> is the paired difference against the top-scoring cell with a 95% paired bootstrap CI (<em>tie</em> when the interval includes 0). TTFT, latency and tokens/s are over warm examples (hover for 95% median CIs and token-count basis).</p></div>
 ${calibrationChart(calibrations(dc, options.examples), colors)}
 ${parityTable(parity.filter((p) => p.dataset === id), colors)}
 ${examplesTable(dc, colors, primary, options.maxExamples ?? 60)}`;

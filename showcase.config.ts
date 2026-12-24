@@ -18,9 +18,6 @@ import { allSuites, triage } from 'web-ai-evals/suites';
  * In-page:    Gemma 4 E2B and Qwen3.5 2B on WebLLM (WebGPU); LFM3 1.7B, Qwen3.5 0.8B and
  *             Qwen3 0.6B on Transformers.js (WebGPU, plus Wasm for Qwen3 0.6B and Qwen3.5
  *             0.8B), each paired with the same weights run natively in Node as a reference.
- * Cloud:      opt-in (WAE_CLOUD=1, or WAE_CLOUD=gemini / claude; paid API calls): Claude
- *             Opus 5.5 and Gemini Helium, for comparison with a cloud model. They need
- *             ANTHROPIC_API_KEY and GEMINI_API_KEY.
  *
  * Environment switches (all optional):
  *   WAE_FORCE_CPU=1         force Chrome's on-device model onto its CPU backend
@@ -30,7 +27,6 @@ import { allSuites, triage } from 'web-ai-evals/suites';
  *   WAE_EDGE_CHANNEL=msedge Edge channel for the edge browser (default msedge-dev)
  *   WAE_LIMIT=10            only the first N examples per suite (also: --limit)
  *   WAE_BUILTIN_REPEATS=3   repeats for built-in generative backends (default 1; 3 measures sampling variance)
- *   WAE_CLOUD=1             also run cloud models (1 = all, or comma-separated: claude,gemini)
  */
 const presets = [
   ...(process.env.WAE_FORCE_CPU ? ['force-cpu'] : []),
@@ -59,19 +55,6 @@ const browsers = ([
 
 const generation = { maxTokens: 256, temperature: 0 };
 const builtinRepeats = process.env.WAE_BUILTIN_REPEATS ? Number(process.env.WAE_BUILTIN_REPEATS) : undefined;
-const cloudEnv = process.env.WAE_CLOUD?.trim();
-const wantCloud = (name: 'claude' | 'gemini') =>
-  !!cloudEnv && (cloudEnv === '1' || cloudEnv === 'true' || cloudEnv.split(',').map((s) => s.trim()).includes(name));
-
-// USD per million tokens, to report what each cloud answer cost. From claude.com/pricing and
-// ai.google.dev/gemini-api/docs/pricing (checked 2026-12-20). Claude is keyed by the model
-// that answered: a refusal is re-run on a fallback model, priced at its own rates.
-const claudePrices = {
-  'claude-opus-5-5': { input: 4, output: 20, cacheRead: 0.2, cacheWrite: 5 },
-  'claude-opus-5': { input: 5, output: 25 },
-  'claude-opus-4-8': { input: 5, output: 25 },
-};
-const geminiPrices = { input: 1.5, output: 7.5, cacheRead: 0.075 };
 
 export default defineConfig({
   name: 'Built-in AI vs in-page models',
@@ -138,11 +121,6 @@ export default defineConfig({
       browsers: ['chrome'],
       reference: 'qwen3-0.6b-native',
     }),
-
-    // Cloud models, only with WAE_CLOUD: they are paid API calls. Low effort: these tasks
-    // need little reasoning.
-    ...(wantCloud('claude') ? [backend.claude('claude-opus-5-5', { effort: 'low', prices: claudePrices })] : []),
-    ...(wantCloud('gemini') ? [backend.gemini('gemini-helium', { effort: 'low', prices: geminiPrices })] : []),
   ],
   suites: [...allSuites, triage].map((s) => ({ ...s, limit: process.env.WAE_LIMIT ? Number(process.env.WAE_LIMIT) : undefined })),
   // WAE_OUT_DIR: where run files go (scripts/run-mac-benchmarks.sh points it at the report folder).

@@ -8,9 +8,8 @@
 <style>
   :root { --paper: #f5f6f4; --surface: #fcfcfb; --ink: #15181b; --ink-2: #4f5559; --muted: #686e72; --rule: #dfe1dd; --accent: #1f5f8b; --code-bg: #eceee9; }
   @media (prefers-color-scheme: dark) {
-    :root:not([data-theme="light"]) { --paper: #111315; --surface: #181b1d; --ink: #f1f2f0; --ink-2: #c1c5c3; --muted: #8b9195; --rule: #2d3033; --accent: #7fb6de; --code-bg: #1d2124; color-scheme: dark; }
+    :root { --paper: #111315; --surface: #181b1d; --ink: #f1f2f0; --ink-2: #c1c5c3; --muted: #8b9195; --rule: #2d3033; --accent: #7fb6de; --code-bg: #1d2124; color-scheme: dark; }
   }
-  :root[data-theme="dark"] { --paper: #111315; --surface: #181b1d; --ink: #f1f2f0; --ink-2: #c1c5c3; --muted: #8b9195; --rule: #2d3033; --accent: #7fb6de; --code-bg: #1d2124; color-scheme: dark; }
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--paper); color: var(--ink); font: 16px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif; }
   main { max-width: 760px; margin: 0 auto; padding: 48px 16px 72px; }
@@ -44,7 +43,7 @@
   <h1>web-ai-evals</h1>
   <p class="lede">Evals for the AI that ships inside the browser.</p>
   <p>Chrome and Edge ship language models behind web APIs: the Prompt API (Gemini Nano, Gemma 4, Aion Instruct),
-    Summarizer, Writer, Rewriter, Translator and the Decisions API (<code>DecisionModel</code>). The browser is the only place those models run, and they change with
+    Summarizer, Translator and the Decisions API (<code>DecisionModel</code>). The browser is the only place those models run, and they change with
     browser releases. web-ai-evals runs your dataset through them in real Chrome and Edge, scores the answers, and
     tells you when a browser update changes them.</p>
   <nav>
@@ -57,10 +56,10 @@
 
   <h2>What it measures</h2>
   <ul class="points">
-    <li><strong>Quality of built-in AI</strong> on your data: accuracy, ROUGE-L, chrF, JSON validity, decisions and calibration, an LLM judge or your own scorer, with 95% confidence intervals and paired comparisons.</li>
-    <li><strong>Drift across browser releases.</strong> Each run records browser, model and component versions, and checks that each Chrome and Edge channel is the latest release. <code>diff</code> and <code>nightly</code> flag when a new release changes the model or its scores.</li>
+    <li><strong>Quality of built-in AI</strong> on your data: accuracy, ROUGE-L, chrF, JSON validity, decisions and calibration, or your own scorer, with 95% confidence intervals and paired comparisons.</li>
+    <li><strong>Drift across browser releases.</strong> Each run records browser, model and component versions. <code>diff</code> flags when a new release changes the model or its scores.</li>
     <li><strong>Browser vs native.</strong> An open-weight model can be scored anywhere; what only the browser shows is whether its browser build keeps that quality. Pair a Transformers.js backend with the same weights run natively in Node and the report shows the gap.</li>
-    <li><strong>Speed in context:</strong> time to first token, latency, tokens/s and cold starts next to the quality scores.</li>
+    <li><strong>Speed in context:</strong> time to first token, latency and tokens/s next to the quality scores.</li>
   </ul>
 
   <h2 id="getting-started">Getting started</h2>
@@ -88,8 +87,7 @@ export default defineConfig({
     <li>
       <strong>Check what this machine can run</strong>
 <pre><code>npx web-ai-evals doctor</code></pre>
-      Lists each backend as available, downloadable or unavailable, with the reason, and whether Chrome is the latest
-      release of its channel. Without a GPU, add <code>presets: ['force-cpu']</code> to the browser.
+      Lists each backend as available, downloadable or unavailable, with the reason. Without a GPU, add <code>presets: ['force-cpu']</code> to the browser.
     </li>
     <li>
       <strong>Run</strong>
@@ -125,31 +123,28 @@ backends: [
     <li>
       <strong>Track Chrome releases</strong>
 <pre><code>browsers: ['chrome', 'chrome-beta', 'chrome-canary'],</code></pre>
-<pre><code>npx web-ai-evals run --require-latest
+<pre><code>npx web-ai-evals diff results/old.json results/new.json --fail-on-flags
 npx web-ai-evals diff results/run.json --browsers chrome:chrome-canary</code></pre>
-      <code>--require-latest</code> skips a channel that is a major version behind and exits 3.
-      <code>web-ai-evals nightly</code> runs, diffs against the previous night and compares channels;
-      see <a href="https://github.com/swissspidy/web-ai-evals/blob/main/docs/self-hosted-runner.md">the self-hosted runner guide</a>.
     </li>
   </ol>
 
   <h2 id="docs">Documentation</h2>
   <ul class="reports">
-    <li><a class="title" href="docs/configuration.html">Configuration</a>
+    <li><a class="title" href="https://github.com/swissspidy/web-ai-evals/blob/main/docs/configuration.md">Configuration</a>
       <small>The config file: browsers and flag presets, backends and the <code>backend.*</code> helpers, native references, generation options, suites, tasks and run options.</small></li>
-    <li><a class="title" href="docs/backends.html">Backends</a>
-      <small>Every adapter (built-in AI APIs, WebLLM, Transformers.js in the page and natively, optional cloud APIs, mock), what it needs, which tasks it serves, and what has been verified.</small></li>
-    <li><a class="title" href="docs/scorers.html">Scorers and metrics</a>
-      <small>Accuracy, ROUGE-L, chrF, JSON, decisions and calibration, LLM judge, custom scorers; time to first token, latency, tokens/s and cold starts.</small></li>
-    <li><a class="title" href="docs/cli.html">CLI</a>
-      <small><code>init</code>, <code>run</code>, <code>doctor</code>, <code>report</code>, <code>diff</code>, <code>merge</code>, <code>nightly</code>, <code>rescore</code> and <code>serve</code>, their flags, and the exit codes.</small></li>
-    <li><a class="title" href="docs/">Guides</a>
-      <small><a href="docs/browser-automation.html">Automating built-in AI with Playwright</a> · <a href="docs/self-hosted-runner.html">Self-hosted GPU runner</a> · <a href="docs/harbor.html">Harbor assessment</a> · <a href="docs/results.html">Results log</a></small></li>
+    <li><a class="title" href="https://github.com/swissspidy/web-ai-evals/blob/main/docs/backends.md">Backends</a>
+      <small>Every adapter (built-in AI APIs, WebLLM, Transformers.js in the page and natively, mock), what it needs, which tasks it serves, and what has been verified.</small></li>
+    <li><a class="title" href="https://github.com/swissspidy/web-ai-evals/blob/main/docs/scorers.md">Scorers and metrics</a>
+      <small>Accuracy, ROUGE-L, chrF, JSON, decisions and calibration, custom scorers; time to first token, latency and tokens/s.</small></li>
+    <li><a class="title" href="https://github.com/swissspidy/web-ai-evals/blob/main/docs/cli.md">CLI</a>
+      <small><code>init</code>, <code>run</code>, <code>doctor</code>, <code>report</code>, <code>diff</code> and <code>rescore</code>, their flags, and the exit codes.</small></li>
+    <li><a class="title" href="https://github.com/swissspidy/web-ai-evals/tree/main/docs">Guides</a>
+      <small><a href="https://github.com/swissspidy/web-ai-evals/blob/main/docs/browser-automation.md">Automating built-in AI with Playwright</a> · <a href="https://github.com/swissspidy/web-ai-evals/blob/main/docs/harbor.md">Harbor assessment</a> · <a href="https://github.com/swissspidy/web-ai-evals/blob/main/docs/results.md">Results log</a></small></li>
   </ul>
 
   <h2 id="reports">Reports</h2>
   <p>One report per machine, amended as models and browsers are added or re-run, so
-    everything in it compares on the same examples. <a href="docs/results.html">The results log</a>
+    everything in it compares on the same examples. <a href="https://github.com/swissspidy/web-ai-evals/blob/main/docs/results.md">The results log</a>
     says when each part was measured and what it found.</p>
   <ul class="reports">
     <li>
@@ -161,10 +156,6 @@ npx web-ai-evals diff results/run.json --browsers chrome:chrome-canary</code></p
       <a class="title" href="linux-cpu/">CPU-only Linux VM (2026-11-30 snapshot)</a>
       <small>Archived Chrome 158.0.8127.88 Stable snapshot (pre-expansion 60-item summarization and triage) · 4-core Xeon, no GPU · Gemini Nano, the Summarizer and Translator APIs, and the Decisions API's EmbeddingGemma and language-model backends ·
         <a href="linux-cpu/summary.md">summary</a> · <a href="linux-cpu/run.json">run file</a></small>
-    </li>
-    <li>
-      <a class="title" href="nightly-example/report.html">Nightly drift check (example)</a>
-      <small>Chrome Stable 154 vs Beta 155 · <a href="nightly-example/drift.html">diff against the previous night</a></small>
     </li>
   </ul>
 

@@ -41,8 +41,6 @@ const KEEP_DISABLED_FEATURES = [
  * they cannot make an unsupported device run Gemini Nano.
  */
 export const FLAG_PRESETS: Record<string, { enable?: string[]; args?: string[] }> = {
-  /** Writer/Rewriter/Proofreader developer trials (chrome://flags #writer-api etc.). */
-  'writing-apis': { enable: ['AIWriterAPI', 'AIRewriterAPI', 'AIProofreadingAPI'] },
   /** Prompt API sampling parameters (chrome://flags/#prompt-api-sampling-mode). */
   'sampling-mode': { enable: ['AIPromptAPIParams'] },
   /** Force the CPU backend of the on-device model service. */

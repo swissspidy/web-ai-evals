@@ -8,16 +8,8 @@ export function quantile(sorted: ArrayLike<number>, q: number): number {
   return sorted[lo] + (sorted[hi] - sorted[lo]) * (pos - lo);
 }
 
-/** Two-sided standard normal critical value z_{1 - alpha/2} for a confidence level in (0, 1). */
-function zCritical(level: number): number {
-  if (level === 0.95) return 1.959963984540054;
-  if (level === 0.9) return 1.6448536269514722;
-  if (level === 0.99) return 2.5758293035489004;
-  // Abramowitz & Stegun 26.2.23 rational approximation for the upper tail p = (1 - level) / 2.
-  const p = Math.min(0.5, Math.max(1e-12, (1 - level) / 2));
-  const t = Math.sqrt(-2 * Math.log(p));
-  return t - (2.515517 + 0.802853 * t + 0.010328 * t * t) / (1 + 1.432788 * t + 0.189269 * t * t + 0.001308 * t * t * t);
-}
+const Z_CRITICAL: Record<number, number> = { 0.9: 1.6448536269514722, 0.95: 1.959963984540054, 0.99: 2.5758293035489004 };
+const zCritical = (level: number) => Z_CRITICAL[level] ?? 1.959963984540054;
 
 /**
  * Deterministic PRNG (mulberry32) used solely for reproducible bootstrap

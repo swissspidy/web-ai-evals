@@ -15,8 +15,7 @@
 #      preferring Dev or Canary; offers to install Edge Dev with Homebrew).
 #   2. Once per machine: opens Edge so you can turn on the Prompt API flag
 #      for Edge's built-in model in the benchmark profile.
-#   3. Builds the project, runs `doctor`, then runs showcase.config.ts with
-#      --require-latest (a Chrome or Edge channel a major version behind is skipped). If the folder
+#   3. Builds the project, runs `doctor`, then runs showcase.config.ts. If the folder
 #      already has a run.json, the run amends it: cells it is missing run, cells that
 #      failed run again (--retry), and with --rerun all selected cells run again.
 #   4. Writes run.json, index.html, summary.md, mtp.html, doctor.txt and run.log into the
@@ -232,7 +231,7 @@ say "doctor (also saved to $OUT/doctor.txt)"
 pnpm -s wae doctor --config showcase.config.ts 2>&1 | tee "$OUT/doctor.txt"
 
 say "Running the showcase (log: $OUT/run.log). The first run downloads several GB of models."
-RUN_ARGS=(--config showcase.config.ts --require-latest --no-report)
+RUN_ARGS=(--config showcase.config.ts --no-report)
 [ "$BROWSERS_GIVEN" = 1 ] && RUN_ARGS+=(--browsers "$BROWSERS")
 [ -n "$BACKENDS" ] && RUN_ARGS+=(--backends "$BACKENDS")
 [ -n "$SUITES" ] && RUN_ARGS+=(--suites "$SUITES")
@@ -244,9 +243,6 @@ set +e
 pnpm -s wae run "${RUN_ARGS[@]}" 2>&1 | tee "$OUT/run.log"
 STATUS=${PIPESTATUS[0]}
 set -e
-if [ "$STATUS" = 3 ]; then
-  die "a browser channel is a major version behind its latest release. Update it (chrome://settings/help or edge://settings/help) and continue with: $(again)"
-fi
 RESULTS=$(grep -Eo 'results: .*\.json' "$OUT/run.log" | tail -1 | sed 's/^results: //')
 if [ -z "$RESULTS" ] || [ ! -f "$RESULTS" ]; then
   die "the run stopped early (exit $STATUS); see $OUT/run.log. Continue it with: $(again)"
@@ -265,25 +261,6 @@ KEPT=$(node -p '(JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"))
 [ "$KEPT" != 0 ] && warn "$KEPT cell(s) kept previous results because their retry failed (recorded in $RUN_FILE notes). Retry them with: $(again)"
 
 # --- 4. Reports and commit --------------------------------------------------
-
-# Drop the one-off triage prompt-drift note once every triage cell shares one recorded prompt.
-node -e '
-const fs = require("fs");
-const file = process.argv[1];
-const run = JSON.parse(fs.readFileSync(file, "utf8"));
-if (Array.isArray(run.notes) && run.notes.some((n) => n.startsWith("Triage prompt note:"))) {
-  const triage = (run.cells ?? []).filter((c) => c.dataset?.id === "triage");
-  const allRecorded = triage.length > 0 && triage.every((c) => typeof c.task?.prompt === "string" && c.task.prompt.length > 0);
-  const noKeptTriage = !run.notes.some((n) => n.startsWith("kept previous result for triage/"));
-  if (allRecorded && noKeptTriage && new Set(triage.map((c) => c.task.prompt)).size === 1) {
-    run.notes = run.notes.filter((n) => !n.startsWith("Triage prompt note:"));
-    if (run.notes.length === 0) delete run.notes;
-    const tmp = `${file}.tmp.${process.pid}`;
-    fs.writeFileSync(tmp, JSON.stringify(run, null, 2));
-    fs.renameSync(tmp, file);
-  }
-}
-' "$RUN_FILE"
 
 say "Building the report"
 TITLE="Built-in AI vs in-page models ($(sysctl -n machdep.cpu.brand_string 2>/dev/null || echo Mac))"

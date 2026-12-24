@@ -1,4 +1,4 @@
-import type { MemorySample, TaskRequest, TaskResponse } from '../core/index.js';
+import type { TaskRequest, TaskResponse } from '../core/index.js';
 import { errorMessage, type LoadedBackend } from './types.js';
 
 /**
@@ -7,11 +7,7 @@ import { errorMessage, type LoadedBackend } from './types.js';
  * measured the same way: TTFT is the first non-empty streamed chunk, tokens/s
  * is the decode rate after it, and token counting happens after the timed region.
  */
-export async function executeRequest(
-  backend: LoadedBackend,
-  request: TaskRequest,
-  sampleMemory: () => MemorySample | undefined = () => undefined,
-): Promise<TaskResponse> {
+export async function executeRequest(backend: LoadedBackend, request: TaskRequest): Promise<TaskResponse> {
   const controller = new AbortController();
   let timer: ReturnType<typeof setTimeout> | undefined;
   let timedOut = false;
@@ -110,7 +106,6 @@ export async function executeRequest(
       status: 'ok',
       output,
       timings: { ttftMs, totalMs: end - t0, outputTokens, inputTokens: res.inputTokens, tokensPerSecond, tokensPerSecondBasis, tokenCountSource: source, chunks },
-      memory: sampleMemory(),
       extra: res.extra,
     };
   } catch (err) {
@@ -120,7 +115,6 @@ export async function executeRequest(
       output: streamed || undefined,
       error: errorMessage(err),
       timings: { totalMs: performance.now() - t0, ttftMs: first !== undefined ? first - t0 : undefined, chunks },
-      memory: sampleMemory(),
     };
   }
 }

@@ -17,11 +17,10 @@ import { createHash, randomUUID } from 'node:crypto';
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { resolveConfig, type EvalConfig, type ResolvedConfig, type SuiteConfig } from './config.js';
-import { checkFreshness, describeFreshness } from './freshness.js';
 import { builtInCpuFallbackWarning, hostInfo } from './host.js';
 import { scoreResults, summarize } from './scoring.js';
 import { startRuntimeServer } from './server.js';
-import { isNative, NATIVE_RUNTIMES, NativeSession } from './native.js';
+import { isNative, NativeSession } from './native.js';
 import { BrowserSession, type EvalSession } from './session.js';
 import { TOOL } from './version.js';
 
@@ -121,7 +120,7 @@ const BROWSER_GONE = /Target page, context or browser has been closed|Browser ha
  * (`LanguageModel.clone()` and repeated `Summarizer.summarize()` calls reproduce identical
  * outputs within one `create()`). Reloading between repeats draws a fresh seed per pass.
  */
-const FRESH_SESSION_PER_REPEAT = new Set(['prompt-api', 'summarizer', 'writer', 'rewriter']);
+const FRESH_SESSION_PER_REPEAT = new Set(['prompt-api', 'summarizer']);
 
 /** A cell from an interrupted run is reusable unless the browser died under it. */
 function reusable(cell: CellResult): boolean {
@@ -193,11 +192,10 @@ export async function runEvals(input: EvalConfig | ResolvedConfig, options: RunE
   );
   const browsers = config.browsers.filter((b) => !filter.browsers?.length || filter.browsers.includes(b.id));
   if (!suites.length) throw new Error('no suites selected');
-  // Native backends run once per runtime, in a child process, under the browser id "node" or "bun".
-  const nativeRuntimes = NATIVE_RUNTIMES.filter(
-    (rt) => (!filter.browsers?.length || filter.browsers.includes(rt)) && suites.some((s) => backendsFor(config, s.suite, filter).some((b) => b.runtime === rt)),
-  );
-  const nativeWork = nativeRuntimes.length > 0;
+  // Native backends run once in Node, under the browser id "node".
+  const nativeWork =
+    (!filter.browsers?.length || filter.browsers.includes('node')) &&
+    suites.some((s) => backendsFor(config, s.suite, filter).some(isNative));
   if (!browsers.length && !nativeWork) throw new Error('no browsers selected');
 
   const startedAt = new Date();
@@ -321,20 +319,6 @@ export async function runEvals(input: EvalConfig | ResolvedConfig, options: RunE
         log(`warning: ${note}`);
         run.notes = [...(run.notes ?? []), note];
       }
-      if (config.run.checkLatest || config.run.requireLatest) {
-        session.freshness = await checkFreshness(browser.channel, session.browser.version);
-        entry.freshness = session.freshness;
-        if (session.freshness) {
-          const line = describeFreshness(browser.id, session.browser.version, session.freshness);
-          log(session.freshness.status === 'latest' ? line : `warning: ${line}; update it for current numbers`);
-          if (config.run.requireLatest && session.freshness.status === 'behind-major') {
-            entry.skipped = `${line} (requireLatest)`;
-            run.notes = [...(run.notes ?? []), `browser ${browser.id} skipped: ${entry.skipped}`];
-            await session.close();
-            continue;
-          }
-        }
-      }
       // A backend that failed to load (timeout or error) in this browser is not retried for
       // every suite: later cells reuse the failure instead of waiting out the load timeout again.
       const failedLoads = new Map<string, LoadReport>();
@@ -361,9 +345,7 @@ export async function runEvals(input: EvalConfig | ResolvedConfig, options: RunE
               log(`${browser.id} crashed, relaunching`);
               await session.close();
               try {
-                const freshness = session.freshness;
                 session = await open();
-                session.freshness = freshness;
               } catch (err) {
                 // e.g. the crashed process still holds the profile lock: skip the rest of this
                 // browser, keep what was measured, and move on to the next browser.
@@ -402,37 +384,36 @@ export async function runEvals(input: EvalConfig | ResolvedConfig, options: RunE
         await session.close();
       }
     }
-    for (const runtime of nativeRuntimes) {
+    if (nativeWork) {
       const wanted = suites.flatMap((loaded) =>
         backendsFor(config, loaded.suite, filter)
-          .filter((b) => b.runtime === runtime && supportsTask(b.kind, loaded.suite.task.type))
-          .map((spec) => `${loaded.suite.id}/${spec.id}/${runtime}`),
+          .filter((b) => isNative(b) && supportsTask(b.kind, loaded.suite.task.type))
+          .map((spec) => `${loaded.suite.id}/${spec.id}/node`),
       );
-      if (!wanted.length) continue;
-      if (options.resume && wanted.every((k) => done.has(k))) {
-        log(`${runtime}: nothing to run`);
-        continue;
-      }
-      log(`running native backends in ${runtime}`);
-      const session = new NativeSession(log, runtime);
-      try {
-        for (const loaded of suites) {
-          for (const spec of backendsFor(config, loaded.suite, filter).filter((b) => b.runtime === runtime)) {
-            if (done.has(`${loaded.suite.id}/${spec.id}/${runtime}`)) continue;
-            let cell: CellResult | undefined;
-            try {
-              cell = await runCell(session, config, loaded, spec, log);
-            } catch (err) {
-              log(`cell failed: ${(err as Error).message.split('\n')[0]}`);
+      if (wanted.length && (!options.resume || !wanted.every((k) => done.has(k)))) {
+        log('running native backends in node');
+        const session = new NativeSession(log);
+        try {
+          for (const loaded of suites) {
+            for (const spec of backendsFor(config, loaded.suite, filter).filter(isNative)) {
+              if (done.has(`${loaded.suite.id}/${spec.id}/node`)) continue;
+              let cell: CellResult | undefined;
+              try {
+                cell = await runCell(session, config, loaded, spec, log);
+              } catch (err) {
+                log(`cell failed: ${(err as Error).message.split('\n')[0]}`);
+              }
+              if (!cell) continue;
+              const recorded = record(cell);
+              await save();
+              options.onCell?.(recorded, run);
             }
-            if (!cell) continue;
-            const recorded = record(cell);
-            await save();
-            options.onCell?.(recorded, run);
           }
+        } finally {
+          await session.close();
         }
-      } finally {
-        await session.close();
+      } else if (wanted.length) {
+        log('node: nothing to run');
       }
     }
   } finally {
@@ -493,23 +474,11 @@ export async function runCell(
           error: res.error,
           attempts: res.attempts,
           timings: res.timings,
-          memory: res.memory,
           scores: {},
           extra: res.extra,
         });
         first = false;
         if ((i + 1) % 10 === 0 || i === examples.length - 1) log(`  ${key}: ${i + 1}/${examples.length} (repeat ${repeat})`);
-      }
-    }
-    if (opts.coldStarts > 0 && examples.length) {
-      load.coldStarts = [];
-      for (let i = 0; i < opts.coldStarts; i++) {
-        await session.unload();
-        await session.resetPage();
-        const again = await session.load(spec, task, { timeoutMs: opts.loadTimeoutMs });
-        if (again.status !== 'ok') break;
-        const res = await session.run(request(examples[0]), { timeoutMs: opts.timeoutMs });
-        load.coldStarts.push({ loadMs: again.loadMs ?? NaN, firstTtftMs: res.timings.ttftMs, firstTotalMs: res.timings.totalMs });
       }
     }
   }

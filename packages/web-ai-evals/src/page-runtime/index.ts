@@ -2,7 +2,6 @@ import type {
   AvailabilityReport,
   BackendSpec,
   LoadReport,
-  MemorySample,
   PageEnvironment,
   ProgressEvent,
   TaskDefinition,
@@ -19,7 +18,7 @@ import { executeRequest } from '../backends/execute.js';
  * future hosted benchmark page). All timing happens here with performance.now().
  */
 
-type PageLoadReport = Omit<LoadReport, 'availabilityBefore' | 'downloaded' | 'coldStarts'>;
+type PageLoadReport = Omit<LoadReport, 'availabilityBefore' | 'downloaded'>;
 
 let loaded: { spec: BackendSpec; backend: LoadedBackend } | undefined;
 let armed: { spec: BackendSpec; task: TaskDefinition } | undefined;
@@ -43,11 +42,6 @@ async function availability(spec: BackendSpec, task: TaskDefinition): Promise<Av
     return { availability: 'unavailable', reason: `${spec.kind} does not support task "${task.type}"` };
   }
   return adapter.availability(spec, task);
-}
-
-/** Whether each backend kind supports each task type (no model is touched). */
-function supports(pairs: Array<[BackendSpec['kind'], TaskDefinition['type']]>): boolean[] {
-  return pairs.map(([kind, type]) => adapters[kind]?.tasks.includes(type) ?? false);
 }
 
 async function load(spec: BackendSpec, task: TaskDefinition): Promise<PageLoadReport> {
@@ -105,14 +99,9 @@ async function awaitLoad(): Promise<PageLoadReport> {
   return pendingLoad;
 }
 
-function sampleMemory(): MemorySample | undefined {
-  const m = (performance as unknown as { memory?: { usedJSHeapSize: number; totalJSHeapSize: number } }).memory;
-  return m ? { jsHeapUsedBytes: m.usedJSHeapSize, jsHeapTotalBytes: m.totalJSHeapSize } : undefined;
-}
-
 async function run(request: TaskRequest): Promise<TaskResponse> {
   if (!loaded) return { status: 'error', error: 'no backend loaded', timings: { totalMs: 0 } };
-  return executeRequest(loaded.backend, request, sampleMemory);
+  return executeRequest(loaded.backend, request);
 }
 
 async function unload(): Promise<void> {
@@ -126,7 +115,6 @@ const api = {
   version: 1,
   environment: (): Promise<PageEnvironment> => captureEnvironment(),
   availability,
-  supports,
   load,
   armLoad,
   awaitLoad,

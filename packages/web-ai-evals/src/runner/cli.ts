@@ -4,15 +4,10 @@ import { diffRuns, renderDiff, renderDiffMarkdown, renderMarkdown, renderReport 
 import { readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
-import { createInterface } from 'node:readline/promises';
-import { DEFAULT_PORT, findConfig, loadConfig } from './config.js';
-import { builtInDiagnostics } from './diagnostics.js';
-import { checkFreshness, compareVersions } from './freshness.js';
+import { findConfig, loadConfig } from './config.js';
 import { builtInCpuFallbackWarning, builtInModelVersions } from './host.js';
-import { initProject, promptInitChoices, type InitChoices } from './init.js';
-import { isNative, NATIVE_RUNTIMES, NativeSession, runtimeExecutable } from './native.js';
-import { mergeRuns } from './merge.js';
-import { runNightly } from './nightly.js';
+import { initProject } from './init.js';
+import { isNative, NativeSession } from './native.js';
 import { loadRunExamples, rescoreRun, runEvals } from './run.js';
 import { startRuntimeServer } from './server.js';
 import { BrowserSession } from './session.js';
@@ -21,53 +16,33 @@ import { TOOL } from './version.js';
 const HELP = `web-ai-evals — run and compare LLM evals inside real browsers
 
 Usage:
-  web-ai-evals init [--out evals.config.ts] [--yes]   (.mts in CommonJS packages)
+  web-ai-evals init [--out evals.config.ts]            (.mts in CommonJS packages)
   web-ai-evals run [--config evals.config.ts] [--browsers a,b] [--backends a,b] [--suites a,b] [--limit N] [--no-report]
-                    [--resume results/<runId>.json [--retry | --rerun]] [--require-latest]
-  web-ai-evals merge <run.json> <more.json...> [--out merged.json]
+                    [--resume results/<runId>.json [--retry | --rerun]]
   web-ai-evals doctor [--config evals.config.ts] [--browsers a,b]
   web-ai-evals report <run.json...> [--out report.html] [--title T] [--markdown]
   web-ai-evals diff <before.json> [after.json] [--browsers before:after] [--out diff.html]
                     [--score-threshold 0.05] [--latency-ratio 1.5] [--markdown] [--fail-on-flags]
   web-ai-evals rescore --config evals.config.ts <run.json> [--out run.json]
-  web-ai-evals nightly --config nightly.config.ts [--history dir] [--score-threshold 0.05] [--latency-ratio 1.5]
-                    [--fail-on-flags] [--require-latest]
-  web-ai-evals serve [--port ${DEFAULT_PORT}]
   web-ai-evals --version
 
-init     Writes a starter evals.config.ts into the current directory. In a terminal it asks
-         which APIs, models, suites and channels to evaluate; --yes takes the defaults.
+init     Writes a starter evals.config.ts into the current directory.
 run      Runs every suite × backend × browser in the config and writes results/<runId>.json
-         plus an HTML report next to it. --resume adds the cells a run is missing (new
-         browsers, backends or suites, or ones an interrupted run never reached) to that
-         run file. With it, --retry also runs the selected cells that failed again (the
-         model did not load, or no example ran) and --rerun runs all selected cells again;
-         the new results replace the old ones in place.
-merge    Folds later run files into the first (same cells are replaced, new ones added) and
-         writes it back, or to --out. For runs made on the same machine.
+         plus an HTML report next to it. --resume adds missing cells to that run file;
+         --retry also re-runs failed or stale cells, and --rerun re-runs all selected cells.
 doctor   Launches each browser and prints its environment and each backend's availability.
 diff     Compares two runs (or two browsers inside one run) and flags model version
          changes, score changes and latency changes. --fail-on-flags exits 2.
-nightly  Runs the config, diffs it against the previous run with the same name in the
-         history directory (drift) and across browser channels. --fail-on-flags exits 2
-         when drift is flagged.
 rescore  Re-applies the config's scorers to a stored run without a browser.
 
---require-latest skips any Chrome or Edge channel that is a major version behind
-its latest release and exits 3, so stale numbers are never published.
-
 Exit codes: 0 ok · 1 error or no results · 2 flagged changes (--fail-on-flags)
-· 3 a channel too far behind (--require-latest) · 4 a browser failed to launch or
-relaunch, so its cells are missing (the run has other cells: other browsers,
-native backends or resumed ones). When several apply, the first of 3, 1, 2, 4 wins.
+· 4 a browser failed to launch or relaunch, so its cells are missing.
 
 Without --config, commands use evals.config.{ts,mts,js,mjs} in the current directory.
 `;
 
 /** Quote a path for POSIX shells: single quotes, so nothing in it is expanded. */
 const shellQuote = (s: string) => (/^[\w@%+=:,./-]+$/.test(s) ? s : `'${s.replace(/'/g, `'\\''`)}'`);
-/** A browser was skipped because it was a major version behind (--require-latest). */
-const staleSkipped = (run: RunFile) => (run.browsers ?? []).some((b) => b.skipped?.includes('requireLatest'));
 /** Browsers that failed to launch: their cells are missing from the run, so say so and exit 4. */
 const launchFailures = (run: RunFile) => (run.browsers ?? []).filter((b) => b.skipped?.startsWith('failed to launch'));
 function reportLaunchFailures(run: RunFile): boolean {
@@ -113,14 +88,10 @@ async function main(argv: string[]): Promise<number> {
       'fail-on-flags': { type: 'boolean' },
       'score-threshold': { type: 'string' },
       'latency-ratio': { type: 'string' },
-      port: { type: 'string' },
-      history: { type: 'string' },
       resume: { type: 'string' },
       retry: { type: 'boolean' },
       rerun: { type: 'boolean' },
-      'require-latest': { type: 'boolean' },
       help: { type: 'boolean', short: 'h' },
-      yes: { type: 'boolean', short: 'y' },
     },
   });
   if (!command || values.help || command === 'help') {
@@ -130,17 +101,7 @@ async function main(argv: string[]): Promise<number> {
 
   switch (command) {
     case 'init': {
-      // In a terminal, ask what to evaluate; --yes (or no terminal) writes the default starter.
-      let choices: InitChoices | undefined;
-      if (!values.yes && process.stdin.isTTY && process.stdout.isTTY) {
-        const rl = createInterface({ input: process.stdin, output: process.stdout });
-        try {
-          choices = await promptInitChoices({ ask: (q) => rl.question(`\n${q}`) });
-        } finally {
-          rl.close();
-        }
-      }
-      const file = await initProject(process.cwd(), values.out, choices);
+      const file = await initProject(process.cwd(), values.out);
       // Omit --config only when discovery would pick this very file (not an older evals.config.* next to it).
       const flag = findConfig() === file ? '' : ` --config ${shellQuote(path.relative(process.cwd(), file))}`;
       console.error(`wrote ${file}\n\nnext:\n  npx web-ai-evals doctor${flag}   # what can this machine run?\n  npx web-ai-evals run${flag}      # run the evals`);
@@ -149,7 +110,6 @@ async function main(argv: string[]): Promise<number> {
 
     case 'run': {
       const config = await loadConfig(values.config);
-      if (values['require-latest']) config.run.requireLatest = true;
       if ((values.retry || values.rerun) && !values.resume) throw new Error('--retry and --rerun need --resume <run.json>');
       if (values.retry && values.rerun) throw new Error('use --retry or --rerun, not both');
       const retry = values.rerun ? ('all' as const) : values.retry ? ('failed' as const) : undefined;
@@ -165,18 +125,8 @@ async function main(argv: string[]): Promise<number> {
         console.error(`report:  ${html}`);
       }
       if (process.env.GITHUB_STEP_SUMMARY) await writeFile(process.env.GITHUB_STEP_SUMMARY, renderMarkdown([run]), { flag: 'a' });
-      if (staleSkipped(run)) return 3;
       if (!run.cells.length) return 1;
       return reportLaunchFailures(run) ? 4 : 0;
-    }
-
-    case 'merge': {
-      if (positionals.length < 2) throw new Error('merge needs at least two run files');
-      const merged = mergeRuns(await Promise.all(positionals.map(readRun)), { warn: (m) => console.error(`warning: ${m}`) });
-      const out = values.out ?? positionals[0];
-      await writeFile(out, JSON.stringify(merged, null, 2));
-      console.error(`merged ${positionals.length} runs (${merged.cells.length} cells) into ${out}`);
-      return 0;
     }
 
     case 'doctor': {
@@ -199,22 +149,14 @@ async function main(argv: string[]): Promise<number> {
             console.log(`  WebGPU:   ${env.gpu ? [env.gpu.vendor, env.gpu.architecture, env.gpu.description].filter(Boolean).join(' / ') + (env.gpu.isFallbackAdapter ? ' (fallback)' : '') : 'no adapter'}`);
             console.log(`  built-in: ${Object.entries(env.builtInApis).map(([k, v]) => `${k}${v ? '' : ' ✖'}`).join(', ')}`);
             console.log(`  isolated: ${env.crossOriginIsolated}`);
-            const fresh = await checkFreshness(browser.channel, session.browser.version);
-            if (fresh) {
-              const newerRollout = fresh.rollingOut && compareVersions(fresh.rollingOut, session.browser.version) > 0;
-              console.log(
-                `  latest:   ${fresh.status === 'latest' ? '✔ up to date' : `✖ ${fresh.latest} is out (${fresh.status === 'behind-major' ? 'major' : 'patch'} update)`}` +
-                  (newerRollout ? `, ${fresh.rollingOut} rolling out` : ''),
-              );
-            }
             if (browser.channel !== 'chromium' && env.builtInApis.LanguageModel) {
               const preferGemma4 = session.browser.flags.some((f) => f.includes('AIApiFoundationalModel:model_version/v4'));
-              const diag = await builtInDiagnostics(session.browser.context);
               const mv = await builtInModelVersions(session.browser.profileDir, { preferGemma4 });
               if (mv?.baseModel) {
-                const ver = mv.baseModelVersion && mv.onDeviceModel && mv.baseModelVersion !== mv.onDeviceModel
-                  ? `${mv.baseModelVersion} (component ${mv.onDeviceModel})`
-                  : (mv.baseModelVersion ?? mv.onDeviceModel ?? '');
+                const ver =
+                  mv.baseModelVersion && mv.onDeviceModel && mv.baseModelVersion !== mv.onDeviceModel
+                    ? `${mv.baseModelVersion} (component ${mv.onDeviceModel})`
+                    : (mv.baseModelVersion ?? mv.onDeviceModel ?? '');
                 console.log(
                   `  model:    ${mv.baseModel}${ver ? ` ${ver}` : ''}` +
                     (mv.activeAsset ? ` [${mv.activeAsset}]` : '') +
@@ -227,14 +169,6 @@ async function main(argv: string[]): Promise<number> {
                 flags: session.browser.flags,
               });
               if (cpuWarn) console.log(`  ! warning: ${cpuWarn}`);
-              if (diag) {
-                console.log(
-                  `  on-device model: performance class ${diag.performanceClass ?? '?'}` +
-                    (diag.crashCount ? `, crash count ${diag.crashCount.current}/${diag.crashCount.max}` : ''),
-                );
-                for (const b of diag.blockers) console.log(`    ✖ ${b}`);
-                for (const a of diag.assets) console.log(`    · ${a}`);
-              }
             }
             for (const suite of config.suites) {
               for (const spec of config.backends.filter((b) => !isNative(b) && (!suite.backends || suite.backends.includes(b.id)) && (!b.browsers || b.browsers.includes(browser.id)))) {
@@ -246,16 +180,11 @@ async function main(argv: string[]): Promise<number> {
             await session.close();
           }
         }
-        for (const runtime of NATIVE_RUNTIMES.filter((rt) => config.backends.some((b) => b.runtime === rt) && (!only || only.includes(rt)))) {
-          const native = new NativeSession(undefined, runtime);
-          const exe = runtimeExecutable(runtime);
-          console.log(
-            runtime === 'cloud'
-              ? `\ncloud — cloud APIs, called from Node.js (${exe})`
-              : `\n${runtime} — ${exe ? `${runtime === 'bun' ? 'Bun' : 'Node.js'} (${exe})` : 'not installed'} (native reference backends)`,
-          );
+        if (config.backends.some(isNative) && (!only || only.includes('node'))) {
+          const native = new NativeSession();
+          console.log(`\nnode — Node.js (${process.execPath}) (native reference backends)`);
           for (const suite of config.suites) {
-            for (const spec of config.backends.filter((b) => b.runtime === runtime && (!suite.backends || suite.backends.includes(b.id)))) {
+            for (const spec of config.backends.filter((b) => isNative(b) && (!suite.backends || suite.backends.includes(b.id)))) {
               const a = await native.availability(spec, suite.task);
               console.log(`  ${a.availability === 'unavailable' ? '✖' : a.availability === 'available' ? '✔' : '↓'} ${suite.id}/${spec.id}: ${a.availability}${a.reason ? ` — ${a.reason}` : ''}`);
             }
@@ -305,33 +234,6 @@ async function main(argv: string[]): Promise<number> {
       await writeFile(out, JSON.stringify(run, null, 2));
       await writeFile(sibling(out, '.html'), renderReport([run], { examples: await loadRunExamples([run]) }));
       console.error(`rescored: ${out}`);
-      return 0;
-    }
-
-    case 'nightly': {
-      const config = await loadConfig(values.config ?? 'nightly.config.ts');
-      if (values['require-latest']) config.run.requireLatest = true;
-      const res = await runNightly(config, {
-        historyDir: values.history,
-        diff: {
-          scoreThreshold: numeric('score-threshold', values['score-threshold'], 0),
-          latencyRatio: numeric('latency-ratio', values['latency-ratio'], 1),
-        },
-      });
-      process.stdout.write(res.markdown + '\n');
-      if (process.env.GITHUB_STEP_SUMMARY) await writeFile(process.env.GITHUB_STEP_SUMMARY, res.markdown, { flag: 'a' });
-      console.error(`results: ${res.file}${res.previous ? `\ncompared with: ${res.previous}` : ''}`);
-      if (process.env.GITHUB_OUTPUT) await writeFile(process.env.GITHUB_OUTPUT, `run-file=${res.file}\n`, { flag: 'a' });
-      if (staleSkipped(res.run)) return 3;
-      if (!res.run.cells.length) return 1;
-      if (values['fail-on-flags'] && res.drift?.flags.length) return 2;
-      return reportLaunchFailures(res.run) ? 4 : 0;
-    }
-
-    case 'serve': {
-      const server = await startRuntimeServer(numeric('port', values.port, 0) ?? DEFAULT_PORT);
-      console.error(`page runtime at ${server.url} (Ctrl+C to stop)`);
-      await new Promise(() => {});
       return 0;
     }
 

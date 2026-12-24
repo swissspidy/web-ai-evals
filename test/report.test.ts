@@ -144,23 +144,6 @@ describe('rendering', () => {
   });
 });
 
-describe('latestRun', () => {
-  it('finds the newest run with the same config name', async () => {
-    const { mkdtemp, writeFile } = await import('node:fs/promises');
-    const os = await import('node:os');
-    const path = await import('node:path');
-    const { latestRun } = await import('web-ai-evals');
-    const dir = await mkdtemp(path.join(os.tmpdir(), 'wae-hist-'));
-    const mk = (id: string, name: string) => ({ ...run(id, [cell('chrome', '154', 'v1', 1, 100)]), name });
-    await writeFile(path.join(dir, '2026-09-01.json'), JSON.stringify(mk('old', 'n')));
-    await writeFile(path.join(dir, '2026-09-02.json'), JSON.stringify(mk('mid', 'n')));
-    await writeFile(path.join(dir, '2026-09-03.json'), JSON.stringify(mk('other', 'x')));
-    await writeFile(path.join(dir, '2026-09-04.json'), JSON.stringify(mk('new', 'n')));
-    expect((await latestRun(dir, 'n', path.join(dir, '2026-09-04.json')))?.run.runId).toBe('mid');
-    expect((await latestRun(dir, 'x'))?.run.runId).toBe('other');
-  });
-});
-
 describe('diff thresholds', () => {
   it('uses a relative threshold for unbounded metrics like word counts', () => {
     const withWords = (words: number) => {
@@ -630,17 +613,5 @@ describe('report charts', () => {
     const d = diffRuns(run('a', [top]), run('b', [{ ...low, key: top.key, backend: top.backend }]));
     expect(d.cells[0].scores[0].significant).toBe(true);
     expect(renderDiff(d)).toContain('excludes 0');
-
-    // With a cloud cell present, compare against best local and show the Cost column.
-    const cloud = mk('gemini-helium', [1, 1, 1, 1, 1, 1, 1, 1, 1, 1]);
-    cloud.key = 'sentiment/gemini-helium/cloud';
-    cloud.backend = { id: 'gemini-helium', kind: 'cloud', runtime: 'cloud', model: 'gemini-helium' };
-    cloud.environment.browser = { ...cloud.environment.browser, id: 'cloud', name: 'Cloud API', version: 'gemini' };
-    cloud.results = cloud.results.map((r) => ({ ...r, extra: { costUsd: 0.003 } }));
-    const withCloud = renderReport([run('a', [top, close, cloud])]);
-    expect(withCloud).toContain('vs best local');
-    expect(withCloud).toContain('<strong>best local</strong>');
-    expect(withCloud).toContain('$0.03');
-    expect(renderMarkdown([run('a', [top, cloud])])).toContain('| Cost |');
   });
 });

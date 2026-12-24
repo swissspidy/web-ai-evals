@@ -1,6 +1,5 @@
 packages:
   - packages/*
-  - examples/*
 
 # Only esbuild needs its install script (it fetches its platform binary).
 allowBuilds:

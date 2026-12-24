@@ -14,8 +14,6 @@ export function languageName(code: string | undefined): string {
 export const DEFAULT_PROMPTS: Record<TaskType, string> = {
   generate: '{{text}}',
   summarize: 'Summarize the following text in one or two sentences. Reply with the summary only.\n\n{{text}}',
-  write: 'Write the following. Reply with the text only.\n\n{{text}}',
-  rewrite: 'Rewrite the following text. Reply with the rewritten text only.\n\n{{text}}',
   translate:
     'Translate the following text from {{sourceLanguageName}} to {{targetLanguageName}}. Reply with the translation only.\n\n{{text}}',
   classify:

@@ -91,27 +91,6 @@ export function cellRepeatStats(cell: CellResult): RepeatStats | undefined {
   return computeRepeatStats(cell.results, cell.scorers);
 }
 
-/** Total and per-result API cost in USD for a cell whose backend recorded `extra.costUsd`. */
-export function cellCostUsd(cell: CellResult): { total: number; perResult: number; n: number } | undefined {
-  let total = 0;
-  let n = 0;
-  for (const r of cell.results) {
-    const c = r.extra?.costUsd;
-    if (typeof c === 'number' && Number.isFinite(c)) {
-      total += c;
-      n++;
-    }
-  }
-  return n > 0 ? { total, perResult: total / n, n } : undefined;
-}
-
-export function fmtUsd(v: number | undefined): string {
-  if (v === undefined || !Number.isFinite(v)) return '—';
-  if (v === 0) return '$0.00';
-  if (v < 0.01) return `$${v.toFixed(4)}`;
-  return `$${v.toFixed(2)}`;
-}
-
 /** Human label for the model behind a cell. */
 export function modelLabel(cell: CellResult): string {
   const b = cell.environment.backend;
